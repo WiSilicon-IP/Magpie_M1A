@@ -54,7 +54,7 @@
   <rect class="isa"  x="594" y="152" width="198" height="46" rx="5"/><text class="un" x="604" y="174">bmu</text><text class="sm" x="640" y="174">Zba/Zbb/Zbs · Zicond</text>
   <rect class="isa"  x="594" y="204" width="198" height="46" rx="5"/><text class="un" x="604" y="226">mul</text><text class="sm" x="640" y="226">pipelined (lat 2 / thr 1)</text>
   <rect class="unit" x="594" y="256" width="198" height="40" rx="5"/><text class="un" x="604" y="282">div</text><text class="sm" x="640" y="282">iterative</text>
-  <rect class="unit" x="594" y="302" width="198" height="40" rx="5"/><text class="un" x="604" y="328">lsu</text><text class="sm" x="640" y="328">load / store</text>
+  <rect class="unit" x="594" y="302" width="198" height="40" rx="5"/><text class="un" x="604" y="328">lsu</text><text class="sm" x="640" y="328">load / store · PMP (opt.)</text>
   <rect class="unit" x="594" y="348" width="198" height="40" rx="5"/><text class="un" x="604" y="374">forward + hazard</text>
 
   <!-- WB stage -->
