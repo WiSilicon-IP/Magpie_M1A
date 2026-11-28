@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magpie M1A DCLS 實作報告</title>
+<style>
+  :root { --fg:#1c2330; --mut:#5b6677; --line:#d5dbe5; --bg:#ffffff; --soft:#f4f6fa; --acc:#0b5cad; --ok:#1a7f4b; --warn:#a05a00; --bad:#b3261e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg:#e6eaf2; --mut:#9aa6b8; --line:#333c4b; --bg:#141922; --soft:#1c232f; --acc:#6db3ff; --ok:#5fd08f; --warn:#f0b35a; --bad:#ff8a80; }
+  }
+  body { font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif; color:var(--fg); background:var(--bg); line-height:1.65; max-width:1080px; margin:0 auto; padding:28px 22px 60px; }
+  h1 { font-size:1.7rem; margin:0 0 4px; }
+  h2 { font-size:1.25rem; margin:38px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--line); }
+  h3 { font-size:1.05rem; margin:22px 0 6px; }
+  p, li { font-size:.96rem; }
+  .meta { color:var(--mut); font-size:.88rem; }
+  .box { background:var(--soft); border:1px solid var(--line); border-left:4px solid var(--acc); border-radius:6px; padding:12px 16px; margin:14px 0; }
+  .box.warn { border-left-color:var(--warn); } .box.ok { border-left-color:var(--ok); }
+  table { border-collapse:collapse; width:100%; margin:10px 0 16px; font-size:.88rem; }
+  th, td { border:1px solid var(--line); padding:6px 9px; vertical-align:top; text-align:left; }
+  th { background:var(--soft); }
+  td.n, th.n { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .tw { overflow-x:auto; }
+  code { background:var(--soft); padding:1px 5px; border-radius:4px; font-size:.86em; }
+  .p { color:var(--ok); font-weight:700; } .w { color:var(--warn); font-weight:700; }
+</style>
+</head>
+<body>
+
+<h1>Magpie M1A DCLS 實作報告</h1>
+<p class="meta">日期 2026-11-27 ・ 分支 <code>lane/dcls</code>，提交 <code>27f2e2b</code>（鎖步）與 <code>4000f3e</code>（ECC 與安全錯誤管理），基準 develop <code>6743dd9</code>（v1.3b）・ 未 push、未併入 develop<br>
+前置文件：<a href="dcls_evaluation.html">架構評估</a>、<a href="dcls_plan.html">實作計畫</a>。製程以「28 nm STDCELL_SVT」表示。</p>
+
+<div class="box ok">
+<b>摘要</b>
+<ul>
+<li>雙核鎖步、記憶體 SEC-DED ECC、SoC 安全錯誤管理三部分的 RTL 都已完成並通過模擬。</li>
+<li><b>single core 仍是預設</b>：<code>LOCKSTEP=0</code>、<code>MEM_ECC=0</code> 時不產生任何額外邏輯，SoC 測試的週期數與 v1.3b 完全相同。</li>
+<li>試合成（全 SVT，僅供參考）：鎖步使 SoC 面積 +21,175 µm²（+7.3%），合成階段 500 MHz 達標。</li>
+<li><b>更正（同日稍晚）</b>：v1.3b 的分支預測其實不是純提示。被預測為「跳」的 load／store 會退休但不做記憶體存取。已在 <code>lane/dcls</code> 修正主核（errata 候選），詳見第 3.1 節。原先那組 SBY 性質只看 PC 流向，對這個錯誤是盲的，先前「目前無反例」的說法不能當作證據。</li>
+<li>尚未完成：39 位元記憶體巨集、LVT+SVT 佈局繞線、DFT 測試模式要由其他線接手。</li>
+</ul>
+</div>
+
+<h2>1. 組態選項</h2>
+<div class="tw"><table>
+<tr><th>參數（<code>magpie_soc_top</code>）</th><th>預設</th><th>說明</th></tr>
+<tr><td><code>LOCKSTEP</code></td><td>0</td><td>0＝原本的 single core。1＝在 <code>u_cpu</code> 旁加上 <code>cpu_m1_lockstep</code>（shadow 核、延遲線、比對器）</td></tr>
+<tr><td><code>LOCKSTEP_OFFSET</code></td><td>2</td><td>shadow 的輸入延遲拍數（1–3）</td></tr>
+<tr><td><code>LOCKSTEP_SHADOW_BP</code></td><td>0</td><td>0＝shadow 不含分支預測器（Hans 的決議）。1＝完整複製，作為預測證明不過時的退路</td></tr>
+<tr><td><code>MEM_ECC</code></td><td>0</td><td>1＝ROM 與 SRAM 改用 39 位元 SEC-DED（需 <code>MEM_READ_LATENCY=1</code>）</td></tr>
+</table></div>
+<p>主核 <code>u_cpu</code> 在所有組態下是同一個實例、同一條階層路徑，鎖步模組只「旁聽」它的腳位。因此既有的測試平台、約束與實體腳本在 single core 組態下不需要修改。CPU IP 單獨交付時可用 <code>cpu_m1_dcls_top</code>（參數 <code>LOCKSTEP</code>），或沿用 <code>cpu_m1_top</code>。</p>
+
+<h2>2. 完成的內容</h2>
+
+<h3>2.1 core 更動（對應 CPU v1.4 候選）</h3>
+<ul>
+<li><b>全暫存器 reset</b>：以模擬盤點 reset 後仍未定的暫存器，補上暫存器堆 x1–x31、除法器資料路徑、EX/MEM 級的資料暫存器、<code>cpu_m1_top</code> 的兩個匯流排資料暫存器。盤點結果歸零。分支預測器與 RAS 在 v1.3b 已有完整 reset。</li>
+<li><b>預測埠</b>：參數 <code>BP_EXTERNAL</code>（預設 0）；輸出 <code>bp_pred_taken_o</code>／<code>bp_pred_target_o</code>，輸入 <code>bp_ext_taken_i</code>／<code>bp_ext_target_i</code>。設 1 時核內預測器沒有負載，由合成移除（試合成已確認 shadow 內沒有 <code>u_bp</code>）。</li>
+</ul>
+
+<h3>2.2 鎖步模組 <code>cpu_m1_lockstep</code></h3>
+<ul>
+<li>輸入延遲線 156 位元 × N 拍、主核輸出延遲線 207 位元 × (N+1) 拍，皆以反相值存放；shadow 輸出先過一級暫存器再比對，比對樹不在任何 core 路徑上。</li>
+<li>比對訊號：匯流排請求／位址／寫入資料、<code>trap</code>、<code>core_wfi</code>、除錯輸出，以及 <code>dbg_pc</code>／<code>dbg_instr</code>／<code>dbg_state</code>。</li>
+<li>shadow 的 reset 與主核同時生效、晚 N 拍釋放；shadow 有自己的時脈閘，enable 取延遲後的值，WFI 關時脈時兩核行為一致。</li>
+<li>錯誤旗標為雙軌（<code>01</code> 正常）且鎖存；自我測試每次翻轉一個比對位元，索引逐次輪轉，可涵蓋整棵比對樹。</li>
+<li>資料延遲線刻意不 reset：<code>cpu_m1_top</code> 在 reset 期間會取樣匯流排輸入，shadow 必須看到相同的歷史。reset 需維持至少 N+4 拍（SoC 的 reset 產生器為 16 拍）。</li>
+</ul>
+
+<h3>2.3 記憶體 ECC <code>soc_mem_ecc</code></h3>
+<ul>
+<li>Hsiao SEC-DED (39,32)，由 <code>gen_secded.py</code> 產生；每列 13–14 個 1，XOR 樹淺且平均。</li>
+<li>字位址以偶數權重向量折入校驗位元：讀錯位址不會被誤判為單位元錯而「更正」成錯的資料。單一位址位元故障必定報為不可更正；任意位址故障約有 1/64 會落在零症狀而無法偵測。</li>
+<li><b>讀取</b>：乾淨的字不增加延遲；症狀非零時多一拍，送出更正後的資料或回報不可更正。</li>
+<li><b>寫入</b>：所有寫入先暫存一拍再編碼寫入，編碼不在匯流排寫入路徑上。<code>sb</code>／<code>sh</code> 走先讀後寫，共多 3 拍，並順便修復該字的單位元錯。遇到不可更正的字時放棄寫入並回報，不會把壞資料重新編碼成「好」的。</li>
+<li>實測：整字寫入多 1 拍。SoC 測試整體只多 1 個週期（例如 4917 → 4918）。</li>
+<li><code>axi4_to_reg</code> 新增三個可選輸入 <code>reg_busy</code>／<code>reg_rhold</code>／<code>reg_rerr</code>，不用時接 0，行為不變。</li>
+</ul>
+
+<h3>2.4 SoC 安全錯誤管理</h3>
+<div class="tw"><table>
+<tr><th>項目</th><th>行為</th></tr>
+<tr><td>嚴重錯誤</td><td>鎖步不符、記憶體不可更正錯誤。旗標存在只受 POR 清除的暫存器，能撐過它自己觸發的系統 reset</td></tr>
+<tr><td><code>safety_err_o[1:0]</code></td><td>新腳位，雙軌（<code>01</code> 正常）。旗標未被韌體清除前維持錯誤狀態</td></tr>
+<tr><td>系統 reset</td><td><code>SAFETY_CTRL[0]</code>（預設 1）為 1 時，嚴重錯誤經 reset 產生器重置系統；<code>RST_CAUSE</code> 新增位元 3</td></tr>
+<tr><td>輕微錯誤</td><td>記憶體已更正錯誤：計數、記錄位址，可經 PLIC 來源 8 發中斷</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>位移</th><th>暫存器</th><th>內容</th></tr>
+<tr><td>0x014</td><td>SAFETY_CTRL</td><td>[0] 嚴重錯誤是否 reset 系統；[31] 鎖定到下次 reset</td></tr>
+<tr><td>0x018</td><td>SAFETY_STAT</td><td>[0] 鎖步錯誤、[1] ECC 不可更正（寫 1 清除）；[8] 比對進行中；[9] 有鎖步；[10] 有 ECC</td></tr>
+<tr><td>0x01C</td><td>LOCKSTEP_TEST</td><td>寫 [0]：自我測試脈衝；寫 [1]：清除檢查模組的錯誤</td></tr>
+<tr><td>0x020</td><td>ECC_STAT</td><td>[0] 已更正、[1] 不可更正（寫 1 清除）；[2] 最近一次在 SRAM</td></tr>
+<tr><td>0x024／0x028</td><td>ECC_ADDR／ECC_CNT</td><td>最近一次錯誤的位移；已更正次數（16 位元飽和）</td></tr>
+<tr><td>0x02C</td><td>ECC_CTRL</td><td>[1:0] SRAM 錯誤注入（1 位元或 2 位元）；[8] 已更正錯誤中斷致能</td></tr>
+</table></div>
+<p>功能不存在的組態下，這些暫存器讀回 0。BSP 的信箱初始化改為在安全錯誤 reset 後也保留內容。</p>
+
+<h2>3. 驗證結果</h2>
+<div class="tw"><table>
+<tr><th>項目</th><th>結果</th></tr>
+<tr><td>CPU 合併關卡（<code>run_merge_gate.sh --quick</code>，single core）</td><td><span class="p">通過</span>：單元、回歸（隨機 lockstep、定向、arch-test）、除法負載、中斷延遲、舊版測試集、SoC 兩種記憶體、韌體範例、形式。<code>soc_errata</code> 第一次失敗是因為它的基準版頂層釘在舊提交、接不上新埠；已讓基準一併取用舊版的三個模組，單獨重跑 15/15 通過</td></tr>
+<tr><td>SoC 測試 15 項 × 6 種組態</td><td><span class="p">90/90 通過</span>。組態：行為記憶體與巨集模型 × LOCKSTEP 0/1 × MEM_ECC 0/1（ECC 僅巨集模型）。single core 的週期數與 v1.3b 相同；開鎖步不改變週期數</td></tr>
+<tr><td>鎖步零誤報</td><td><span class="p">通過</span>：所有鎖步組態的比對器全程無錯，包含看門狗 reset、WFI 關時脈（shadow 被關 2,997 拍）、匯流排錯誤、中斷</td></tr>
+<tr><td>安全測試（新增韌體測試 <code>safety</code>）</td><td><span class="p">通過</span>：注入單位元錯後讀回正確並計數；部分寫入修復該字；雙位元錯被偵測並立旗標；鎖步自我測試立旗標、可清除；開啟 reset 後自我測試觸發系統 reset，重開機後 reset 原因與旗標正確</td></tr>
+<tr><td>故障注入抽測（200 個隨機單位元翻轉）</td><td><span class="p">0 個未偵測失效</span>。主核 70：偵測 43、無影響 27。shadow 核 74：偵測 48、無影響 26。延遲線 18：偵測 12、無影響 6。主核預測器 38：全部無影響</td></tr>
+<tr><td>SBY：比對器（<code>lockstep_cmp</code>）</td><td><span class="p">歸納證明通過</span> L01–L08：雙軌編碼恆合法、有差異必報、自我測試必報、錯誤鎖存、遮蔽時不報、相等不誤報、reset 清除、測試模式遮蔽。shadow 輸出設為自由輸入，所以對 shadow 內任何故障都成立</td></tr>
+<tr><td>SBY：ECC 編解碼（<code>ecc_codec</code>）</td><td><span class="p">通過</span> E01–E05：無錯症狀為零、任一單位元錯被更正、任兩位元錯被報為不可更正、位址錯絕不被當成單位元錯、單一位址位元錯必報</td></tr>
+<tr><td>SBY：預測為純提示（<code>core_bpfree</code>，G0）</td><td><span class="w">不足以作為證據</span>。RV32A=0／PMP=0 跑完深度 20，與未切斷預測器的基準結果相同；RV32A=1／PMP=8 兩邊都逾時。但這組性質只檢查 PC 流向，不檢查記憶體存取，抓不到第 3.1 節的錯誤。另外，這次執行在第 8–13 步有 5 條性質失敗（A01、A02、C05、C06、C10），基準與切斷預測器的結果相同。formal 線已確認這是驗證環境過舊造成的（develop 上的性質檔還是 v1.3a 時期的版本），不是 RTL 錯誤；用 <code>lane/formal</code> a811775 的環境，v1.3b 這 5 條都通過。之後的預測器證明應改用 formal 線的環境，並加上他們新增的 C17（退休的 load／store／AMO 必有匯流排存取）</td></tr>
+<tr><td>強制預測回歸（<code>dv/regress/run_bp_chaos.sh</code>，修正後）</td><td><span class="p">通過</span>：arch-test 74/74、與 Spike 比對的隨機測試 20/20、SoC 15/15（鎖步與鎖步加 ECC，比對器無不符）、舊版 CPU 測試集 84/87（3 項是原始碼字串檢查，已補回後在一般回歸通過）。定向測試 <code>fence_directed</code> 逾時：錯誤路徑取指讀到測試平台未初始化的記憶體，模擬中的未定值清不掉，屬測試平台限制</td></tr>
+</table></div>
+
+<h3>3.1 主核錯誤：被誤預測的 load／store 遺失記憶體存取（errata 候選）</h3>
+<ul>
+<li><b>來源</b>：perf 線把 BTB 改成部分 tag 後 CoreMark 當掉或 CRC 錯誤，回報預測器不是純提示。</li>
+<li><b>根因</b>：MEM 級指令修正自己的誤預測時拉起 <code>pc_redirect</code>；<code>d_mem_valid</code>、<code>d_mem_wstrb</code>、PMP 資料檢查與資料 trigger 都被「任何 redirect」取消，但這條指令仍會退休。分支與跳躍指令沒有記憶體存取，所以平常沒事；load／store 一旦被預測為「跳」，store 就遺失、load 拿到舊資料。</li>
+<li><b>何時會發生</b>：完整 tag 且程式碼不變時不會。部分 tag、同一位址的程式碼被改寫後留下的舊 BTB 項目、預測器故障，或外部提供的預測（鎖步 shadow）都會。</li>
+<li><b>重現</b>：<code>rtl/bp.v</code> 加入僅供模擬的 <code>BP_CHAOS</code> 故障模型，約每 23 拍對任意指令強制預測「跳」到附近位址。修正前 arch-test 1/74、隨機測試 0/20。</li>
+<li><b>修正</b>（<code>rtl/core.v</code>，提交 <code>775c5e3</code>）：新增 <code>redirect_from_mem</code>；只有較老指令（WB 級）的 redirect 才取消 MEM 級的存取。正常運作下行為不變，一般合併關卡全數通過。</li>
+<li><b>殘留觀察</b>：預測頻率高到約每 7 拍一次時管線會停滯不前（不算錯，但不前進）。單一 BTB 項目故障不會如此；「預測器故障只影響效能」的論述要加上「極端情況由看門狗涵蓋」。</li>
+<li><b>後續</b>：errata 編號與併入 develop 由整合線處理；應補一條形式性質「退休的 load／store 必有對應的匯流排存取」，並把強制預測回歸納入合併關卡。</li>
+</ul>
+<p>故障注入只是抽測，用來確認機制有效，不足以支持診斷覆蓋率的數字。正式活動仍需數千到上萬個樣本，以及閘級卡死故障。</p>
+
+<h2>4. 試合成（全 SVT，SS −40 °C，2.0 ns，佈局前；僅供參考）</h2>
+<div class="tw"><table>
+<tr><th>項目</th><th class="n">v1.3b</th><th class="n">LOCKSTEP=0</th><th class="n">LOCKSTEP=1</th></tr>
+<tr><td>SoC 總面積 µm²</td><td class="n">289,551</td><td class="n">289,777</td><td class="n">310,951</td></tr>
+<tr><td>差異</td><td class="n">—</td><td class="n">+226（全暫存器 reset）</td><td class="n">+21,175（+7.3%）</td></tr>
+<tr><td>主核 <code>u_cpu</code></td><td class="n">30,591</td><td class="n">30,800</td><td class="n">30,811</td></tr>
+<tr><td>鎖步模組合計</td><td class="n">—</td><td class="n">0</td><td class="n">21,144</td></tr>
+<tr><td>　shadow 核（無預測器）</td><td class="n">—</td><td class="n">—</td><td class="n">18,391</td></tr>
+<tr><td>　延遲線 + 比對 + 錯誤邏輯</td><td class="n">—</td><td class="n">—</td><td class="n">2,753</td></tr>
+<tr><td>循序元件數</td><td class="n">12,141</td><td class="n">12,141</td><td class="n">16,606</td></tr>
+<tr><td>合成 WNS</td><td class="n">0.000</td><td class="n">0.000</td><td class="n">0.000</td></tr>
+</table></div>
+<p>面積與評估報告的估算（+20.0k µm²）相符。合成時序達標不代表佈線後也過：v1.3b 佈線後只有 +0.8 ps。正式數字要等 LVT+SVT 的佈局繞線。ECC 組態需要 39 位元巨集，尚無法合成。</p>
+
+<h2>5. 尚未完成與交接</h2>
+<div class="tw"><table>
+<tr><th>項目</th><th>狀態／負責</th></tr>
+<tr><td>預測為純提示的形式證明</td><td>現有性質不足。需新增涵蓋記憶體存取與暫存器寫入的性質，或做兩核等價檢查。在那之前以強制預測回歸為依據；若日後發現其他反例，可改用 <code>LOCKSTEP_SHADOW_BP=1</code></td></tr>
+<tr><td>主核修正的 errata 與併入</td><td>候選修正在 <code>775c5e3</code>；編號、ADR、併入 develop 與簽核重錄由整合線處理</td></tr>
+<tr><td>兩核聯合的「無故障不誤報」形式證明</td><td>未做。單核深度 20 就要一小時以上，雙核需另外規劃抽象化；目前以模擬零誤報作為證據</td></tr>
+<tr><td>39 位元 SRAM／ROM 巨集，ROM 映像含校驗位元</td><td>實體線產生巨集（定義 <code>MAGPIE_SRAM_ECC_CELL</code>／<code>MAGPIE_ROM_ECC_CELL</code>）；韌體線補映像工具。SRAM 不需要位元寫入遮罩</td></tr>
+<tr><td>開機清除 SRAM</td><td>ECC 組態下記憶體必須先以整字寫入初始化。模擬模型目前預載合法碼字；韌體啟動碼尚未加入清除</td></tr>
+<tr><td>LVT+SVT 合成、佈局繞線、STA、功耗</td><td>實體線與 STA 線。兩核分區擺放、shadow 鏡射、時脈樹分叉等約束尚未寫</td></tr>
+<tr><td>DFT</td><td><code>test_mode_i</code> 目前接 0，插入掃描時要接上測試模式腳位；兩核各自掃描鏈</td></tr>
+<tr><td>簽核重錄</td><td>RTL 指紋已變，SpyGlass、Formality、SBY 簽核需在併入後重跑；新增的未用輸出與重複邏輯會需要 waiver</td></tr>
+<tr><td>Python DV、FPGA 頂層、IP-XACT、資料手冊</td><td>系統控制暫存器模型與文件尚未更新；FPGA 頂層沿用預設組態應不受影響，未實測</td></tr>
+<tr><td>正式故障注入活動、FMEDA、DFA、安全手冊</td><td>未開始</td></tr>
+<tr><td>偵測到嚴重錯誤後封鎖匯流排寫入</td><td>未做。目前靠 1–2 拍內的系統 reset</td></tr>
+<tr><td>errata／ADR</td><td>core 更動（全 reset、預測埠）尚未寫 ADR 與版本紀錄</td></tr>
+</table></div>
+
+<h2>6. 主要檔案</h2>
+<ul>
+<li>RTL：<code>rtl/cpu_m1_lockstep.v</code>、<code>rtl/cpu_m1_dcls_top.v</code>、<code>ip/sys/soc_mem/rtl/soc_mem_ecc.v</code>、<code>ip/sys/soc_mem/rtl/soc_secded_39_32.v</code>（由 <code>ip/sys/soc_mem/tools/gen_secded.py</code> 產生）；修改 <code>rtl/core.v</code>、<code>cpu_m1_top.v</code>、<code>div.v</code>、<code>rfu.v</code>、<code>soc/rtl/magpie_soc_top.v</code>、<code>axi4_to_reg.v</code>、<code>soc_rstgen.v</code>、<code>soc_sysctl.v</code>。</li>
+<li>驗證：<code>soc/dv/lockstep_mon.sv</code>、<code>lockstep_fi.sv</code>、<code>run_lockstep_fi.py</code>；<code>formal/fpv/lockstep/</code>、<code>formal/fpv/ecc/</code>，<code>run_fpv.sh</code> 新增工作 <code>lockstep_cmp</code>、<code>ecc_codec</code>、<code>core_bpfree_a*p*</code>；韌體測試 <code>safety</code>。</li>
+<li>試合成設定：<code>flow/syn/designs/magpie_soc_top_dcls_ls0.env</code>、<code>_ls1.env</code>。</li>
+</ul>
+
+</body>
+</html>

@@ -1,0 +1,203 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+     Copyright (c) 2026 WiSilicon. All rights reserved. Magpie_M1A — see LICENSE for terms. -->
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magpie M1A PYNQ-Z2 FPGA Bring-up Guide</title>
+<meta name="magpie:doc" content="bringup-guide">
+<meta name="magpie:ip" content="magpie_m1a_fpga_pynq_z2">
+<meta name="magpie:version" content="1.3a.1">
+<style>
+:root{--bg:#ffffff;--fg:#1b2026;--muted:#5b6672;--line:#d6dbe0;--panel:#f5f7f8;--accent:#0f6e6a;
+--ok:#2d7a3a;--okbg:#e3f2e5;--warn:#a45a00;--warnbg:#fbefdc;--bad:#b0322b;--badbg:#f8e4e2}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--fg:#e4e8ec;--muted:#9aa5b0;--line:#2e3740;--panel:#1b2127;
+--accent:#4cc2b9;--ok:#6fcf7e;--okbg:#173320;--warn:#f0a94a;--warnbg:#3a2a12;--bad:#f07a72;--badbg:#3d1c1a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.65 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:28px 16px 64px}
+header{border-bottom:2px solid var(--accent);padding-bottom:14px;margin-bottom:6px}
+.brand{font:600 12px/1 Consolas,monospace;letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+h1{font-size:28px;margin:6px 0 2px}
+.sub{color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--muted);margin-top:8px}
+h2{font-size:18px;margin:34px 0 10px;padding-top:6px;border-top:1px solid var(--line)}
+h2 .n{color:var(--accent);font-family:Consolas,monospace;margin-right:8px}
+h3{font-size:15px;margin:20px 0 6px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--panel);color:var(--muted);font-size:12px;letter-spacing:.03em}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:5px;margin:8px 0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+code{font-family:Consolas,"IBM Plex Mono",monospace;font-size:.9em}
+.chip{display:inline-block;font-size:11.5px;font-weight:700;padding:0 8px;border-radius:10px;line-height:20px}
+.ok{background:var(--okbg);color:var(--ok)}.warn{background:var(--warnbg);color:var(--warn)}.bad{background:var(--badbg);color:var(--bad)}
+.feat{columns:2 320px;padding-left:18px}
+.fig{border:1px solid var(--line);border-radius:5px;padding:10px;overflow-x:auto;background:var(--panel)}
+.fig svg{display:block;width:100%;height:auto;min-width:640px}
+.fig svg .box{fill:var(--bg);stroke:var(--fg);stroke-width:1.3}
+.fig svg .hi{fill:var(--okbg);stroke:var(--accent);stroke-width:1.5}
+.fig svg text{fill:var(--fg);font:13px system-ui,sans-serif}
+.fig svg .s{fill:var(--muted);font-size:11px}
+.fig svg .ln{stroke:var(--fg);stroke-width:1.5;fill:none}
+.cap{font-size:12px;color:var(--muted);margin-top:4px}
+.note{background:var(--warnbg);border-radius:4px;padding:10px 14px}
+@media print{h2{break-after:avoid}.tw,.fig{break-inside:avoid}}
+</style></head><body><main>
+<header><div class="brand">Magpie_M1A · Bring-up Guide</div><h1>PYNQ-Z2 FPGA Bring-up</h1><div class="sub">PL-only 與 PS overlay 板上操作指南</div><div class="meta"><span>design_id <code>magpie_m1a_fpga_pynq_z2</code></span><span>version 1.3a.1</span><span>RTL commit：見各項歷史結果</span><span>date 2026-11-26</span><span>status <span class="chip warn">trial</span></span></div></header>
+<section id="overview">
+<h2><span class="n">1</span>適用範圍與兩種執行方式</h2>
+<p>本指南供 PYNQ-Z2 板上執行 Magpie M1A SoC 範例。流程 A 為 PL-only、JTAG 載入；流程 B 為 PS Linux 加 PYNQ overlay。以下歷史結果是既有 bring-up 紀錄，並非本次文件整理重新執行。</p><p>板卡 xc7z020clg400-1、Vivado ML Standard 2025.1；SoC 使用 <code>soc/rtl/magpie_soc.f</code>，firmware 使用 <code>sw/</code> BSP、HAL 與 18 範例，透過 link-time wrapping 加入板上回報。原紀錄兩種建置均於 50 MHz 達成時序，18 overlay 已封裝，shell 模擬及板測均 18/18 PASS。</p>
+</section>
+<section id="block-diagram">
+<h2><span class="n">2</span>FPGA 系統架構</h2>
+<div class="fig"><svg viewBox="0 0 900 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PYNQ FPGA system architecture"><rect class="box" x="10" y="55" width="135" height="65" rx="4"/><text x="78" y="92" text-anchor="middle">PS7 / Linux</text><rect class="box" x="205" y="55" width="105" height="65" rx="4"/><text x="258" y="92" text-anchor="middle">AXI</text><rect class="hi" x="370" y="45" width="170" height="85" rx="4"/><text x="455" y="80" text-anchor="middle">PYNQ control</text><text class="s" x="455" y="103" text-anchor="middle">reset / UART FIFO</text><rect class="hi" x="600" y="45" width="150" height="85" rx="4"/><text x="675" y="92" text-anchor="middle">Magpie SoC</text><rect class="box" x="790" y="45" width="100" height="85" rx="4"/><text x="840" y="82" text-anchor="middle">LEDs</text><text x="840" y="103" text-anchor="middle">UART / PMOD</text><path class="ln" d="M145 88 H205 M310 88 H370 M540 88 H600 M750 88 H790"/><text class="s" x="450" y="165" text-anchor="middle">PS overlay: shared 50 MHz; PL-only: MMCM → SoC</text></svg></div><p class="cap">來源：<code>fpga/boards/pynq_z2_ps/pynq_z2_ps_top.v</code>、<code>fpga/boards/pynq_z2/pynq_z2_top.v</code>。</p>
+</section>
+<section id="interfaces">
+<h2><span class="n">3</span>板上腳位與 XDC</h2>
+<p>兩種 top 的 PL 腳位相同，均為 LVCMOS33；PS 固定腳位由 board preset 指定。來源：<code>fpga/boards/pynq_z2/pynq_z2.xdc</code>、<code>fpga/boards/pynq_z2_ps/pynq_z2_ps.xdc</code> 及各 top。</p><div class="tw"><table><tr><th>板上端點</th><th>訊號／方向</th><th>封裝腳位</th></tr><tr><td>JA1/2</td><td>UART TX 輸出 / RX 輸入（上拉）</td><td>Y18 / Y19</td></tr><tr><td>JA3/4</td><td>CAN TX 輸出 / RX 輸入（上拉）</td><td>Y16 / Y17</td></tr><tr><td>JA7/8</td><td>I2C SCL / SDA 雙向開漏、上拉</td><td>U18 / U19</td></tr><tr><td>JB1/2/3/4/7</td><td>SPI CS0 / MOSI / MISO（上拉）/ SCK / CS1</td><td>W14 / Y14 / T11 / T10 / V16</td></tr><tr><td>BTN0–3</td><td>輸入：BTN0 reset；board mode BTN1–3 = GPIO input 0–2</td><td>D19 / D20 / L20 / L19</td></tr><tr><td>SW0/1</td><td>輸入：SW0 down 自測，up 板上 I/O；SW1 = GPIO input 3</td><td>M20 / M19</td></tr><tr><td>LD0–3</td><td>輸出 GPIO[3:0]（受 output enable 控制）</td><td>R14 / P14 / N16 / M14</td></tr><tr><td>LD4 B/G/R</td><td>trap / PASS / FAIL</td><td>L15 / G17 / N15</td></tr><tr><td>LD5 B/G/R</td><td>heartbeat / PS run（PL-only 恆關）/ reset held</td><td>G14 / L14 / M15</td></tr><tr><td>PL sysclk</td><td>輸入 125 MHz，僅 PL-only</td><td>H16</td></tr></table></div><p>PS overlay 的 control selftest 可強制自測，故 SW0 此時不影響自測；JA1/2 可選接外部 UART，控制區塊傳送時也驅動 RX。</p>
+</section>
+<section id="parameters">
+<h2><span class="n">4</span>建置參數</h2>
+<p>來源：<code>fpga/build.sh</code>、<code>fpga/boards/pynq_z2/board.tcl</code>、<code>fpga/boards/pynq_z2_ps/board.tcl</code>。</p><ul><li><code>-b pynq_z2|pynq_z2_ps</code> 選板上流程（預設 PL-only）；<code>-d</code> 選時脈除數，PL-only 預設 20，PS 預設 1；<code>-f</code> 選初始 ROM 範例，預設 <code>uart_hello</code>。</li><li><code>fw</code> 建 firmware、<code>bit</code> 建實作、<code>swap EX...</code> 更新指定範例、<code>all</code> 建全部；PL-only 125 MHz 經 1000 MHz VCO ÷ 20 = 50 MHz，PS FCLK 為 50 MHz。</li></ul>
+<p>The plan said to use the behavioural memory (<code>MEM_READ_LATENCY=0</code>, <code>soc/rtl/soc_mem.v</code>) mapped to block RAM. That model reads combinationally, and FPGA block RAM only has a registered read, so Vivado would have to build 144 KB out of LUT RAM. That does not fit a Zynq-7020 (about 17 k LUTs can act as memory, holding roughly 140 KB in total, and the CPU needs most of them).</p>
+<p>The FPGA build therefore uses the SoC's latency-1 path, the same one used with the 28 nm memory macros, and swaps the macro wrapper for <code>fpga/rtl/soc_mem_fpga.v</code>. That file declares a module called <code>soc_mem_t28</code> with the same ports and the same one-cycle read contract. The FPGA file list (<code>fpga/scripts/filelist.tcl</code>) leaves out <code>ip/sys/soc_mem/rtl/soc_mem_t28.v</code>. The SoC RTL is untouched, and this configuration is the one <code>sw/sim/run_examples.sh</code> runs with <code>SOC_MEM=t28</code>.</p>
+<p>Each memory is four byte lanes. A 4096-word ROM lane fills exactly one RAMB36 in 4K × 9 mode. That gives a fixed layout, so <code>updatemem</code> can load new firmware into a finished bitstream in a few seconds without re-running implementation.</p>
+
+
+</section>
+<section id="registers">
+<h2><span class="n">5</span>PYNQ 控制區塊暫存器</h2>
+<p>PS M_AXI_GP0 位址 <code>0x4000_0000</code>，AXI4-Lite；32-bit byte offset。來源：<code>fpga/rtl/magpie_pynq_ctrl.v</code>、<code>fpga/boards/pynq_z2_ps/pynq_z2_ps_top.v</code>。FIFO 預設 2048 bytes，UART 115200 8N1。</p><div class="tw"><table><tr><th>偏移</th><th>名稱 / 存取</th><th>內容</th></tr><tr><td>0x00</td><td>ID RO</td><td>0x4D47_5059 (MGPY)</td></tr><tr><td>0x04</td><td>CTRL RW</td><td>[0] run，reset 0；[1] selftest，reset 1；[2] 寫 1 清 FIFO，自清</td></tr><tr><td>0x08</td><td>STATUS RO</td><td>[0] PASS [1] FAIL [2] trap [5:3] reset cause [8] FIFO overflow [9] TX busy</td></tr><tr><td>0x0C</td><td>RXDATA RO</td><td>[8] valid、[7:0] byte；讀取取出</td></tr><tr><td>0x10</td><td>RXCOUNT RO</td><td>FIFO 位元組數</td></tr><tr><td>0x14</td><td>TXDATA WO</td><td>[7:0] 傳送至 SoC UART，busy 時忽略</td></tr><tr><td>0x18 / 0x1C</td><td>CLK_HZ / CYCLES RO</td><td>時脈參數 / run 起算之飽和計數</td></tr></table></div>
+</section>
+<section id="operation">
+<h2><span class="n">6</span>建置與執行步驟</h2>
+
+<p>The examples were written against the SoC testbench, which loops some pins back and attaches SPI and I2C models. With SW0 down, <code>magpie_fpga_core</code> reproduces that wiring in hardware, so every example runs unchanged on a bare board:</p>
+<table>
+<tr><th>Testbench (soc/dv/tb_magpie_soc.sv)</th><th>FPGA self-test equivalent</th><th>Used by</th></tr>
+<tr><td><code>gpio_i = {31'b0, gpio_o[8]}</code></td><td>same, muxed by SW0</td><td>gpio_poll, gpio_irq</td></tr>
+<tr><td><code>spi_slave_bfm</code> on CS0, returns 0x3C</td><td><code>fpga_spi_slave</code> (mode 0, MSB first, 0x3C per frame)</td><td>spi_poll</td></tr>
+<tr><td><code>i2c_slave_bfm</code> @0x50, mem[i] = i ^ 0xA5</td><td><code>fpga_i2c_eeprom</code> on the wired-AND bus (also with SW0 up)</td><td>i2c_eeprom, i2c_irq</td></tr>
+<tr><td><code>can_rx = can_tx</code></td><td><code>can_rx = can_tx &amp; JA4</code> (JA4 pulled up)</td><td>can_loopback, can_irq</td></tr>
+<tr><td>UART decoder on <code>uart_tx</code></td><td>JA1 → external USB-UART</td><td>console for all</td></tr>
+</table>
+
+<h3>Board firmware</h3>
+<p><code>fpga/scripts/build_fw.sh</code> builds each example with <code>SOC_CLK_HZ</code> set to the board clock and a 115200 8N1 console. It also links <code>fpga/sw/board_exit.c</code> using <code>-Wl,--wrap=bsp_sim_pass,--wrap=bsp_sim_fail</code>, so <code>BSP_CHECK</code> failures and the return from <code>main()</code> print <code>[&lt;example&gt;] PASS</code> or <code>[&lt;example&gt;] FAIL code N</code>, light LD4, and then fall through to the original BSP routine. No file under <code>sw/</code> changes.</p>
+
+
+
+<table>
+<tr><th></th><th>B. PYNQ overlay</th><th>A. PL only over JTAG</th></tr>
+<tr><td>Board setup</td><td>SD card with the PYNQ v3.0.1 image, JP4 = SD, USB (power + PS console) + Ethernet</td><td>JP4 = JTAG, USB, plus a 3.3 V USB-UART adapter on PMOD JA</td></tr>
+<tr><td>Top</td><td><code>fpga/boards/pynq_z2_ps/pynq_z2_ps_top.v</code>: PS7 block design + <code>magpie_pynq_ctrl</code> + SoC</td><td><code>fpga/boards/pynq_z2/pynq_z2_top.v</code>: MMCM + SoC</td></tr>
+<tr><td>SoC clock</td><td>FCLK_CLK0 = 50 MHz from the PS</td><td>125 MHz sysclk → MMCM → 50 MHz</td></tr>
+<tr><td>Loading</td><td><code>pynq.Overlay(&lt;ex&gt;.bit)</code> from Linux, no cable setup</td><td>Vivado Hardware Manager (usbipd into WSL, or Vivado Lab on Windows)</td></tr>
+<tr><td>Console</td><td>captured in the FPGA, read by Linux through AXI, printed by <code>magpie_run.py</code></td><td>external adapter on JA1/JA2</td></tr>
+</table>
+
+<h3>A. PL-only over JTAG</h3>
+<pre>fpga/build.sh -b pynq_z2 -d 20 all        # -d = MMCM divider from the 1000 MHz VCO</pre>
+<table>
+<tr><th>What</th><th>Where</th><th>Note</th></tr>
+<tr><td>Power + JTAG</td><td>micro-USB PROG/UART</td><td>power jumper on USB, boot jumper JP4 on <b>JTAG</b></td></tr>
+<tr><td>Console</td><td>3.3 V USB-UART adapter: adapter RXD ← JA1, TXD → JA2, GND ↔ JA pin 5</td><td>the on-board USB-UART is wired to the PS (MIO), so a PL-only design needs this adapter</td></tr>
+<tr><td>Reset / mode</td><td>BTN0 / SW0</td><td>BTN0 held = reset; SW0 down = self-test wiring</td></tr>
+</table>
+<p>Program and check every example from WSL (board USB attached with <code>usbipd attach --wsl</code>, Xilinx cable udev rules installed with <code>sudo $XILINX_VIVADO/data/xicom/cable_drivers/lin64/install_script/install_drivers/install_drivers</code>):</p>
+<pre>vivado -mode batch -source fpga/scripts/board_run.tcl -tclargs build/fpga/pynq_z2_50mhz/bit &lt;serial-port&gt; 10</pre>
+
+<h3>B. PS + overlay</h3>
+<p>Linux on the Zynq PS loads each example as an overlay. <code>magpie_pynq_ctrl</code> sits at <code>0x4000_0000</code> on M_AXI_GP0. It holds or releases the SoC reset, forces the self-test wiring (so SW0 does not matter), captures the SoC UART (115200 8N1) in a 2 KB FIFO, and can send bytes into the SoC UART RX.</p>
+<table>
+<tr><th>Offset</th><th>Register</th><th>Use</th></tr>
+<tr><td>0x00</td><td>ID</td><td>0x4D47_5059 ("MGPY")</td></tr>
+<tr><td>0x04</td><td>CTRL</td><td>[0] run (reset value 0 = SoC held), [1] selftest (reset value 1), [2] clear console FIFO</td></tr>
+<tr><td>0x08</td><td>STATUS</td><td>[0] PASS [1] FAIL [2] trap [5:3] reset cause [8] FIFO overflow [9] TX busy</td></tr>
+<tr><td>0x0C</td><td>RXDATA</td><td>read pops one console byte, [8] = valid</td></tr>
+<tr><td>0x10 / 0x14</td><td>RXCOUNT / TXDATA</td><td>bytes waiting / byte into the SoC UART</td></tr>
+<tr><td>0x18 / 0x1C</td><td>CLK_HZ / CYCLES</td><td>50 000 000 / cycles since run</td></tr>
+</table>
+<pre>fpga/build.sh -b pynq_z2_ps all            # firmware, implementation, bit/&lt;ex&gt;.bit + bit/&lt;ex&gt;.hwh
+fpga/pynq/deploy.sh package                # build/fpga/magpie_pynq.tar.gz (bit/, magpie_run.py)
+fpga/pynq/deploy.sh run &lt;board-ip&gt;         # scp to the board, run every example, log to build/fpga/</pre>
+<p>On the board (PuTTY on the COM port at 115200, or ssh), after unpacking <code>magpie_pynq.tar.gz</code>:</p>
+<pre>cd ~/magpie_pynq
+sudo -E bash -c 'source /etc/profile.d/pynq_venv.sh; python3 magpie_run.py'           # all examples
+sudo -E bash -c 'source /etc/profile.d/pynq_venv.sh; python3 magpie_run.py uart_hello'
+sudo -E bash -c 'source /etc/profile.d/pynq_venv.sh; python3 magpie_run.py -i uart_irq'  # live console</pre>
+<p>Each example prints its console text, then <code>[&lt;example&gt;] PASS</code> or <code>[&lt;example&gt;] FAIL code N</code>. A summary table ends the run. The board LEDs work as in flow A (LD4 green PASS, red FAIL; LD5 blue heartbeat; LD5 green = SoC released).</p>
+<p>Passwordless sudo is a lab convenience. Production boards should not keep NOPASSWD sudo. One-time board setup so <code>deploy.sh run</code> works without prompts: <code>ssh-copy-id xilinx@&lt;board-ip&gt;</code> from the build host, and <code>echo 'xilinx ALL=(ALL) NOPASSWD: ALL' | sudo tee /etc/sudoers.d/magpie</code> on the board. The board user types the password for both.</p>
+<p>If the SD card has to be rewritten, use the official PYNQ-Z2 v3.0.1 image (<code>pynq_z2_v3.0.1.zip</code> from download.amd.com, linked from pynq.io) and a card writer such as balenaEtcher. Pick the target by its size, and never a fixed disk.</p>
+
+<p><code>fpga/pynq/run.sh</code> 在板上設定環境並以 sudo 執行 <code>magpie_run.py</code>；例如 <code>./run.sh uart_hello -t 5</code>。<code>deploy.sh run &lt;board-ip&gt; [example ...]</code> 先封裝、傳送並呼叫此腳本。</p><p class="note">交付注意：現有 <code>fpga/build.sh</code> 會 source <code>tools/env/throttle.sh</code>，但 release manifest 排除 <code>flow/</code>。在純交付樹中需先由整合者補齊或調整此依賴，才能直接使用此建置指令。</p>
+</section>
+<section id="timing">
+<h2><span class="n">7</span>時脈與時序結果</h2>
+<p>以下為原 bring-up 文件所載 Vivado ML Standard 2025.1、50 MHz trial 結果；原紀錄未給個別報告路徑，輸出目錄由 <code>fpga/build.sh</code> 定義為 <code>build/fpga/&lt;board&gt;_50mhz/impl/</code>。報告與工具輸出不隨交付提供。</p>
+<table>
+<tr><th>Item</th><th>A. pynq_z2_ps</th><th>B. pynq_z2</th></tr>
+<tr><td>Setup WNS / TNS</td><td class="ok">+1.116 ns / 0</td><td class="ok">+1.713 ns / 0</td></tr>
+<tr><td>Hold WHS</td><td class="ok">+0.022 ns</td><td class="ok">+0.016 ns</td></tr>
+<tr><td>Slice LUTs</td><td>11 617 / 53 200 (21.8 %)</td><td>10 475 (19.7 %)</td></tr>
+<tr><td>Slice registers</td><td>10 588 (10.0 %)</td><td>9 838 (9.3 %)</td></tr>
+<tr><td>Block RAM tiles</td><td>36 / 140</td><td>36 / 140</td></tr>
+<tr><td>DSP48</td><td>4</td><td>4</td></tr>
+<tr><td>Implementation time (2 threads)</td><td>13 min</td><td>17 min</td></tr>
+</table>
+<p>Firmware swap: <code>updatemem</code> loads a new ROM image into the routed bitstream in seconds. Swapping gpio_poll in and uart_hello back gives a bitstream identical to the original except for the 2-byte header timestamp.</p>
+
+
+</section>
+<section id="clock-reset-irq">
+<h2><span class="n">8</span>時脈、重置與中斷</h2>
+<p>PL-only：125 MHz 輸入，MMCM 鎖定且 BTN0 未按下才釋放 reset；PS overlay：PS FCLK_CLK0 為 50 MHz，PS reset、CTRL.run 和 BTN0 共同控制 SoC reset；SoC 內同步 reset。來源：兩個 <code>fpga/boards/pynq_z2*/</code> top 與 board.tcl。</p><p>SoC 中斷與 PLIC 對應見 <code>docs/datasheet/magpie_m1a_soc_datasheet.html</code>；PYNQ 控制區塊以 STATUS 輪詢結果。板外 I/O 時序未宣告保證，XDC 將其列為 false path。</p>
+</section>
+<section id="ppa">
+<h2><span class="n">9</span>FPGA 資源使用</h2>
+<p><span class="chip warn">trial</span>：原 bring-up 紀錄的 Vivado ML Standard 2025.1、50 MHz FPGA 資源使用如下；原紀錄未列報告路徑，預設輸出目錄見 <code>fpga/build.sh</code> 的 <code>build/fpga/&lt;board&gt;_50mhz/impl/</code>。功耗 N/A — 原紀錄未提供。</p><div class="tw"><table><tr><th>項目</th><th>PS overlay</th><th>PL-only</th></tr><tr><td>Slice LUT</td><td>11 617 / 53 200 (21.8%)</td><td>10 475 (19.7%)</td></tr><tr><td>Slice registers</td><td>10 588 (10.0%)</td><td>9 838 (9.3%)</td></tr><tr><td>Block RAM tiles</td><td>36 / 140</td><td>36 / 140</td></tr><tr><td>DSP48</td><td>4</td><td>4</td></tr></table></div>
+</section>
+<section id="verification">
+<h2><span class="n">10</span>板上結果 18/18 PASS 與模擬</h2>
+
+<p><code>fpga/sim/run_fpga_sim.sh -j 6</code> runs every board firmware image (50 MHz, 115200 baud) on <code>magpie_fpga_core</code> in VCS. It uses the same file list, BRAM memory model and self-test slaves that get synthesized. A run passes only when the UART shows <code>[&lt;ex&gt;] PASS</code> and <code>fw_pass</code> rises.</p>
+<table>
+<tr><th>Firmware</th><th>Result</th></tr>
+<tr><td>develop 208b753 (first run)</td><td>15/18. <code>timer_poll</code> and <code>wdt_irq</code> expected 100 MHz register values, and <code>power_irq</code> assumed the 1.5625 Mbaud simulation console. The firmware lane fixed all three.</td></tr>
+<tr><td>develop c46d91b</td><td class="ok">18/18 PASS: uart_hello, uart_irq, gpio_poll, gpio_irq, spi_poll, spi_irq, i2c_eeprom, i2c_irq, can_loopback, can_irq, timer_poll, timer_irq, clint_irq, wdt_irq, wdt_reset, sysctl_buserr, power_cpu, power_irq</td></tr>
+</table>
+<p>A block RAM with no INIT holds zeros after configuration, so <code>soc_mem_fpga.v</code> zero-initialises the SRAM in simulation as well. Without this, <code>wdt_reset</code> read an X mailbox marker in simulation.</p>
+<p><code>fpga/sim/ctrl/run.sh</code> checks <code>magpie_pynq_ctrl</code>. The unit test covers every register, AW/W in either order, response back-pressure, FIFO overflow, UART RX at ±2 % baud with glitch rejection, and TX 8N1 timing. The system test plays the runner's sequence over AXI (CTRL=6 then 3) on the full SoC: <code>[uart_hello] PASS</code> with STATUS.PASS, and <code>wdt_reset</code> twice in a row without reconfiguration. All pass.</p>
+
+<h3>On-board results</h3>
+<p><span class="ok">18/18 PASS on the PYNQ-Z2</span> on 26 November 2026, with the PYNQ v3.0.1 image (rewritten after the old card's root file system turned out to be damaged) and PS overlay (flow B) at 50 MHz. The run was <code>fpga/pynq/deploy.sh run &lt;board-ip&gt;</code> from the build server: scp of the package, then <code>run.sh</code> on the board over ssh. The log is kept as <code>build/fpga/magpie_pynq_run.log</code>.</p>
+<table>
+<tr><th>Example</th><th>Result</th><th>Example</th><th>Result</th></tr>
+<tr><td>uart_hello</td><td class="ok">PASS</td><td>uart_irq</td><td class="ok">PASS</td></tr>
+<tr><td>gpio_poll</td><td class="ok">PASS</td><td>gpio_irq</td><td class="ok">PASS</td></tr>
+<tr><td>spi_poll</td><td class="ok">PASS</td><td>spi_irq</td><td class="ok">PASS</td></tr>
+<tr><td>i2c_eeprom</td><td class="ok">PASS</td><td>i2c_irq</td><td class="ok">PASS</td></tr>
+<tr><td>can_loopback</td><td class="ok">PASS</td><td>can_irq</td><td class="ok">PASS</td></tr>
+<tr><td>timer_poll</td><td class="ok">PASS</td><td>timer_irq</td><td class="ok">PASS</td></tr>
+<tr><td>clint_irq</td><td class="ok">PASS</td><td>sysctl_buserr</td><td class="ok">PASS</td></tr>
+<tr><td>wdt_irq</td><td class="ok">PASS</td><td>wdt_reset</td><td class="ok">PASS</td></tr>
+<tr><td>power_cpu</td><td class="ok">PASS</td><td>power_irq</td><td class="ok">PASS</td></tr>
+</table>
+<p>uart_hello console on the board: <code>Hello from Magpie M1A</code> / <code>UART IPID=55410100 SYSCTL IPID=53590100</code> / <code>loopback ok (4 bytes)</code> / <code>[uart_hello] PASS</code>. The time column that <code>magpie_run.py</code> prints is CTRL.CYCLES when the runner saw the result. It includes Python polling latency, so it is not the firmware run time.</p>
+<p>Bring-up finding: PYNQ's .hwh parser (pynqmetadata) fails with <code>KeyError: 'M_AXI'</code> on an address segment owned by an external block-design port. <code>build.tcl</code> drops that one MEMRANGE line when it exports the .hwh, and <code>magpie_run.py</code> maps <code>0x4000_0000</code> by address.</p>
+
+
+</section>
+<section id="limitations">
+<h2><span class="n">11</span>限制與已知問題</h2>
+<ul><li>板上按鍵、LED、UART、I2C、SPI、CAN 路徑為 false path；不宣稱 pad timing。來源：兩個 board XDC。</li><li>JTAG debug (DTM) 輸入接固定值，將 tck/tms/tdi/tdo 接到 PMOD 供 OpenOCD 使用為後續工作。</li><li>原 bring-up 使用當時 develop 的 CPU；版本整合後須重新建置並驗證。</li></ul>
+</section>
+<section id="integration">
+<h2><span class="n">12</span>交付檔案清單</h2>
+<p>現行交付包含 <code>fpga/build.sh</code>、<code>fpga/scripts/</code>、<code>fpga/boards/pynq_z2/</code>、<code>fpga/boards/pynq_z2_ps/</code>、<code>fpga/rtl/</code>、<code>fpga/pynq/</code>、<code>fpga/sim/</code>、<code>fpga/sw/</code>。<code>fpga/scripts/filelist.tcl</code> 展開 <code>soc/rtl/magpie_soc.f</code> 並替換 FPGA memory；<code>build.tcl</code> 實作與輸出報告，<code>gen_mmi.tcl</code> 產生 ROM MMI，<code>build_fw.sh</code> 和 <code>hex2lanes.py</code> 產生 firmware 初始化資料，<code>board_run.tcl</code> 執行 JTAG 板測。<code>fpga/sw/board_exit.c</code> 提供結果輸出；<code>fpga/rtl/fpga_selftest_slaves.v</code> 提供自測模型。</p><p>預建 <code>.bit</code> / <code>.hwh</code> 不在套件中，使用免費 Vivado Standard edition 重建。舊版 <code>fpga/pynq_z2/</code> 不交付。來源：<code>release/manifest.json</code>（發布清單）。</p>
+</section>
+<section id="revision">
+<h2><span class="n">13</span>修訂紀錄</h2>
+<p>1.3a.1（根目錄 <code>ip.json</code>），2026-11-26：將既有 bring-up 紀錄整理為 datasheet 模板，保留歷史板測與模擬結果。</p>
+</section>
+</main></body></html>

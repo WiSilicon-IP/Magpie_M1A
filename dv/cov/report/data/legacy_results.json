@@ -1,0 +1,559 @@
+{
+  "passed": 69,
+  "total": 69,
+  "cov": true,
+  "tests": [
+    {
+      "test": "a1_mul",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.7,
+      "final": "LEGACY_TEST PASS a1_mul",
+      "log": "flow/sim/work/cpuv-legacy/tests/a1_mul/run.log"
+    },
+    {
+      "test": "a2_zb_zicond",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 4.1,
+      "final": "LEGACY_TEST PASS a2_zb_zicond",
+      "log": "flow/sim/work/cpuv-legacy/tests/a2_zb_zicond/run.log"
+    },
+    {
+      "test": "a3_dtcm",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 6.4,
+      "final": "LEGACY_TEST PASS a3_dtcm",
+      "log": "flow/sim/work/cpuv-legacy/tests/a3_dtcm/run.log"
+    },
+    {
+      "test": "amo_resv",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.7,
+      "final": "LEGACY_TEST PASS amo_resv",
+      "log": "flow/sim/work/cpuv-legacy/tests/amo_resv/run.log"
+    },
+    {
+      "test": "bp_ras_cov",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.7,
+      "final": "LEGACY_TEST PASS bp_ras_cov",
+      "log": "flow/sim/work/cpuv-legacy/tests/bp_ras_cov/run.log"
+    },
+    {
+      "test": "bp_ras_redirect",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.7,
+      "final": "LEGACY_TEST PASS bp_ras_redirect",
+      "log": "flow/sim/work/cpuv-legacy/tests/bp_ras_redirect/run.log"
+    },
+    {
+      "test": "bp_way1",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.8,
+      "final": "LEGACY_TEST PASS bp_way1",
+      "log": "flow/sim/work/cpuv-legacy/tests/bp_way1/run.log"
+    },
+    {
+      "test": "cnd_c_csr_idu",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 2.9,
+      "final": "LEGACY_TEST PASS cnd_c_csr_idu",
+      "log": "flow/sim/work/cpuv-legacy/tests/cnd_c_csr_idu/run.log"
+    },
+    {
+      "test": "cnd_c_pmp",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 2.8,
+      "final": "LEGACY_TEST PASS cnd_c_pmp",
+      "log": "flow/sim/work/cpuv-legacy/tests/cnd_c_pmp/run.log"
+    },
+    {
+      "test": "cnd_c_trigger",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.7,
+      "final": "LEGACY_TEST PASS cnd_c_trigger",
+      "log": "flow/sim/work/cpuv-legacy/tests/cnd_c_trigger/run.log"
+    },
+    {
+      "test": "cnd_c_trigger_pipe",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.8,
+      "final": "LEGACY_TEST PASS cnd_c_trigger_pipe",
+      "log": "flow/sim/work/cpuv-legacy/tests/cnd_c_trigger_pipe/run.log"
+    },
+    {
+      "test": "cnd_d_pmp_zero",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 2.8,
+      "final": "LEGACY_TEST PASS cnd_d_pmp_zero",
+      "log": "flow/sim/work/cpuv-legacy/tests/cnd_d_pmp_zero/run.log"
+    },
+    {
+      "test": "cnd_e_amo_trigger",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.9,
+      "final": "LEGACY_TEST PASS cnd_e_amo_trigger",
+      "log": "flow/sim/work/cpuv-legacy/tests/cnd_e_amo_trigger/run.log"
+    },
+    {
+      "test": "cnd_e_dret",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.8,
+      "final": "LEGACY_TEST PASS cnd_e_dret",
+      "log": "flow/sim/work/cpuv-legacy/tests/cnd_e_dret/run.log"
+    },
+    {
+      "test": "cnd_e_dual_trigger",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.7,
+      "final": "LEGACY_TEST PASS cnd_e_dual_trigger",
+      "log": "flow/sim/work/cpuv-legacy/tests/cnd_e_dual_trigger/run.log"
+    },
+    {
+      "test": "cnd_e_pmp_fetch",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.8,
+      "final": "LEGACY_TEST PASS cnd_e_pmp_fetch",
+      "log": "flow/sim/work/cpuv-legacy/tests/cnd_e_pmp_fetch/run.log"
+    },
+    {
+      "test": "cnd_e_ras_pmp",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.6,
+      "final": "LEGACY_TEST PASS cnd_e_ras_pmp",
+      "log": "flow/sim/work/cpuv-legacy/tests/cnd_e_ras_pmp/run.log"
+    },
+    {
+      "test": "cnd_e_ras_trigger",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.7,
+      "final": "LEGACY_TEST PASS cnd_e_ras_trigger",
+      "log": "flow/sim/work/cpuv-legacy/tests/cnd_e_ras_trigger/run.log"
+    },
+    {
+      "test": "cnd_e_reset_cross",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.5,
+      "final": "LEGACY_TEST PASS cnd_e_reset_cross",
+      "log": "flow/sim/work/cpuv-legacy/tests/cnd_e_reset_cross/run.log"
+    },
+    {
+      "test": "cnd_e_resume",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.6,
+      "final": "LEGACY_TEST PASS cnd_e_resume",
+      "log": "flow/sim/work/cpuv-legacy/tests/cnd_e_resume/run.log"
+    },
+    {
+      "test": "cnd_f_debug_irq",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.8,
+      "final": "LEGACY_TEST PASS cnd_f_debug_irq",
+      "log": "flow/sim/work/cpuv-legacy/tests/cnd_f_debug_irq/run.log"
+    },
+    {
+      "test": "cnd_f_illegal",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.7,
+      "final": "LEGACY_TEST PASS cnd_f_illegal",
+      "log": "flow/sim/work/cpuv-legacy/tests/cnd_f_illegal/run.log"
+    },
+    {
+      "test": "cnd_g_dret",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.8,
+      "final": "LEGACY_TEST PASS cnd_g_dret",
+      "log": "flow/sim/work/cpuv-legacy/tests/cnd_g_dret/run.log"
+    },
+    {
+      "test": "cnd_g_pmpzero",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.0,
+      "final": "LEGACY_TEST PASS cnd_g_pmpzero",
+      "log": "flow/sim/work/cpuv-legacy/tests/cnd_g_pmpzero/run.log"
+    },
+    {
+      "test": "cnd_g_triggerstall",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.8,
+      "final": "LEGACY_TEST PASS cnd_g_triggerstall",
+      "log": "flow/sim/work/cpuv-legacy/tests/cnd_g_triggerstall/run.log"
+    },
+    {
+      "test": "csr_fwd",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.8,
+      "final": "LEGACY_TEST PASS csr_fwd",
+      "log": "flow/sim/work/cpuv-legacy/tests/csr_fwd/run.log"
+    },
+    {
+      "test": "csr_idu_residual",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 2.8,
+      "final": "LEGACY_TEST PASS csr_idu_residual",
+      "log": "flow/sim/work/cpuv-legacy/tests/csr_idu_residual/run.log"
+    },
+    {
+      "test": "csr_irq_cov",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.5,
+      "final": "LEGACY_TEST PASS csr_irq_cov",
+      "log": "flow/sim/work/cpuv-legacy/tests/csr_irq_cov/run.log"
+    },
+    {
+      "test": "ctl2_stress",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 159.3,
+      "final": "LEGACY_TEST PASS ctl2_stress",
+      "log": "flow/sim/work/cpuv-legacy/tests/ctl2_stress/run.log"
+    },
+    {
+      "test": "dbg2_trigger",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.8,
+      "final": "LEGACY_TEST PASS dbg2_trigger",
+      "log": "flow/sim/work/cpuv-legacy/tests/dbg2_trigger/run.log"
+    },
+    {
+      "test": "dbg_abstract",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.9,
+      "final": "LEGACY_TEST PASS dbg_abstract",
+      "log": "flow/sim/work/cpuv-legacy/tests/dbg_abstract/run.log"
+    },
+    {
+      "test": "dbg_ebreak",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.8,
+      "final": "LEGACY_TEST PASS dbg_ebreak",
+      "log": "flow/sim/work/cpuv-legacy/tests/dbg_ebreak/run.log"
+    },
+    {
+      "test": "dbg_trigger_slots",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.9,
+      "final": "LEGACY_TEST PASS dbg_trigger_slots",
+      "log": "flow/sim/work/cpuv-legacy/tests/dbg_trigger_slots/run.log"
+    },
+    {
+      "test": "debug_jtag",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.8,
+      "final": "LEGACY_TEST PASS debug_jtag",
+      "log": "flow/sim/work/cpuv-legacy/tests/debug_jtag/run.log"
+    },
+    {
+      "test": "debug_mvd",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.7,
+      "final": "LEGACY_TEST PASS debug_mvd",
+      "log": "flow/sim/work/cpuv-legacy/tests/debug_mvd/run.log"
+    },
+    {
+      "test": "debug_trigger",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 4.0,
+      "final": "LEGACY_TEST PASS debug_trigger",
+      "log": "flow/sim/work/cpuv-legacy/tests/debug_trigger/run.log"
+    },
+    {
+      "test": "directed_lockstep",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 4.0,
+      "final": "LEGACY_TEST PASS directed_lockstep",
+      "log": "flow/sim/work/cpuv-legacy/tests/directed_lockstep/run.log"
+    },
+    {
+      "test": "fetch_rv32c",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 5.9,
+      "final": "LEGACY_TEST PASS fetch_rv32c",
+      "log": "flow/sim/work/cpuv-legacy/tests/fetch_rv32c/run.log"
+    },
+    {
+      "test": "illegal_munit_cov",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.9,
+      "final": "LEGACY_TEST PASS illegal_munit_cov",
+      "log": "flow/sim/work/cpuv-legacy/tests/illegal_munit_cov/run.log"
+    },
+    {
+      "test": "irq_collision",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 4.1,
+      "final": "LEGACY_TEST PASS irq_collision",
+      "log": "flow/sim/work/cpuv-legacy/tests/irq_collision/run.log"
+    },
+    {
+      "test": "line_csr_bypass",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 4.0,
+      "final": "LEGACY_TEST PASS line_csr_bypass",
+      "log": "flow/sim/work/cpuv-legacy/tests/line_csr_bypass/run.log"
+    },
+    {
+      "test": "mem2_atomic",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.9,
+      "final": "LEGACY_TEST PASS mem2_atomic",
+      "log": "flow/sim/work/cpuv-legacy/tests/mem2_atomic/run.log"
+    },
+    {
+      "test": "mem2_pmp",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 4.0,
+      "final": "LEGACY_TEST PASS mem2_pmp",
+      "log": "flow/sim/work/cpuv-legacy/tests/mem2_pmp/run.log"
+    },
+    {
+      "test": "mem_wrapper",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 11.1,
+      "final": "LEGACY_TEST PASS mem_wrapper",
+      "log": "flow/sim/work/cpuv-legacy/tests/mem_wrapper/run.log"
+    },
+    {
+      "test": "mepc_directed",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 4.0,
+      "final": "LEGACY_TEST PASS mepc_directed",
+      "log": "flow/sim/work/cpuv-legacy/tests/mepc_directed/run.log"
+    },
+    {
+      "test": "misalign_trap",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 4.1,
+      "final": "LEGACY_TEST PASS misalign_trap",
+      "log": "flow/sim/work/cpuv-legacy/tests/misalign_trap/run.log"
+    },
+    {
+      "test": "msip_directed",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.9,
+      "final": "LEGACY_TEST PASS msip_directed",
+      "log": "flow/sim/work/cpuv-legacy/tests/msip_directed/run.log"
+    },
+    {
+      "test": "muldiv_hazard",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 4.0,
+      "final": "LEGACY_TEST PASS muldiv_hazard",
+      "log": "flow/sim/work/cpuv-legacy/tests/muldiv_hazard/run.log"
+    },
+    {
+      "test": "p15_core_datapath",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 4.1,
+      "final": "LEGACY_TEST PASS p15_core_datapath",
+      "log": "flow/sim/work/cpuv-legacy/tests/p15_core_datapath/run.log"
+    },
+    {
+      "test": "p16_core_if",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 4.1,
+      "final": "LEGACY_TEST PASS p16_core_if",
+      "log": "flow/sim/work/cpuv-legacy/tests/p16_core_if/run.log"
+    },
+    {
+      "test": "p17_core_trap",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 4.2,
+      "final": "LEGACY_TEST PASS p17_core_trap",
+      "log": "flow/sim/work/cpuv-legacy/tests/p17_core_trap/run.log"
+    },
+    {
+      "test": "p18_core_bpras",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 4.0,
+      "final": "LEGACY_TEST PASS p18_core_bpras",
+      "log": "flow/sim/work/cpuv-legacy/tests/p18_core_bpras/run.log"
+    },
+    {
+      "test": "pipeline_hazard",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.7,
+      "final": "LEGACY_TEST PASS pipeline_hazard",
+      "log": "flow/sim/work/cpuv-legacy/tests/pipeline_hazard/run.log"
+    },
+    {
+      "test": "pmp_directed",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.8,
+      "final": "LEGACY_TEST PASS pmp_directed",
+      "log": "flow/sim/work/cpuv-legacy/tests/pmp_directed/run.log"
+    },
+    {
+      "test": "pmp_lr_errata",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 13.7,
+      "final": "LEGACY_TEST PASS pmp_lr_errata",
+      "log": "flow/sim/work/cpuv-legacy/tests/pmp_lr_errata/run.log"
+    },
+    {
+      "test": "pmp_napot",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 2.8,
+      "final": "LEGACY_TEST PASS pmp_napot",
+      "log": "flow/sim/work/cpuv-legacy/tests/pmp_napot/run.log"
+    },
+    {
+      "test": "ras_recovery_cov",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.8,
+      "final": "LEGACY_TEST PASS ras_recovery_cov",
+      "log": "flow/sim/work/cpuv-legacy/tests/ras_recovery_cov/run.log"
+    },
+    {
+      "test": "rv32a_directed",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.9,
+      "final": "LEGACY_TEST PASS rv32a_directed",
+      "log": "flow/sim/work/cpuv-legacy/tests/rv32a_directed/run.log"
+    },
+    {
+      "test": "rv32c_cross_cov",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.9,
+      "final": "LEGACY_TEST PASS rv32c_cross_cov",
+      "log": "flow/sim/work/cpuv-legacy/tests/rv32c_cross_cov/run.log"
+    },
+    {
+      "test": "soc_power_irq",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 6.3,
+      "final": "LEGACY_TEST PASS soc_power_irq",
+      "log": "flow/sim/work/cpuv-legacy/tests/soc_power_irq/run.log"
+    },
+    {
+      "test": "stall_xboundary",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.9,
+      "final": "LEGACY_TEST PASS stall_xboundary",
+      "log": "flow/sim/work/cpuv-legacy/tests/stall_xboundary/run.log"
+    },
+    {
+      "test": "tgl_amo_addr",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.8,
+      "final": "LEGACY_TEST PASS tgl_amo_addr",
+      "log": "flow/sim/work/cpuv-legacy/tests/tgl_amo_addr/run.log"
+    },
+    {
+      "test": "tgl_high_pc",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.8,
+      "final": "LEGACY_TEST PASS tgl_high_pc",
+      "log": "flow/sim/work/cpuv-legacy/tests/tgl_high_pc/run.log"
+    },
+    {
+      "test": "tgl_imm",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.9,
+      "final": "LEGACY_TEST PASS tgl_imm",
+      "log": "flow/sim/work/cpuv-legacy/tests/tgl_imm/run.log"
+    },
+    {
+      "test": "tgl_pmp_csr",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.9,
+      "final": "LEGACY_TEST PASS tgl_pmp_csr",
+      "log": "flow/sim/work/cpuv-legacy/tests/tgl_pmp_csr/run.log"
+    },
+    {
+      "test": "through_trap",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.8,
+      "final": "LEGACY_TEST PASS through_trap",
+      "log": "flow/sim/work/cpuv-legacy/tests/through_trap/run.log"
+    },
+    {
+      "test": "trap_interrupt",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.8,
+      "final": "LEGACY_TEST PASS trap_interrupt",
+      "log": "flow/sim/work/cpuv-legacy/tests/trap_interrupt/run.log"
+    },
+    {
+      "test": "trap_irq_lockstep",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.8,
+      "final": "LEGACY_TEST PASS trap_irq_lockstep",
+      "log": "flow/sim/work/cpuv-legacy/tests/trap_irq_lockstep/run.log"
+    },
+    {
+      "test": "trigger_mmode",
+      "status": "PASS",
+      "rc": 0,
+      "seconds": 3.7,
+      "final": "LEGACY_TEST PASS trigger_mmode",
+      "log": "flow/sim/work/cpuv-legacy/tests/trigger_mmode/run.log"
+    }
+  ]
+}

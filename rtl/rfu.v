@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
 // =============================================================================
 // rfu.v — Register File Unit
 // -----------------------------------------------------------------------------
@@ -51,11 +54,14 @@ module rfu (
     assign rs2_data = (rs2_idx == 5'd0) ? 32'h0 : regs[rs2_idx];
     assign dbg_acc_rdata = (dbg_acc_idx == 5'd0) ? 32'h0 : regs[dbg_acc_idx];
 
-    // x0 storage held at 0 by reset (architectural x0=0); x0 writes ignored
+    // v1.4 reset-all (lockstep): every register is cleared by reset, so two cores
+    // leave reset in the same state. x0 writes are ignored (architectural x0=0).
+    integer r;
     always @(posedge clk) begin
-        if (!resetn)
-            regs[0] <= 32'h0;
-        else if (dbg_acc_en && dbg_acc_write && dbg_acc_idx != 5'd0)
+        if (!resetn) begin
+            for (r = 0; r < 32; r = r + 1)
+                regs[r] <= 32'h0;
+        end else if (dbg_acc_en && dbg_acc_write && dbg_acc_idx != 5'd0)
             regs[dbg_acc_idx] <= dbg_acc_wdata;
         else if (we && rd_idx != 5'd0)
             regs[rd_idx] <= rd_data;

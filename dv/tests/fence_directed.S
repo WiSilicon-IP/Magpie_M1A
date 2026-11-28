@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
 // Directed FENCE / FENCE.I (Zifencei) lockstep program (P1 bar-B-minus).
 // riscv-dv pyflow does NOT generate random fence (instr_category skip), so FENCE/FENCE.I
 // coverage comes from this directed test, verified per-commit against Spike. fence.i is a

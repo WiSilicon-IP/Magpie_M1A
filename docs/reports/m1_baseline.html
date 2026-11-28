@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M1 CPU 驗證基線報告</title>
+<style>
+:root{--bg:#f6f7f8;--fg:#1b2026;--muted:#5b6672;--line:#d9dee3;--panel:#fff;--ok:#2d7a3a;--okbg:#e3f2e5;--warn:#a45a00;--warnbg:#fbefdc;--accent:#0f6e6a}
+@media (prefers-color-scheme:dark){:root{--bg:#12161a;--fg:#e4e8ec;--muted:#9aa5b0;--line:#2e3740;--panel:#1a2026;--ok:#6fcf7e;--okbg:#173320;--warn:#f0a94a;--warnbg:#3a2a12;--accent:#4cc2b9}}
+body{background:var(--bg);color:var(--fg);font:15px/1.7 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;margin:0}
+main{max-width:980px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:19px;margin:36px 0 10px}
+.meta{color:var(--muted);font-size:13px}
+table{border-collapse:collapse;width:100%;background:var(--panel);font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-size:12px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:6px}
+.ok{color:var(--ok);background:var(--okbg);padding:0 7px;border-radius:9px;font-weight:700;font-size:12px}
+.warn{color:var(--warn);background:var(--warnbg);padding:0 7px;border-radius:9px;font-weight:700;font-size:12px}
+code{font-family:Consolas,"IBM Plex Mono",monospace;font-size:.9em}
+</style>
+</head>
+<body><main>
+<h1>M1 CPU 驗證基線報告</h1>
+<div class="meta">Magpie_M1A v2 · 整合線 · 2026-11-26 · repo <code>Magpie_M1A</code> branch <code>develop</code> · RTL 未改動（與 GitHub <code>7fc6e60</code> 相同）</div>
+
+<h2>結論</h2>
+<p>凍結的 M1A CPU 核在新環境 EDA_Server（VCS X-2025.06-SP1、Spike 1.1.1-dev、GCC 16.1.0）上重建驗證基線：13 個 unit TB、20 seeds 隨機 lockstep、2 個 directed lockstep、riscv-arch-test RV32IMC 74/74 全部通過。過程中發現 GitHub 交付版的 3 個 unit TB 與 RTL 不同步，已修正 TB（RTL 不動）。riscv-dv lockstep 長跑與 coverage 收斂尚未在新環境重建。</p>
+
+<h2>結果</h2>
+<div class="tw"><table>
+<tr><th>項目</th><th>結果</th><th>指令 / 位置</th><th>狀態</th></tr>
+<tr><td>Unit TB（alu、bp、cdec、csr、div、forward、hazard、idu×2 設定、ifu、lsu、mul、ras、rfu）</td><td>13/13 PASS（idu 以 RV32A=1 與 0 各跑一次）</td><td><code>dv/tb/</code>，VCS</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>隨機 Spike per-commit lockstep</td><td>20/20 seeds，每 seed 81 指令，0 分歧</td><td><code>make -C dv/regress all</code></td><td><span class="ok">PASS</span></td></tr>
+<tr><td>Directed lockstep</td><td>smoke_directed 14 commits、fence_directed 20 commits，皆一致</td><td>同上</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>riscv-arch-test RV32IMC（pin <code>a3b7f0c</code>）</td><td>74/74（I 39、M 8、C 27），與舊環境相同</td><td>同上</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>riscv-dv lockstep 長跑（舊環境 85k+ 指令）</td><td>尚未移植</td><td>—</td><td><span class="warn">待辦</span></td></tr>
+<tr><td>Code / functional coverage（舊環境 line 100%）</td><td>尚未在 VCS urg 重建</td><td>—</td><td><span class="warn">待辦</span></td></tr>
+<tr><td>Formal（SymbiYosys）</td><td>EDA_Server 無 Yosys/SBY；改評估 VC Formal</td><td>—</td><td><span class="warn">待辦</span></td></tr>
+</table></div>
+
+<h2>發現：交付版 unit TB 過時</h2>
+<p>GitHub 交付版的下列 TB 最後一次通過是 2026-06-10，早於 M1A A1/A2 的 RTL 修改（06-11、06-12）。修正 commit <code>548e20b</code>。</p>
+<div class="tw"><table>
+<tr><th>TB</th><th>症狀</th><th>原因</th><th>修正後</th></tr>
+<tr><td><code>tb_mul_unit</code></td><td>編譯失敗（port start/done 不存在）</td><td>mul.v 改為無狀態 2 級 pipeline（issue/result）</td><td>2325/2325，新增 back-to-back 與 hold 檢查</td></tr>
+<tr><td><code>tb_csr_unit</code></td><td>misa 讀值、mie 讀值不符</td><td>模型缺 misa=0x40001106（B|C|I|M）與 MTIE/MSIE（ADR-0019）</td><td>936/936</td></tr>
+<tr><td><code>tb_idu_unit</code></td><td>AMO 解碼期望不符</td><td>AMO 解碼受 RV32A 參數控制（預設 0）</td><td>83/83（RV32A=1 與 0）</td></tr>
+</table></div>
+<p>另外 <code>dv/tb/tb_fence_directed.v</code> 的 module 名稱是 <code>tb_spike_lockstep</code>，屬於 lockstep 流程，不是獨立 unit TB；已由 <code>dv/regress</code> 的 directed lockstep 涵蓋。</p>
+
+<h2>環境與移植細節</h2>
+<ul>
+<li>環境：<code>source tools/env/env.sh</code>（VCS 需 <code>-full64</code> 且 <code>VCS_ARCH_OVERRIDE=linux</code>）。</li>
+<li>lockstep 與 arch-test 由 WSL 內 Codex（job <code>flow/jobs/m1-lockstep-01</code>）從舊 repo 移植到 <code>dv/regress/</code>，整合線獨立重跑得到相同結果，commit <code>a5efb1d</code>。</li>
+<li>移植時的調整：隨機 lockstep TB 的 watchdog 由 400 週期放寬（兩個 seed 原本逾時）；新版 binutils 不接受 <code>la x0</code>，以等長無作用指令替換（<code>binutils-x0.patch</code>）。</li>
+</ul>
+
+<h2>下一步</h2>
+<ol>
+<li>移植 riscv-dv lockstep 長跑，目標 ≥100k 指令 0 分歧。</li>
+<li>VCS coverage（line/toggle/branch/FSM）重建並與舊報告比對。</li>
+<li>SpyGlass lint 在新環境重跑 <code>lint/spyglass</code>。</li>
+<li>CPU 匯流排介面規劃（AXI4 互連，配合匯流排線）。</li>
+</ol>
+</main></body></html>

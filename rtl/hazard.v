@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
+// Lint/coverage waivers in this file: owner integration lane, reviewed 2026-11-26.
 // =============================================================================
 // hazard.v — Lab06b 4-stage pipeline hazard detection
 // -----------------------------------------------------------------------------
@@ -53,7 +57,7 @@ module hazard (
     wire load_use_stall = id_valid && em_valid && em_is_load && em_rd_we &&
                           (em_rd_idx != 5'd0) && load_use_match_em;
 
-    /* verilator lint_off UNUSEDSIGNAL */
+    /* verilator lint_off UNUSEDSIGNAL */ // waiver: WB-stage inputs kept on the port for interface symmetry; v1.2 hazard logic does not need them
     wire _unused_wb_signals = wb_valid | wb_rd_we | (|wb_rd_idx) | wb_is_load;
     /* verilator lint_on UNUSEDSIGNAL */
 

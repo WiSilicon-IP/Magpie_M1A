@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
 `timescale 1ns / 1ns
 
 module tb_spike_lockstep;
@@ -134,7 +137,7 @@ module tb_spike_lockstep;
             $display("PASS: DUT commit trace wrote %0d commits before ebreak", commit_count);
             $finish;
         end else if (dut.wb_instr_retired && !dut.ex_wb_illegal_r) begin
-            /* verilator lint_off BLKSEQ */
+            /* verilator lint_off BLKSEQ */ // reason: TB-only; blocking assign of a per-commit temporary (decoded instruction) inside the clocked trace block, read in the same cycle, never synthesized
             commit_instr = instr_at_pc(dut.ex_wb_pc_r);
             /* verilator lint_on BLKSEQ */
             $fdisplay(trace_fd, "%0d,%08x,%08x,%0d,%08x",

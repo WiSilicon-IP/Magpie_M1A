@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
+// Lint/coverage waivers in this file: owner integration lane, reviewed 2026-11-26.
 // =============================================================================
 // alu.v — Arithmetic / Logic Unit (純組合，含 barrel shifter)
 // -----------------------------------------------------------------------------
@@ -64,10 +68,9 @@ module alu (
             `ALU_SLTU   : result = {31'b0, lt_u};
             `ALU_SEQ    : result = {31'b0, eq};
             `ALU_COPY_B : result = op_b;
-            // verilator coverage_off
+            /* verilator coverage_off */ // waiver: CS-COV-1: alu_op is always a decoded legal code, default arm is defensive
             default     : result = 32'h0;
             // verilator coverage_on
-            // ^ CS-COV-1 exclusion: alu_op is always a decoded legal code — coding standard CS-COV-1: defensive arm, unreachable by construction
         endcase
     end
 

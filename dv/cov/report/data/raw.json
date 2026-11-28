@@ -1,0 +1,426 @@
+{
+  "total": {
+    "line": {
+      "percent": 99.55,
+      "covered": 1111,
+      "total": 1116
+    },
+    "cond": {
+      "percent": 71.98,
+      "covered": 3024,
+      "total": 4201
+    },
+    "toggle": {
+      "percent": 93.23,
+      "covered": 17326,
+      "total": 18584
+    },
+    "fsm": {
+      "percent": 86.36,
+      "covered": 19,
+      "total": 22
+    },
+    "branch": {
+      "percent": 97.91,
+      "covered": 610,
+      "total": 623
+    }
+  },
+  "modules": {
+    "core": {
+      "line": {
+        "percent": 99.34,
+        "covered": 453,
+        "total": 456
+      },
+      "cond": {
+        "percent": 65.11,
+        "covered": 2070,
+        "total": 3172
+      },
+      "toggle": {
+        "percent": 95.46,
+        "covered": 7301,
+        "total": 7648
+      },
+      "fsm": {
+        "percent": 81.25,
+        "covered": 13,
+        "total": 16
+      },
+      "branch": {
+        "percent": 97.09,
+        "covered": 167,
+        "total": 172
+      }
+    },
+    "csr": {
+      "line": {
+        "percent": 100.0,
+        "covered": 162,
+        "total": 162
+      },
+      "cond": {
+        "percent": 70.4,
+        "covered": 99,
+        "total": 142
+      },
+      "toggle": {
+        "percent": 84.78,
+        "covered": 2818,
+        "total": 3324
+      },
+      "fsm": null,
+      "branch": {
+        "percent": 96.19,
+        "covered": 101,
+        "total": 105
+      }
+    },
+    "trigger": {
+      "line": {
+        "percent": 100.0,
+        "covered": 87,
+        "total": 87
+      },
+      "cond": {
+        "percent": 96.3,
+        "covered": 104,
+        "total": 108
+      },
+      "toggle": {
+        "percent": 79.53,
+        "covered": 544,
+        "total": 684
+      },
+      "fsm": null,
+      "branch": {
+        "percent": 100.0,
+        "covered": 53,
+        "total": 53
+      }
+    },
+    "cdec": {
+      "line": {
+        "percent": 100.0,
+        "covered": 59,
+        "total": 59
+      },
+      "cond": {
+        "percent": 100.0,
+        "covered": 30,
+        "total": 30
+      },
+      "toggle": {
+        "percent": 84.79,
+        "covered": 368,
+        "total": 434
+      },
+      "fsm": null,
+      "branch": {
+        "percent": 95.12,
+        "covered": 39,
+        "total": 41
+      }
+    },
+    "idu": {
+      "line": {
+        "percent": 100.0,
+        "covered": 145,
+        "total": 145
+      },
+      "cond": {
+        "percent": 94.01,
+        "covered": 438,
+        "total": 466
+      },
+      "toggle": {
+        "percent": 88.86,
+        "covered": 654,
+        "total": 736
+      },
+      "fsm": null,
+      "branch": {
+        "percent": 100.0,
+        "covered": 102,
+        "total": 102
+      }
+    },
+    "ifu": {
+      "line": {
+        "percent": 100.0,
+        "covered": 3,
+        "total": 3
+      },
+      "cond": {
+        "percent": 100.0,
+        "covered": 10,
+        "total": 10
+      },
+      "toggle": {
+        "percent": 87.01,
+        "covered": 402,
+        "total": 462
+      },
+      "fsm": null,
+      "branch": {
+        "percent": 100.0,
+        "covered": 9,
+        "total": 9
+      }
+    },
+    "bmu": {
+      "line": {
+        "percent": 97.44,
+        "covered": 38,
+        "total": 39
+      },
+      "cond": {
+        "percent": 100.0,
+        "covered": 16,
+        "total": 16
+      },
+      "toggle": {
+        "percent": 100.0,
+        "covered": 536,
+        "total": 536
+      },
+      "fsm": null,
+      "branch": {
+        "percent": 96.97,
+        "covered": 32,
+        "total": 33
+      }
+    },
+    "div": {
+      "line": {
+        "percent": 97.78,
+        "covered": 44,
+        "total": 45
+      },
+      "cond": {
+        "percent": 100.0,
+        "covered": 71,
+        "total": 71
+      },
+      "toggle": {
+        "percent": 100.0,
+        "covered": 688,
+        "total": 688
+      },
+      "fsm": {
+        "percent": 100.0,
+        "covered": 6,
+        "total": 6
+      },
+      "branch": {
+        "percent": 95.24,
+        "covered": 20,
+        "total": 21
+      }
+    },
+    "pmp": {
+      "line": {
+        "percent": 100.0,
+        "covered": 32,
+        "total": 32
+      },
+      "cond": {
+        "percent": 100.0,
+        "covered": 2,
+        "total": 2
+      },
+      "toggle": {
+        "percent": 94.65,
+        "covered": 1009,
+        "total": 1066
+      },
+      "fsm": null,
+      "branch": {
+        "percent": 100.0,
+        "covered": 2,
+        "total": 2
+      }
+    },
+    "alu": {
+      "line": {
+        "percent": 100.0,
+        "covered": 14,
+        "total": 14
+      },
+      "cond": {
+        "percent": 100.0,
+        "covered": 2,
+        "total": 2
+      },
+      "toggle": {
+        "percent": 100.0,
+        "covered": 542,
+        "total": 542
+      },
+      "fsm": null,
+      "branch": {
+        "percent": 100.0,
+        "covered": 13,
+        "total": 13
+      }
+    },
+    "ras": {
+      "line": {
+        "percent": 100.0,
+        "covered": 14,
+        "total": 14
+      },
+      "cond": {
+        "percent": 100.0,
+        "covered": 11,
+        "total": 11
+      },
+      "toggle": {
+        "percent": 100.0,
+        "covered": 148,
+        "total": 148
+      },
+      "fsm": null,
+      "branch": {
+        "percent": 100.0,
+        "covered": 9,
+        "total": 9
+      }
+    },
+    "mul": {
+      "line": {
+        "percent": 100.0,
+        "covered": 8,
+        "total": 8
+      },
+      "cond": {
+        "percent": 100.0,
+        "covered": 17,
+        "total": 17
+      },
+      "toggle": {
+        "percent": 100.0,
+        "covered": 606,
+        "total": 606
+      },
+      "fsm": null,
+      "branch": {
+        "percent": 100.0,
+        "covered": 9,
+        "total": 9
+      }
+    },
+    "rfu": {
+      "line": {
+        "percent": 100.0,
+        "covered": 8,
+        "total": 8
+      },
+      "cond": {
+        "percent": 100.0,
+        "covered": 23,
+        "total": 23
+      },
+      "toggle": {
+        "percent": 100.0,
+        "covered": 370,
+        "total": 370
+      },
+      "fsm": null,
+      "branch": {
+        "percent": 100.0,
+        "covered": 10,
+        "total": 10
+      }
+    },
+    "bp": {
+      "line": {
+        "percent": 100.0,
+        "covered": 22,
+        "total": 22
+      },
+      "cond": {
+        "percent": 100.0,
+        "covered": 56,
+        "total": 56
+      },
+      "toggle": {
+        "percent": 100.0,
+        "covered": 424,
+        "total": 424
+      },
+      "fsm": null,
+      "branch": {
+        "percent": 100.0,
+        "covered": 19,
+        "total": 19
+      }
+    },
+    "hazard": {
+      "line": null,
+      "cond": {
+        "percent": 100.0,
+        "covered": 28,
+        "total": 28
+      },
+      "toggle": {
+        "percent": 100.0,
+        "covered": 70,
+        "total": 70
+      },
+      "fsm": null,
+      "branch": null
+    },
+    "forward": {
+      "line": null,
+      "cond": {
+        "percent": 100.0,
+        "covered": 43,
+        "total": 43
+      },
+      "toggle": {
+        "percent": 100.0,
+        "covered": 450,
+        "total": 450
+      },
+      "fsm": null,
+      "branch": {
+        "percent": 100.0,
+        "covered": 6,
+        "total": 6
+      }
+    },
+    "lsu": {
+      "line": {
+        "percent": 100.0,
+        "covered": 22,
+        "total": 22
+      },
+      "cond": {
+        "percent": 100.0,
+        "covered": 4,
+        "total": 4
+      },
+      "toggle": {
+        "percent": 100.0,
+        "covered": 396,
+        "total": 396
+      },
+      "fsm": null,
+      "branch": {
+        "percent": 100.0,
+        "covered": 19,
+        "total": 19
+      }
+    }
+  },
+  "groups": {
+    "base": 16,
+    "riscvdv": 1,
+    "legacy": 69,
+    "irq": 1
+  },
+  "elfiles": [],
+  "command": "urg -full64 -lca -flex_merge modules -hier dv/cov/vcs/core.hier -f flow/sim/work/cpuv-cov-merged/dirs.txt -format both -show ratios -report flow/sim/work/cpuv-cov-merged/raw -log flow/sim/work/cpuv-cov-merged/urg-raw.log"
+}

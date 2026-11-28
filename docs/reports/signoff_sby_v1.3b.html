@@ -1,0 +1,55 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+     Copyright (c) 2026 WiSilicon. All rights reserved. Magpie_M1A — see LICENSE for terms. -->
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SBY 簽核 — v1.3b</title>
+<style>
+:root{--bg:#fff;--fg:#1b2026;--muted:#5b6672;--line:#d6dbe0;--panel:#f5f7f8;--ok:#2d7a3a;--okbg:#e3f2e5;--warn:#8a5a00;--warnbg:#fbefd5}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--fg:#e4e8ec;--muted:#9aa5b0;--line:#2e3740;--panel:#1b2127;--ok:#6fcf7e;--okbg:#173320;--warn:#e8b65a;--warnbg:#36290f}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.7 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:28px 16px 64px}h1{font-size:23px}h2{font-size:18px;margin-top:28px;border-bottom:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:8px 0}th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--panel);color:var(--muted)}
+.ok,.warn{padding:0 7px;border-radius:9px;font-weight:700;font-size:12px;white-space:nowrap}.ok{color:var(--ok);background:var(--okbg)}.warn{color:var(--warn);background:var(--warnbg)}
+code{font-family:Consolas,monospace;font-size:.9em}.meta{color:var(--muted);font-size:13px}
+</style></head><body><main>
+<h1>SBY 簽核 — CPU v1.3b（develop c06da08）</h1>
+<p class="meta">2026-11-27 · RTL 指紋 <code>847187c0ca9c</code>（85 個檔案）· lane/formal = develop c06da08 · OSS CAD Suite 2026-11-26（yosys 0.71、yosys-slang、SymbiYosys、bitwuzla）· 準則見 release/signoff.json「sby」</p>
+
+<h2>結論：<span class="ok">PASS</span></h2>
+<p>所有 prove 模式 job 都 PASS（無界證明）。核心 job 依準則列為 bounded-only，在三種組態下沒有任何失敗的性質。沒有 FAIL，也沒有 UNKNOWN。</p>
+
+<h2>1. Prove 模式 job（無界）</h2>
+<table>
+<tr><th>Job</th><th>範圍</th><th>結果</th></tr>
+<tr><td>csr_blk（k-induction，深度 8）</td><td>B01–B08：mtvec 只有 direct mode、epc 對齊、MPP / misa、PMP 鎖定 / TOR 鎖、R0W1、cfg[6:5]、未使用的 PMP 項</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>pmp_ref（完整證明）</td><td>pmp.v 和規格 PMP 模型在所有輸入下等價（34 位元，ERRATA-0020）</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>pmp_ref E01（定向 witness）</td><td>鎖住、沒有權限的 TOR [0, 4 GiB)，任何存取都必須 fault</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>APB A1–A5 ×7（k-induction）</td><td>UART / GPIO / Timer / WDT / SPI / I2C / CAN：PREADY、PSLVERR、暫存器保持、寫後讀、ID</td><td><span class="ok">PASS</span>（35/35）</td></tr>
+<tr><td>ecc_codec（附加）</td><td>SEC-DED (39,32) 加位址折疊：E01–E05</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>lockstep_cmp（附加，k-induction 深度 8）</td><td>lockstep 比較器 L01–L08，shadow core 輸出為 cut point</td><td><span class="ok">PASS</span></td></tr>
+</table>
+
+<h2>2. 只做有界驗證的 job</h2>
+<table>
+<tr><th>Job</th><th>深度</th><th>性質</th><th>結果</th></tr>
+<tr><td>core_a0p0（RV32A=0、PMP=0，SoC 組態）</td><td>20</td><td rowspan="3">C01–C17、S01–S08、A01–A02（async_ready，含 WFI 條件）</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>core_a1p0（RV32A=1）</td><td>18</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>core_a0p8（PMP=8）</td><td>16</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>core_a0p0 深跑</td><td>24</td><td>同上</td><td><span class="warn">進行中</span>，報告寫成時已乾淨通過第 22 拍；完成後補記</td></tr>
+<tr><td>APB A6 ×7（irq 沒有組合路徑）</td><td>20</td><td>irq_o 只取決於暫存器狀態</td><td><span class="ok">PASS</span></td></tr>
+</table>
+<p>先前修正 job 只跑到深度 10–12，而 C01（ERRATA-0027 / FV-WFI-01）、C10（0012，依 dcsr.stepie）、S05 / S08（0017）、C17（0028）這次都在深度 16–20 通過。C17 也確認有區分力：在修正前的 6743dd9 上三種組態都 FAIL，在修正後通過。</p>
+
+<h2>3. 可達性（防止空泛通過，cover，深度 30）</h2>
+<p>retire、irq、同步例外、mret、debug、store、CSR 寫入，都在第 5–8 拍可達。async_ready 的 11 個阻擋條件中，9 個在第 8–11 拍可達；另外兩個（PMP 取指錯誤、AMO hold）在 a0p0 組態不存在。中斷延遲 ≥16 拍可達。WB 正在寫 CSR 時接中斷仍不可達，符合 0004 修正。</p>
+
+<h2>4. 環境與限制</h2>
+<ul>
+<li>核心所有輸入都自由，包括指令流、debug 請求、記憶體 stall 和中斷，沒有任何 <code>-D</code> 限制。D 匯流排的接受條件依 cpu_m1_top 的約定，在 mem_stall=0 那一拍才算被接受。</li>
+<li>整顆核心的 k-induction 需要額外的不變量強化，所以核心依準則列為 bounded-only。</li>
+<li>未涵蓋：resethaltreq（核心沒有這個輸入），以及 AXI→APB bridge 的形式驗證。</li>
+</ul>
+
+<h2>5. 重現</h2>
+<p><code>bash formal/fpv/run_fpv.sh -r final -d 20 core_a0p0</code>（core_a1p0 用 <code>-d 18</code>，core_a0p8 用 <code>-d 16</code>）、<code>bash formal/fpv/run_gate.sh</code>、<code>bash formal/fpv/apb/run_apb.sh</code>、<code>-m prove -d 1 ecc_codec</code>、<code>-m prove -d 8 lockstep_cmp</code>。</p>
+</main></body></html>

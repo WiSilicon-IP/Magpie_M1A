@@ -1,0 +1,171 @@
+# SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+# Copyright (c) 2026 WiSilicon. All rights reserved.
+# Magpie_M1A — see LICENSE for terms.
+# pydv IP table -- one entry per DUT.  Paths are repo-root relative.
+#   top        HDL toplevel (the DUT itself, or a dv/pydv/tb/<ip>/tb_*.sv wrapper)
+#   filelists  RTL .f files (one path per line, '//' or '#' comments, +incdir+)
+#   sources    extra HDL files (wrappers)
+#   module     python test module in dv/pydv/tb/<ip>/ (or dv/pydv/tb/<tbdir>/)
+#   tbdir      optional: share another entry's tb directory (parameter variants)
+#   params     toplevel parameter overrides
+#   env        extra environment variables for the simulation (e.g. model settings)
+#   defines    `define macros for the build;  includes: extra +incdir+ paths
+#   build_args per-simulator extra build arguments, e.g. {icarus: [...], vcs: [...]}
+# Third-party vendor models live in dv/pydv/vendor/ (gitignored, never committed or
+# exported); customers place their own vendor-supplied models there (see the user guide).
+#   seeds      default random seeds per test in a full regression
+#   tests      optional subset; default = every @pyuvm.test() class in module
+apb_gpio:
+  top: apb_gpio
+  filelists: [ip/periph/apb_gpio/rtl/apb_gpio.f]
+  module: test_apb_gpio
+  seeds: 3
+
+apb_uart:
+  top: apb_uart
+  filelists: [ip/periph/apb_uart/rtl/apb_uart.f]
+  module: test_apb_uart
+  seeds: 3
+
+apb_timer:
+  top: apb_timer
+  filelists: [ip/periph/apb_timer/rtl/apb_timer.f]
+  module: test_apb_timer
+  seeds: 3
+
+apb_wdt:
+  top: apb_wdt
+  filelists: [ip/periph/apb_wdt/rtl/apb_wdt.f]
+  module: test_apb_wdt
+  seeds: 3
+
+apb_wdt_rst4:
+  top: apb_wdt
+  filelists: [ip/periph/apb_wdt/rtl/apb_wdt.f]
+  module: test_apb_wdt
+  tbdir: apb_wdt
+  params: {RST_CYCLES: 4}
+  env: {PYDV_RST_CYCLES: "4"}
+  seeds: 3
+
+apb_spi:
+  top: tb_apb_spi_py
+  filelists: [ip/periph/apb_spi/rtl/apb_spi.f]
+  sources: [dv/pydv/tb/apb_spi/tb_apb_spi_py.sv]
+  module: test_apb_spi
+  seeds: 3
+
+apb_i2c:
+  top: tb_apb_i2c_py
+  filelists: [ip/periph/apb_i2c/rtl/apb_i2c.f]
+  sources: [dv/pydv/tb/apb_i2c/tb_apb_i2c_py.sv]
+  module: test_apb_i2c
+  seeds: 3
+
+apb_can:
+  top: tb_apb_can_py
+  filelists: [ip/periph/apb_can/rtl/apb_can.f]
+  sources: [dv/pydv/tb/apb_can/tb_apb_can_py.sv]
+  module: test_apb_can
+  seeds: 3
+
+soc_sysctl:
+  top: soc_sysctl
+  sources: [soc/rtl/soc_sysctl.v]
+  module: test_soc_sysctl
+  env: {PYDV_SYSCTL_LOCKSTEP: "0", PYDV_SYSCTL_ECC: "0"}
+  seeds: 3
+
+soc_sysctl_ls:
+  top: soc_sysctl
+  sources: [soc/rtl/soc_sysctl.v]
+  module: test_soc_sysctl
+  tbdir: soc_sysctl
+  env: {PYDV_SYSCTL_LOCKSTEP: "1", PYDV_SYSCTL_ECC: "0"}
+  seeds: 3
+
+soc_sysctl_ecc:
+  top: soc_sysctl
+  sources: [soc/rtl/soc_sysctl.v]
+  module: test_soc_sysctl
+  tbdir: soc_sysctl
+  env: {PYDV_SYSCTL_LOCKSTEP: "0", PYDV_SYSCTL_ECC: "1"}
+  seeds: 3
+
+soc_sysctl_ls_ecc:
+  top: soc_sysctl
+  sources: [soc/rtl/soc_sysctl.v]
+  module: test_soc_sysctl
+  tbdir: soc_sysctl
+  env: {PYDV_SYSCTL_LOCKSTEP: "1", PYDV_SYSCTL_ECC: "1"}
+  seeds: 3
+
+dtm:
+  top: dtm
+  sources: [rtl/soc/dm.v, rtl/soc/dtm.v]
+  module: test_dtm
+  env: {PYDV_SBA_PREFIX: sba_}      # v1.3b: dm.v SBA AXI4-Lite manager ports sba_*
+  seeds: 3
+
+axi2apb:
+  top: tb_axi2apb_py
+  sources: [ip/bus/axi2apb/rtl/axi2apb.v, dv/pydv/tb/axi2apb/tb_axi2apb_py.sv]
+  module: test_axi2apb
+  seeds: 3
+
+axi_loop:
+  top: tb_axi_loop
+  sources: [dv/pydv/tb/dtm/tb_axi_loop.sv]
+  module: selftest_axi_mem
+  tbdir: dtm
+  seeds: 1
+
+board_i2c_eeprom:
+  top: tb_board_i2c
+  filelists: [ip/periph/apb_i2c/rtl/apb_i2c.f]
+  sources: [dv/pydv/tb/board_i2c_eeprom/tb_board_i2c.sv, dv/pydv/vendor/mchp_24xx01h/24AA01H.v, dv/pydv/vendor/mchp_24xx01h/24LC01BH.v]
+  module: test_board_i2c
+  build_args: {icarus: [-gspecify]}
+  seeds: 3
+
+board_i2c_m24lc01bh:
+  top: tb_board_i2c
+  filelists: [ip/periph/apb_i2c/rtl/apb_i2c.f]
+  sources: [dv/pydv/tb/board_i2c_eeprom/tb_board_i2c.sv, dv/pydv/vendor/mchp_24xx01h/24AA01H.v, dv/pydv/vendor/mchp_24xx01h/24LC01BH.v]
+  module: test_board_i2c
+  tbdir: board_i2c_eeprom
+  params: {DEVICE: 1}
+  build_args: {icarus: [-gspecify]}
+  seeds: 3
+
+board_spi_flash:
+  top: tb_board_spi
+  filelists: [ip/periph/apb_spi/rtl/apb_spi.f]
+  sources: [dv/pydv/tb/board_spi_flash/tb_board_spi.sv, dv/pydv/vendor/mxic_mx66u2g45g/MX66U2G45G54.v]
+  module: test_board_spi
+  build_args: {icarus: [-gspecify]}
+  seeds: 3
+
+board_i2c_m24c02:
+  top: tb_board_i2c
+  filelists: [ip/periph/apb_i2c/rtl/apb_i2c.f]
+  sources: [dv/pydv/tb/board_i2c_eeprom/tb_board_i2c.sv, dv/pydv/vendor/st_m24xxx_sim/M24XXX_Memory.v]
+  includes: [dv/pydv/vendor/st_m24xxx_sim]
+  defines: {BOARD_ST: 1, M2Kb: 1}
+  module: test_board_st
+  tbdir: board_i2c_eeprom
+  env: {PYDV_ST_ADDR_BYTES: "1"}
+  build_args: {icarus: [-gspecify]}
+  seeds: 3
+
+board_i2c_m24256:
+  top: tb_board_i2c
+  filelists: [ip/periph/apb_i2c/rtl/apb_i2c.f]
+  sources: [dv/pydv/tb/board_i2c_eeprom/tb_board_i2c.sv, dv/pydv/vendor/st_m24xxx_sim/M24XXX_Memory.v]
+  includes: [dv/pydv/vendor/st_m24xxx_sim]
+  defines: {BOARD_ST: 1, M256Kb: 1, ID: 1, FREQ1MHz: 1}
+  module: test_board_st
+  tbdir: board_i2c_eeprom
+  env: {PYDV_ST_ADDR_BYTES: "2"}
+  build_args: {icarus: [-gspecify]}
+  seeds: 3

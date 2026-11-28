@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
 // =============================================================================
 // def.vh — Lab04 共用常數
 // -----------------------------------------------------------------------------
@@ -189,6 +192,7 @@
 `define CSR_DCSR     12'h7B0
 `define CSR_DPC      12'h7B1
 `define CSR_DSCRATCH0 12'h7B2
+`define CSR_DSCRATCH1 12'h7B3
 `define CSR_TSELECT  12'h7A0
 `define CSR_TDATA1   12'h7A1
 `define CSR_TDATA2   12'h7A2

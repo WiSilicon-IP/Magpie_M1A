@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+     Copyright (c) 2026 WiSilicon. All rights reserved. Magpie_M1A — see LICENSE for terms. -->
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADR-0029 CPU/SoC v1.3a</title>
+<style>
+:root{--bg:#fff;--fg:#1b2026;--muted:#5b6672;--line:#d6dbe0;--panel:#f5f7f8}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--fg:#e4e8ec;--muted:#9aa5b0;--line:#2e3740;--panel:#1b2127}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.7 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:28px 16px 64px}h1{font-size:23px}h2{font-size:17px;margin-top:26px;border-top:1px solid var(--line);padding-top:8px}
+code{font-family:Consolas,monospace;font-size:.9em}table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--panel);color:var(--muted)}
+.meta{color:var(--muted);font-size:13px}
+</style></head><body><main>
+<h1>ADR-0029 CPU/SoC v1.3a：PMP 安全修正、AMO、SoC debug/PLIC/匯流排錯誤</h1>
+<p class="meta">狀態：Accepted · 2026-11-26 · 決策者：Hans（CPU 解凍與重新驗證計畫）· 前一版 ADR-0028（v1.2）</p>
+<h2>內容</h2>
+<table>
+<tr><th>項目</th><th>檔案</th><th>修改</th></tr>
+<tr><td>ERRATA-0013/0014/0015</td><td><code>rtl/csr.v</code></td><td>鎖定的 TOR entry 保護 pmpaddr[i-1]；R=0/W=1 保留編碼合法化；pmpcfg [6:5] 讀為 0。PMP_ENTRIES 只接受 0/4/8，其他值 elaboration 報錯。</td></tr>
+<tr><td>ERRATA-0020</td><td><code>rtl/pmp.v</code></td><td>區域比較改為 34 位元（pmpaddr 代表位址 [33:2]）。形式驗證以 k-induction 證明與 spec PMP 模型等價（8 entries，無位址限制）。</td></tr>
+<tr><td>ERRATA-0016</td><td><code>rtl/core.v</code></td><td>非對齊 LR.W 回報 cause 4。</td></tr>
+<tr><td>ERRATA-0006/0007</td><td><code>rtl/core.v</code></td><td>AMO 結果在 MEM→WB 推進時鎖存；AMO 送出 store 後到 commit 前不接受中斷（debug halt 與同步 trap 的情形見 ERRATA-0023，v1.3b）。</td></tr>
+<tr><td>ERRATA-0008（部分）</td><td><code>rtl/core.v</code></td><td>ebreakm 進 debug 的 cause/dpc、單步 + haltreq 的 cause。ebreak 與 haltreq 同時的 cause（C15）與 spec 1.0 優先序在 v1.3b 完成。</td></tr>
+<tr><td>SOC-ERRATA-0001</td><td><code>rtl/soc/dtm.v</code></td><td>tck/tms/tdi 2-flop 同步 + 同步後邊緣偵測；限制 f<sub>clk</sub> ≥ 8 × f<sub>tck</sub>。</td></tr>
+<tr><td>SOC-ERRATA-0002</td><td><code>rtl/soc/dm.v</code></td><td>系統重置期間中止/遮罩 DM 交易；cmderr 清除與錯誤同拍不再掉錯誤。</td></tr>
+<tr><td>SOC-ERRATA-0003</td><td><code>soc/rtl/soc_plic.v</code>、<code>axi4_to_reg.v</code>、<code>soc_sysctl.v</code>、<code>soc_rstgen.v</code></td><td>PLIC claim/complete/enable strobe/位址解碼；同拍多筆匯流排錯誤；AXI WRAP 與不支援 size 回錯；重置產生器註解。</td></tr>
+<tr><td>測試</td><td><code>dv/regress/legacy/pmp_lr_errata</code>、<code>soc/dv/unit</code>、<code>soc/dv/run_soc_errata.sh</code>、<code>irq_sweep/sweep.py</code></td><td>新增 errata 測試；irq_sweep 的 mret 類別延遲上限加 4+4×ilat（v1.2 mret 延後中斷造成兩次連續 redirect，量到最多 +13 拍@ilat=4）。</td></tr>
+</table>
+<h2>驗證</h2>
+<p>完整合併門檻 9/9 PASS（含 irq_sweep 28,149 點）；SoC errata 測試 3/3、SoC unit 8/8；形式驗證 pmp_ref 無限制證明。紀錄：<code>flow/jobs/cpu-v1.3a/</code>。</p>
+<h2>未含（v1.3b）</h2>
+<p>Trigger 合法化、ERRATA-0009/0011/0012/0017/0018/0019/0021–0024、0008 C15、WFI 與 ISA/介面項目、DM SBA 與 SOC-ERRATA-0004..0007。</p>
+</main></body></html>

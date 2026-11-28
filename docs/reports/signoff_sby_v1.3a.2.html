@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+     Copyright (c) 2026 WiSilicon. All rights reserved. Magpie_M1A — see LICENSE for terms. -->
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SBY 簽核 — v1.3a.2</title>
+<style>
+:root{--bg:#fff;--fg:#1b2026;--muted:#5b6672;--line:#d6dbe0;--panel:#f5f7f8;--ok:#2d7a3a;--okbg:#e3f2e5;--bad:#a8321e;--badbg:#f8e3df;--warn:#8a5a00;--warnbg:#fbefd5}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--fg:#e4e8ec;--muted:#9aa5b0;--line:#2e3740;--panel:#1b2127;--ok:#6fcf7e;--okbg:#173320;--bad:#f08a76;--badbg:#3a1d17;--warn:#e8b65a;--warnbg:#36290f}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.7 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:28px 16px 64px}h1{font-size:23px}h2{font-size:18px;margin-top:28px;border-bottom:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:8px 0}th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--panel);color:var(--muted)}
+.ok,.bad,.warn{padding:0 7px;border-radius:9px;font-weight:700;font-size:12px;white-space:nowrap}
+.ok{color:var(--ok);background:var(--okbg)}.bad{color:var(--bad);background:var(--badbg)}.warn{color:var(--warn);background:var(--warnbg)}
+code{font-family:Consolas,monospace;font-size:.9em}.meta{color:var(--muted);font-size:13px}
+</style></head><body><main>
+<h1>SBY 簽核 — CPU v1.3a.2（develop 8ac8ec1）</h1>
+<p class="meta">2026-11-27 · RTL 指紋 <code>803b453a2b86</code>（80 個檔案，與 Formality / SpyGlass 簽核同一份 RTL）· lane/formal · OSS CAD Suite 2026-11-26（yosys 0.71、yosys-slang、SymbiYosys、bitwuzla）· 準則見 release/signoff.json「sby」</p>
+
+<h2>結論：<span class="bad">FAIL</span></h2>
+<p>方塊級 proof 與 APB 全部通過。核心 job 有多項 FAIL，全都對應到已知 errata；這些修正都還沒進 develop，所以依規則（不得 FAIL、不得 UNKNOWN）記錄 FAIL。修正候選（fv-debug.diff + csr-illegal.diff）的預覽結果列在第 4 節。</p>
+
+<h2>1. Prove 模式 job</h2>
+<table>
+<tr><th>Job</th><th>範圍</th><th>結果</th></tr>
+<tr><td>csr_blk（k-induction，深度 8）</td><td>B01–B08：mtvec 只有 direct mode、epc 對齊、MPP / misa、PMP 鎖定 / TOR 鎖、R0W1、cfg[6:5]、未使用的 PMP 項</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>pmp_ref（完整證明）</td><td>pmp.v 和規格 PMP 模型（34 位元）在所有輸入下等價</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>APB A1–A5 ×7（k-induction）</td><td>UART / GPIO / Timer / WDT / SPI / I2C / CAN：PREADY、PSLVERR、暫存器保持、寫後讀、ID</td><td><span class="ok">PASS</span>（35/35）</td></tr>
+<tr><td>core_a0p0（k-induction 嘗試，深度 20）</td><td>core_props + async_ready</td><td><span class="bad">FAIL</span>（base case 打到 S07 / S08 反例；歸納步驟對整顆核心沒有收斂）</td></tr>
+</table>
+
+<h2>2. 只做有界驗證的 job（依規則另列）</h2>
+<table>
+<tr><th>Job</th><th>深度</th><th>失敗的性質</th><th>對應</th></tr>
+<tr><td>core_a0p0（RV32A=0，PMP=0，SoC 組態）</td><td>20</td><td>C01 C02 C10 C12 C15 C16 S05 S06 S07 S08</td><td rowspan="3">C12 / C16 = FV-DBG-01 / 02（C01 / C02 是其衍生）；C15 = 同拍 haltreq 與 step 的 cause 仲裁；C10 = ERRATA-0012；S05 = ERRATA-0017；S06 / S07 / S08 = ERRATA-0024；C13a = FV-AMO-01</td></tr>
+<tr><td>core_a0p8（PMP=8）</td><td>16</td><td>同上（PMP 的 S02–S04 都通過）</td></tr>
+<tr><td>core_a1p0（RV32A=1）</td><td>18</td><td>同上，再加 C13a</td></tr>
+<tr><td>APB A6 ×7（irq 沒有組合路徑）</td><td>20（Timer 16）</td><td>無</td><td><span class="ok">bounded PASS</span></td></tr>
+</table>
+<p>v1.3a.2 上通過的核心性質（BMC 有界）：C03 / C04（中斷 epc / mtval，0004 / 0010）、C05–C09、C11（0008）、C14、S01（0005）、S02–S04（0013–0015）、A01 / A02（async_ready）。</p>
+
+<h2>3. 判定說明</h2>
+<ul>
+<li>核心環境的所有輸入都自由，指令流不受限，所以結果比任何實際程式都嚴格。反例 trace 放在 <code>build/formal/fpv/so_8ac8ec1/*/engine_0/</code>。</li>
+<li>整顆核心的 k-induction 需要額外的不變量強化，目前只能做有界驗證。下次簽核也會把核心 BMC 列為 bounded-only，「prove 模式必須 PASS」的要求由方塊級 job 和 APB 達成。</li>
+</ul>
+
+<h2>4. v1.3b 預覽（develop + fv-debug.diff + csr-illegal.diff，未合併）</h2>
+<table>
+<tr><th>Job</th><th>失敗的性質</th></tr>
+<tr><td>core_a0p0 / a0p8 / a1p0 BMC</td><td>C10、S05、S08。S08 的反例都是 M-mode 存取 dcsr / dpc / dscratch0（0x7B1 / 0x7B2），和 S05 同一個根因，也就是 ERRATA-0017</td></tr>
+<tr><td>csr_blk / pmp_ref prove</td><td><span class="ok">PASS</span></td></tr>
+</table>
+<p>候選版已修好：FV-DBG-01（C12）、FV-DBG-02（C16）、FV-AMO-01（C13a）、C15、S06、S07，PC 連續性（C01 / C02）也恢復通過。剩下要達成 PASS 的只有 ERRATA-0012（單步時遮蔽中斷）和 ERRATA-0017（M-mode 存取 debug CSR 要 trap）。如果 0017 決定保留成文件化的偏差，S05 和 S08 的 debug CSR 部分要經 Hans 核准後才可以豁免。</p>
+
+<h2>5. 重現</h2>
+<p><code>bash formal/fpv/run_fpv.sh -r so -d 20 core_a0p0</code>，以及 <code>-m prove -d 8 csr_blk</code>、<code>-m prove -d 1 pmp_ref</code>、<code>bash formal/fpv/apb/run_apb.sh</code>。預覽時加上 <code>FPV_PATCH="fv-debug.diff csr-illegal.diff"</code>。</p>
+</main></body></html>

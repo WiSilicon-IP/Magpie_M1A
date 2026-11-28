@@ -1,19 +1,19 @@
-# fpga — FPGA build
+# fpga — FPGA build of the Magpie M1A SoC
 
-Reference FPGA build for the **Digilent PYNQ-Z2** (Xilinx Zynq-7020) using **Vivado**.
-
-`pynq_z2/`:
-
-- `system_pynq_m1.v` — FPGA top: the core plus on-chip memory and a small UART harness.
-- `synth_pynq.tcl` / `synth_pynq.xdc` — Vivado synthesis/implementation script and constraints.
-- `Makefile` — builds firmware and drives Vivado (`VIVADO`, `RISCV_PREFIX` overridable).
-- `firmware.c` / `firmware.S` / `firmware.lds` / `hex32.py` — bring-up firmware and hex packer.
-- `tb_system_pynq_m1.v` — system-level testbench.
+Vivado 2025.1 non-project flow for the full SoC (CPU + AXI/APB + 7 peripherals),
+using the unchanged `soc/rtl/magpie_soc.f` and the unchanged `sw/` examples.
 
 ```bash
-cd fpga/pynq_z2
-make            # build firmware + run Vivado synth/impl
+fpga/build.sh -b pynq_z2 -d 20 all   # 50 MHz: firmware, implementation, one .bit per example
 ```
 
-Requires Vivado and a RISC-V bare-metal GCC (`riscv-none-elf-`) on `PATH`. Reported target:
-~85 MHz on the PYNQ-Z2. Build products (`*.bit`, `*.dcp`) are not committed.
+Bring-up guide (board wiring, LEDs, results, programming): `fpga/docs/magpie_fpga_bringup.html`.
+
+| Path | Purpose |
+|---|---|
+| `build.sh` | driver: `fw`, `bit`, `swap` (updatemem), `all` |
+| `rtl/` | BRAM `soc_mem_t28`, self-test SPI/I2C slaves, board-independent core shell |
+| `boards/pynq_z2/` | PYNQ-Z2 top, XDC, part settings |
+| `scripts/` | Vivado build / file list / MMI / board run, firmware build |
+| `sw/board_exit.c` | PASS/FAIL console line + LED for the examples |
+| `pynq_z2/` | legacy M1 core-only demo from the original release (not used by this flow) |

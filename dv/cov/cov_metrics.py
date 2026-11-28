@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+# Copyright (c) 2026 WiSilicon. All rights reserved.
+# Magpie_M1A — see LICENSE for terms.
 """cov_metrics — P01 coverage infrastructure: dual-number (RAW + ADJUSTED) reporter.
 
 Single source of truth for per-stage coverage acceptance (coverage_gate_plan.md). Parses Verilator

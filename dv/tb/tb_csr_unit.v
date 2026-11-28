@@ -1,7 +1,11 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
 `timescale 1ns/1ps
 `include "def.vh"
 
 module tb_csr_unit;
+    parameter RV32A = 0;   // matches the shipped core default (ADR-0023)
     reg         clk;
     reg         resetn;
     reg [11:0] csr_raddr;
@@ -36,6 +40,8 @@ module tb_csr_unit;
     reg [1:0] prev_tb_state;
 
     reg        g_mie_meie;
+    reg        g_mie_mtie;     // mie[7]  MTIE (ADR-0019 CLINT)
+    reg        g_mie_msie;     // mie[3]  MSIE (ADR-0019 CLINT)
     reg        g_mstatus_mie;
     reg        g_mstatus_mpie;
     localparam [1:0] g_mstatus_mpp = 2'b11;  // M-only hart: MPP read-only WARL=M (ADR-0015)
@@ -56,7 +62,7 @@ module tb_csr_unit;
     localparam TB_IN_HANDLER = 2'd2;
     localparam TB_MRET       = 2'd3;
 
-    csr dut (
+    csr #(.RV32A(RV32A)) dut (
         .clk(clk),
         .resetn(resetn),
         .csr_raddr(csr_raddr),
@@ -119,7 +125,7 @@ module tb_csr_unit;
         begin
             case (addr)
                 `CSR_MSTATUS : csr_model_read = mstatus_value();
-                `CSR_MIE     : csr_model_read = {20'b0, g_mie_meie, 11'b0};
+                `CSR_MIE     : csr_model_read = {20'b0, g_mie_meie, 3'b0, g_mie_mtie, 3'b0, g_mie_msie, 3'b0};
                 `CSR_MTVEC   : csr_model_read = {g_mtvec_base, 2'b00};
                 `CSR_MSCRATCH: csr_model_read = g_mscratch;
                 `CSR_MEPC    : csr_model_read = g_mepc;
@@ -130,6 +136,8 @@ module tb_csr_unit;
                 `CSR_CYCLEH  : csr_model_read = g_cycle[63:32];
                 `CSR_INSTRET : csr_model_read = g_instret[31:0];
                 `CSR_INSTRETH: csr_model_read = g_instret[63:32];
+                // misa: MXL=1, extensions B(1) C(2) I(8) M(12) [+ A(0) when RV32A]; Spike parity 0x40001106
+                `CSR_MISA    : csr_model_read = 32'h4000_1106 | ((RV32A != 0) ? 32'h1 : 32'h0);
                 default      : csr_model_read = 32'h0000_0000;
             endcase
         end
@@ -159,7 +167,11 @@ module tb_csr_unit;
                     g_mstatus_mpie = value[`MSTATUS_MPIE_BIT];
                     // mstatus.MPP read-only WARL=M (ADR-0015): CSR write to MPP ignored
                 end
-                `CSR_MIE:      g_mie_meie    = value[`MIE_MEIE_BIT];
+                `CSR_MIE: begin
+                    g_mie_meie = value[`MIE_MEIE_BIT];
+                    g_mie_mtie = value[`MIE_MTIE_BIT];   // ADR-0019
+                    g_mie_msie = value[`MIE_MSIE_BIT];   // ADR-0019
+                end
                 `CSR_MTVEC:    g_mtvec_base  = value[31:2];
                 `CSR_MSCRATCH: g_mscratch    = value;
                 `CSR_MEPC:     g_mepc        = {value[31:1], 1'b0};
@@ -414,6 +426,8 @@ module tb_csr_unit;
             prev_tb_state      = TB_IDLE;
 
             g_mie_meie     = 1'b0;
+            g_mie_mtie     = 1'b0;
+            g_mie_msie     = 1'b0;
             g_mstatus_mie  = 1'b0;
             g_mstatus_mpie = 1'b0;
             g_mtvec_base   = 30'b0;
@@ -531,7 +545,7 @@ module tb_csr_unit;
         check_read(`CSR_MTVAL, "RESET");
         check_read(`CSR_MIP, "RESET");
         check_read(12'hf14, "UNKNOWN_MHARTID_ZERO");
-        check_read(12'h301, "UNKNOWN_MISA_ZERO");
+        check_read(12'h301, "MISA_VALUE");
 
         for (addr_i = 0; addr_i < 7; addr_i = addr_i + 1) begin
             for (pat_i = 0; pat_i < 10; pat_i = pat_i + 1) begin

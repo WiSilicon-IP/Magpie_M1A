@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
+// Lockstep monitor for tb_magpie_soc (second simulation top, LOCKSTEP=1 builds only).
+// Prints LOCKSTEP_ERR on the first cycle the dual-rail flag is not 2'b01 and a
+// LOCKSTEP_SUMMARY line with the number of compared cycles at the end of the test.
+`timescale 1ns/1ps
+module lockstep_mon;
+    integer cmp_cycles = 0, err_cycles = 0, gated = 0;
+    reg reported = 0;
+    always @(posedge tb_magpie_soc.clk) begin
+        if (tb_magpie_soc.dut.g_lockstep.u_lockstep.cmp_en_o) cmp_cycles <= cmp_cycles + 1;
+        if (!tb_magpie_soc.dut.g_lockstep.shadow_clk_en) gated <= gated + 1;
+        if (tb_magpie_soc.dut.sys_rst_n && tb_magpie_soc.dut.safety_err_o !== 2'b01) begin
+            err_cycles <= err_cycles + 1;
+            if (!reported) begin
+                reported <= 1;
+                $display("LOCKSTEP_ERR t=%0t diff=%h", $time, tb_magpie_soc.dut.g_lockstep.u_lockstep.diff);
+            end
+        end
+    end
+    final $display("LOCKSTEP_SUMMARY cmp_cycles=%0d err_cycles=%0d shadow_gated_cycles=%0d", cmp_cycles, err_cycles, gated);
+endmodule

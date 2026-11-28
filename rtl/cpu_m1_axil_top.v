@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
 // =============================================================================
 // cpu_m1_axil_top.v — Magpie_M1 CPU with AXI4-Lite master interfaces
 // -----------------------------------------------------------------------------
@@ -13,12 +16,16 @@
 module cpu_m1_axil_top #(
     parameter [31:0] RESET_PC = 32'h0000_0000,
     parameter RV32A = 0,
-    parameter PMP_ENTRIES = 0
+    parameter PMP_ENTRIES = 0,
+    parameter PMP_GRANULARITY = 0,
+    parameter [31:0] MIMPID = 32'h0001_0300
 )(
     input  wire        clk,
     input  wire        resetn,
+    input  wire [31:0] reset_pc,
 
     output wire        trap,
+    output wire        core_wfi,
     input  wire        irq_external_pulse,
 
     // ---- M_AXI_I : AXI4-Lite read-only (instruction) ----
@@ -71,9 +78,11 @@ module cpu_m1_axil_top #(
     cpu_m1_top #(
         .RESET_PC(RESET_PC),
         .RV32A(RV32A),
-        .PMP_ENTRIES(PMP_ENTRIES)
+        .PMP_ENTRIES(PMP_ENTRIES),
+        .PMP_GRANULARITY(PMP_GRANULARITY),
+        .MIMPID(MIMPID)
     ) u_cpu (
-        .clk(clk), .resetn(resetn), .trap(trap),
+        .clk(clk), .resetn(resetn), .reset_pc(reset_pc), .trap(trap), .core_wfi(core_wfi),
         .ibus_req(ibus_req), .ibus_addr(ibus_addr),
         .ibus_ready(ibus_ready), .ibus_rdata(ibus_rdata),
         .dbus_req(dbus_req), .dbus_addr(dbus_addr), .dbus_we(dbus_we),

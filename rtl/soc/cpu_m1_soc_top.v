@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
 // =============================================================================
 // cpu_m1_soc_top.v -- Magpie_M1 native subsystem with CLINT, PLIC, and UART
 // -----------------------------------------------------------------------------
@@ -12,7 +15,8 @@
 module cpu_m1_soc_top #(
     parameter [31:0] RESET_PC = 32'h2000_0000,
     parameter RV32A = 0,
-    parameter PMP_ENTRIES = 0
+    parameter PMP_ENTRIES = 0,
+    parameter PMP_GRANULARITY = 0
 )(
     input  wire        clk,
     input  wire        resetn,
@@ -110,8 +114,10 @@ module cpu_m1_soc_top #(
     cpu_m1_top #(
         .RESET_PC(RESET_PC),
         .RV32A(RV32A),
-        .PMP_ENTRIES(PMP_ENTRIES)
+        .PMP_ENTRIES(PMP_ENTRIES),
+        .PMP_GRANULARITY(PMP_GRANULARITY)
     ) u_cpu (
+        .reset_pc(RESET_PC),
         .clk(clk),
         .resetn(resetn),
         .trap(trap),
@@ -148,6 +154,7 @@ module cpu_m1_soc_top #(
     dm u_dm (
         .clk(clk),
         .rst(!resetn),
+        .sys_rst_n(resetn),
         .dmi_req_en(dmi_req_en),
         .dmi_req_addr(dmi_req_addr),
         .dmi_req_write(dmi_req_write),

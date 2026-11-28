@@ -1,0 +1,77 @@
+{
+ "stage": "cpu-v1.3a.1-line",
+ "approver_dv_lead": "Hans (2026-11-26, authorization cmsg_0142ruhzA738HLaFxYUiMjdR61srMSxCxFu38F8v4npiAH)",
+ "note": "CPU v1.3a.1 (rtl at develop 764e643). Re-key with dv/cov/vcs/remap_waivers.py after any RTL change; rows on changed lines go back for review.",
+ "waivers": [
+  {
+   "module": "core",
+   "line": 234,
+   "source": "rtl/core.v",
+   "reason": "rtl/core.v:220-227 puts this simulation-only $error behind cdec_illegal && cdec_expanded != 0. rtl/cdec.v:91-93 initializes expanded to zero, and every illegal decode arm sets illegal without setting expanded (e.g. rtl/cdec.v:99-103, 113, 234-238). The invariant violation cannot arise from a two-state instruction input; do not remove the check.",
+   "disposition": "Keep invariant check",
+   "approved": true,
+   "line_previous": 227,
+   "source_text": "$error(\"ADR-0016 invariant: cdec_illegal asserted but expanded=%h != 0\", cdec_expanded);",
+   "waiver_id": "LX-CORE-234",
+   "metric": "line",
+   "structural_basis": "rtl/core.v:220-227 puts this simulation-only $error behind cdec_illegal && cdec_expanded != 0. rtl/cdec.v:91-93 initializes expanded to zero, and every illegal decode arm sets illegal without setting expanded (e.g. rtl/cdec.v:99-103, 113, 234-238). The invariant violation cannot arise from a two-state instruction input; do not remove the check.",
+   "approver": "Hans (2026-11-26, authorization cmsg_0142ruhzA738HLaFxYUiMjdR61srMSxCxFu38F8v4npiAH)"
+  },
+  {
+   "module": "core",
+   "line": 1640,
+   "source": "rtl/core.v",
+   "reason": "rtl/core.v:1633 requires a valid WB dret while debug_mode is high. rtl/core.v:365-374 and 1166-1178 flush the front and EX/MEM pipeline at debug entry; rtl/core.v:1425-1435 flushes WB; rtl/core.v:1132 blocks instruction advance during debug. rtl/soc/dm.v:107-109 reports zero program buffer words, and rtl/soc/dm.v:194-209 implements only register transfers; it cannot execute a dret. Resume uses rtl/core.v:1686-1688 instead.",
+   "disposition": "Remove dead dret redirect after integration review",
+   "approved": true,
+   "line_previous": 1634,
+   "source_text": "pc_redirect     = 1'b1;",
+   "waiver_id": "LX-CORE-1640",
+   "metric": "line",
+   "structural_basis": "rtl/core.v:1633 requires a valid WB dret while debug_mode is high. rtl/core.v:365-374 and 1166-1178 flush the front and EX/MEM pipeline at debug entry; rtl/core.v:1425-1435 flushes WB; rtl/core.v:1132 blocks instruction advance during debug. rtl/soc/dm.v:107-109 reports zero program buffer words, and rtl/soc/dm.v:194-209 implements only register transfers; it cannot execute a dret. Resume uses rtl/core.v:1686-1688 instead.",
+   "approver": "Hans (2026-11-26, authorization cmsg_0142ruhzA738HLaFxYUiMjdR61srMSxCxFu38F8v4npiAH)"
+  },
+  {
+   "module": "core",
+   "line": 1641,
+   "source": "rtl/core.v",
+   "reason": "Same predicate and proof as core.v:1634: rtl/core.v:1633 requires valid WB dret in debug; rtl/core.v:365-374, 1132, 1166-1178, 1425-1435 flush/block instructions, and rtl/soc/dm.v:107-109, 194-209 has no program buffer execution.",
+   "disposition": "Remove dead dret redirect after integration review",
+   "approved": true,
+   "line_previous": 1635,
+   "source_text": "redirect_target = dpc_o;",
+   "waiver_id": "LX-CORE-1641",
+   "metric": "line",
+   "structural_basis": "Same predicate and proof as core.v:1634: rtl/core.v:1633 requires valid WB dret in debug; rtl/core.v:365-374, 1132, 1166-1178, 1425-1435 flush/block instructions, and rtl/soc/dm.v:107-109, 194-209 has no program buffer execution.",
+   "approver": "Hans (2026-11-26, authorization cmsg_0142ruhzA738HLaFxYUiMjdR61srMSxCxFu38F8v4npiAH)"
+  },
+  {
+   "module": "bmu",
+   "line": 109,
+   "source": "rtl/bmu.v",
+   "reason": "rtl/idu.v:255-257 defaults bmu_op to BMU_SH1ADD, and all assignments in rtl/idu.v:259-355 use defined BMU constants. rtl/def.vh:92-117 enumerates those constants and rtl/bmu.v:76-103 handles each. Invalid encodings or X injection are outside normal reset operation; default is defensive.",
+   "disposition": "Keep defensive default",
+   "approved": true,
+   "line_previous": 105,
+   "source_text": "default     : result = 32'h0;",
+   "waiver_id": "LX-BMU-109",
+   "metric": "line",
+   "structural_basis": "rtl/idu.v:255-257 defaults bmu_op to BMU_SH1ADD, and all assignments in rtl/idu.v:259-355 use defined BMU constants. rtl/def.vh:92-117 enumerates those constants and rtl/bmu.v:76-103 handles each. Invalid encodings or X injection are outside normal reset operation; default is defensive.",
+   "approver": "Hans (2026-11-26, authorization cmsg_0142ruhzA738HLaFxYUiMjdR61srMSxCxFu38F8v4npiAH)"
+  },
+  {
+   "module": "div",
+   "line": 147,
+   "source": "rtl/div.v",
+   "reason": "rtl/div.v:36-41 declares a two-bit state and assigns all four encodings IDLE, WORK, FIXUP, DONE; rtl/div.v:67-73 resets/flushes to IDLE, and rtl/div.v:77-140 handles all four and assigns only those states. The default can catch simulation X state, not a reachable two-state state.",
+   "disposition": "Keep defensive default",
+   "approved": true,
+   "line_previous": 143,
+   "source_text": "default: state <= IDLE;",
+   "waiver_id": "LX-DIV-147",
+   "metric": "line",
+   "structural_basis": "rtl/div.v:36-41 declares a two-bit state and assigns all four encodings IDLE, WORK, FIXUP, DONE; rtl/div.v:67-73 resets/flushes to IDLE, and rtl/div.v:77-140 handles all four and assigns only those states. The default can catch simulation X state, not a reachable two-state state.",
+   "approver": "Hans (2026-11-26, authorization cmsg_0142ruhzA738HLaFxYUiMjdR61srMSxCxFu38F8v4npiAH)"
+  }
+ ]
+}

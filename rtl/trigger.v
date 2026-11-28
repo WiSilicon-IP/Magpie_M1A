@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
 // =============================================================================
 // trigger.v -- ADR-0022 RISC-V debug trigger module
 // -----------------------------------------------------------------------------
@@ -35,6 +38,7 @@ module trigger (
     output     [ 1:0] ex_trigger_idx,
 
     input             mem_valid,
+    input             mem_cancel, // redirect cancels suppression-state updates
     input             mem_is_load,
     input             mem_is_store,
     input      [31:0] mem_addr,
@@ -216,7 +220,7 @@ module trigger (
                 if (ex_pc != tdata2_r[0]) suppress_r[0] <= 1'b0;
                 if (ex_pc != tdata2_r[1]) suppress_r[1] <= 1'b0;
             end
-            if (mem_valid) begin
+            if (mem_valid && !mem_cancel) begin
                 if (mem_addr != tdata2_r[2]) suppress_r[2] <= 1'b0;
                 if (mem_addr != tdata2_r[3]) suppress_r[3] <= 1'b0;
             end

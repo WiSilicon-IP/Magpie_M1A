@@ -22,7 +22,7 @@ create_clock -name clk -period $target_period_ns [get_ports clk]
 set_clock_uncertainty 0.05 [get_clocks clk]
 set_input_delay 0.10 -clock clk [remove_from_collection [all_inputs] [get_ports clk]]
 set_output_delay 0.10 -clock clk [all_outputs]
-set_driving_cell -lib_cell BUFFD1BWP40P140 [remove_from_collection [all_inputs] [get_ports clk]]
+set_driving_cell -lib_cell $env(STDCELL_DRIVE_CELL) [remove_from_collection [all_inputs] [get_ports clk]]
 set_load 0.01 [all_outputs]
 
 compile_ultra

@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+     Copyright (c) 2026 WiSilicon. All rights reserved. Magpie_M1A — see LICENSE for terms. -->
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADR-0030 CPU/SoC v1.3b</title>
+<style>
+:root{--bg:#fff;--fg:#1b2026;--muted:#5b6672;--line:#d6dbe0;--panel:#f5f7f8}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--fg:#e4e8ec;--muted:#9aa5b0;--line:#2e3740;--panel:#1b2127}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.7 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:28px 16px 64px}h1{font-size:23px}h2{font-size:17px;margin-top:26px;border-top:1px solid var(--line);padding-top:8px}
+code{font-family:Consolas,monospace;font-size:.9em}table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--panel);color:var(--muted)}
+.meta{color:var(--muted);font-size:13px}
+</style></head><body><main>
+<h1>ADR-0030 CPU/SoC v1.3b：WFI、RESET_PC 腳位、debug/AMO/CSR 修正、DM SBA、I2C SCL duty</h1>
+<p class="meta">狀態：Accepted· 2026-11-27 · 決策者：Hans（AX45MPV 借鏡報告全部建議、WFI 合法化、CSR 例外依規格、最小 SBA、I2C duty 設定）· 前一版 ADR-0029</p>
+<p>全部依 RISC-V 規格（priv 20240411、debug 1.0）與 I2C UM10204 自行實作；未參考或複製任何第三方 RTL。</p>
+<h2>ISA / 介面變更（IP owner 核准）</h2>
+<table><tr><th>項目</th><th>說明</th></tr>
+<tr><td>WFI</td><td>M-mode 合法；停止取指直到任一 pending 且 mie 致能的中斷（不論 mstatus.MIE）或 debug haltreq；Debug Mode 或單步時為 NOP。新輸出 <code>core_wfi</code>。</td></tr>
+<tr><td>WFI 時脈閘控</td><td>SYSCTL 新增 WFI_CG_EN（預設 0）；<code>soc_icg</code> 依 core_wfi 關閉 CPU 時脈，中斷、debug、SYSCTL 維持自由時脈。</td></tr>
+<tr><td>RESET_PC 腳位</td><td><code>cpu_m1_top</code>/<code>cpu_m1_axil_top</code> 新增輸入 <code>reset_pc[31:0]</code>（reset 期間取樣）；SoC 綁原值。</td></tr>
+<tr><td>mimpid</td><td>參數 MIMPID，預設 0x0001_0300。</td></tr>
+<tr><td>PMP_GRANULARITY</td><td>參數 G（0–10，預設 0）；G≥1 時 NA4 不可選；pmpaddr 讀值依 priv 3.7.1。</td></tr>
+<tr><td>ERRATA-0024</td><td>寫入唯讀 CSR、存取未實作 CSR 皆為 illegal instruction（mtval = 指令）。</td></tr>
+<tr><td>DM SBA</td><td>sbcs/sbaddress0/sbdata0；SoC crossbar 第三個 AXI4-Lite master（最低優先權）；SBA 匯流排錯誤只回 sberror，不觸發 SoC 匯流排錯誤中斷。</td></tr>
+<tr><td>I2C SCL duty</td><td>SCL 高/低相位可分別設定；預設與舊版 50 % 波形相同；HAL 依速度模式產生合規 tLOW/tHIGH（SOC-ERRATA-0009）。</td></tr>
+</table>
+<h2>Errata 修正</h2>
+<p>CPU：0008（含 C15，cause 優先序依 debug spec 1.0）、0019（execute trigger 命中 SC/AMO 鎖死）、0021（mret 在 WB 時 halt 的 dpc）、0022（stall 中的 resume 保留到 redirect）、0023（atomic 等待較舊指令排空後才送出，避免 store 後被沖刷）、0024、0012（單步時 stepie=0 不接受中斷）、0017（dcsr/dpc/dscratch 只在 Debug Mode 可由 CSR 指令存取）、0027（WFI 在 D-port stall 中被喚醒時重複 commit，形式驗證 FV-WFI-01）、0028（自己被預測 taken 的 load/store 被自身 redirect 取消匯流排存取；perf/DCLS 線發現）。SoC：0004–0007（DM dmactive、resumeack、haltreq/resumereq、postexec）、0009（I2C）。</p>
+<h2>整合時的修正</h2>
+<ul>
+<li>PMP_GRANULARITY 檢查改用 <code>$error</code>、pmpaddr 有效值改為每 entry 連續邏輯（避開 Verilator 5.040 V3Gate，同 ERRATA-0026）。</li>
+<li>SoC errata 測試基準固定在 f28e4bf（修正前），commit 後仍能驗證「舊版失敗、新版通過」。</li>
+<li>merge gate 新增 soc_errata、soc_unit、formal 三步。</li>
+<li>cnd_e_amo_trigger：0023 的序列化使「較年輕 AMO 在 stall 視窗內」情境不再可達，改為診斷訊息，架構檢查保留。</li>
+</ul>
+<h2>DCLS / ECC（IP owner 核准，預設關閉）</h2>
+<p>併入 lane/dcls 與 lane/sw-ecc：參數 LOCKSTEP、MEM_ECC 預設 0（預設組態行為不變）；開啟時為延遲鎖步影子核與記憶體 ECC；全暫存器重置；韌體 ECC 支援（開機 SRAM 清除、39-bit ROM 映像）。報告見 DCLS 實作報告。</p>
+<h2>驗證</h2>
+<p>含 0028、formal 更新、DCLS、sw-ecc 的最終樹：完整合併門檻 14 步（新增 bp_chaos：BP_CHAOS=23 預測器故障模型下 lockstep 22/22、arch 74/74）全部 PASS，legacy 88/88（<code>flow/jobs/cpu-v1.3b/gate_v13e2_summary.txt</code>）。先前：最終候選（含 0012/0017/0027）完整合併門檻 13 步全部 PASS，legacy 88/88（<code>flow/jobs/cpu-v1.3b/gate_v13d_summary.txt</code>）。rc1：整合樹完整合併門檻：unit、regress、div_load、irq_latency、irq_starve、soc_beh、soc_t28、soc_errata、soc_unit、sw_beh、sw_t28、formal 全部 PASS；legacy 83/85，兩項失敗為整合測試問題（tb 未接 reset_pc、上述序列化情境），修正後重跑 PASS。Verilator lint/--cc 乾淨。紀錄：<code>flow/jobs/cpu-v1.3b/</code>、各 job 目錄。</p>
+<h2>待完成</h2>
+<p>CPU/SoC datasheet 介面與暫存器章節全面更新；V3/formal/STA 簽核重跑；ERRATA-0009（primed）、0011、0018、trigger 合法化、CSR postsync、ibus/dbus_err、ID predecode 排 v1.3b 第二批。</p>
+</main></body></html>

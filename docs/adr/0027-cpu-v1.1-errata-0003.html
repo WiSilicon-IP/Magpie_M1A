@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADR-0027 CPU v1.1：解凍並修正 ERRATA-0003</title>
+<style>
+:root{--bg:#fff;--fg:#1b2026;--muted:#5b6672;--line:#d6dbe0;--panel:#f5f7f8;--accent:#0f6e6a}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--fg:#e4e8ec;--muted:#9aa5b0;--line:#2e3740;--panel:#1b2127;--accent:#4cc2b9}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.7 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:28px 16px 64px}h1{font-size:23px}h2{font-size:17px;margin-top:26px;border-top:1px solid var(--line);padding-top:8px}
+code,pre{font-family:Consolas,monospace;font-size:.9em}pre{background:var(--panel);border:1px solid var(--line);padding:10px;overflow-x:auto;border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left}th{background:var(--panel);color:var(--muted)}
+.meta{color:var(--muted);font-size:13px}
+</style></head><body><main>
+<h1>ADR-0027 CPU v1.1：解凍 M1A 核並修正 ERRATA-0003</h1>
+<p class="meta">狀態：Accepted · 2026-11-26 · 決策者：Hans（「OK 解凍 CPU 核」）· 取代凍結宣告 <code>m1a-rtl-freeze-v1.0</code>（docs/M1A_DESIGN_FREEZE.md）對 <code>rtl/core.v</code> 的限制</p>
+
+<h2>背景</h2>
+<p>M1A RTL 自 2026-06-13 凍結。v2 SoC 把核心接上 AXI 互連後，SoC 韌體測試 <code>timer</code> 在中斷後執行錯誤指令；韌體線另在 taken branch 後重現同類錯誤（rv32imc 編譯的範例 0/4 PASS，去掉 C 後 4/4）。</p>
+
+<h2>根因（ERRATA-0003）</h2>
+<p><code>rtl/core.v</code> 的取指位址 <code>i_mem_addr</code> 把跨邊界補抓（<code>at_cross_boundary ? if_pc+2</code>）放在 <code>pc_redirect</code> 之前，而 PC mux 以 redirect 優先。當 redirect（分支誤判修正、trap、中斷）與跨邊界狀態同一拍發生，記憶體回傳 <code>if_pc+2</code> 的字，核心卻把它當作 redirect 目標的指令解碼執行。</p>
+<p>證據：<code>flow/jobs/m2-timer-dbg-09/report.html</code>（波形與逐拍表）、掃描 TB <code>dv/regress/irq_latency</code>：原版在記憶體延遲 0–6 拍每一種都失敗（每種 40 個中斷時點中 10–29 個）。舊環境未發現的原因：riscv-dv 只含同步例外、固定延遲 TB 未掃描中斷時點。</p>
+
+<h2>決策</h2>
+<ol>
+<li>解凍 <code>rtl/core.v</code>，只做下列一行修改（redirect 優先）：
+<pre>-    assign i_mem_addr = at_cross_boundary ? (if_pc + 32'd2) :
++    assign i_mem_addr = pc_redirect       ? redirect_target :
++                        at_cross_boundary ? (if_pc + 32'd2) :</pre></li>
+<li>CPU 版本升為 v1.1；其他 RTL 檔案維持凍結內容。</li>
+<li>新增 <code>dv/regress/irq_latency</code> 為必跑回歸，補上「中斷時點 × 記憶體延遲」的缺口。</li>
+</ol>
+
+<h2>驗證要求（全部通過才算完成）</h2>
+<table>
+<tr><th>項目</th><th>門檻</th></tr>
+<tr><td>Unit TB</td><td>13/13（idu 含 RV32A=0/1）</td></tr>
+<tr><td><code>make -C dv/regress all</code></td><td>random 20/20、directed 2/2、arch-test 74/74</td></tr>
+<tr><td><code>dv/regress/irq_latency</code></td><td>280/280</td></tr>
+<tr><td>SoC 韌體測試</td><td>13/13</td></tr>
+<tr><td>riscv-dv lockstep</td><td>≥ 100,000 條指令、0 分歧</td></tr>
+<tr><td>韌體線範例（rv32imc）</td><td>全部 PASS</td></tr>
+<tr><td>實體線重新合成</td><td>回報時序影響（修正在取指位址路徑上）</td></tr>
+</table>
+
+<h2>後果</h2>
+<ul>
+<li>舊環境的 M1A Tier-2 證據不適用於 v1.1，以新環境重跑結果為準。</li>
+<li>redirect 進入 <code>i_mem_addr</code> 的優先順序最前，可能拉長取指位址路徑；由實體線確認。</li>
+<li>cpuv 線的 coverage 與長跑基準需以 v1.1 重算。</li>
+</ul>
+</main></body></html>

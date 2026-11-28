@@ -1,149 +1,64 @@
-# Magpie_M1A  RISC-V CPU
-1. RV32IMC 4-stage
-2. PLIC / JTAG / AXI / RISC-V Debug Module 
-3. 700MHz@TSMC 28nm 
+# Magpie_M1A — RISC-V CPU IP and reference SoC
 
-Magpie_M1A is a small 32-bit RISC-V CPU core (**RV32IMC + Zba/Zbb/Zbs + Zicond**) written in
-Verilog. The core targets embedded control and edge applications: it has a 4-stage in-order
-pipeline, a native `valid/ready` bus with an optional AXI4-Lite wrapper, and M-mode privilege with
-optional PMP. It is verified against the Spike instruction-set simulator by per-commit lockstep.
+Magpie_M1A is a 32-bit RISC-V CPU core (**RV32IMC + Zba/Zbb/Zbs + Zicond**, M-mode, RISC-V debug)
+and a reference SoC built around it: AXI4 interconnect, boot ROM / SRAM, CLINT, PLIC and eight APB4
+peripherals (UART, I2C, SPI, GPIO, Timer, WDT, CAN 2.0A/B, SYSCTL). RTL is Verilog-2001, verified
+against the Spike ISS by per-commit lockstep, riscv-arch-test, riscv-dv and formal property proofs.
 
-<p align="center"><img src="docs/images/blockdiagram.svg" width="860"></p>
+**This release: v1.3b** (CPU v1.3b, SoC v1.3b). Delivery sign-off: Synopsys Formality (RTL→netlist
+equivalence), SpyGlass (lint + clock/reset) and SymbiYosys property proofs — all PASS for this RTL.
+Physical sign-off (DRC/LVS, post-route timing/power) is not part of this release.
 
-The pipeline fetches through a branch predictor, return-address stack and RV32C decompressor with
-cross-boundary prefetch (**IF**); decodes and reads the 31×32 register file and CSRs (**ID**);
-executes on the ALU, bit-manipulation unit, pipelined multiplier, iterative divider and load/store
-unit with full forwarding and hazard interlocks (**EX**); and retires with an architectural commit
-trace used for lockstep (**WB**).
+All documentation is self-contained HTML. Start at **[`docs/index.html`](docs/index.html)**.
 
-## Supported Instruction Sets
-
-| Extension | Status | Notes |
-| --------- | ------ | ----- |
-| RV32I | ✔ | Base integer instruction set |
-| RV32M | ✔ | Pipelined multiply (latency 2 / throughput 1), iterative divide |
-| RV32C | ✔ | Compressed instructions, cross-boundary prefetch |
-| Zba / Zbb / Zbs | ✔ | Address generation, basic bit-manipulation, single-bit ops (`bmu`) |
-| Zicond | ✔ | Conditional zero (`czero.eqz` / `czero.nez`) |
-| Zicsr / Zifencei | ✔ | M-mode CSRs, `fence.i` |
-| PMP | optional | Physical memory protection regions |
-| Privilege | M-mode | Machine mode only |
-
-## Configuration
-
-Magpie_M1A is delivered as a single fixed configuration.
-
-| | Magpie_M1A |
+| Document | Path |
 | --- | --- |
-| Features | RV32IMC + Zba/Zbb/Zbs + Zicond, 4-stage, BP + RAS, pipelined mult (2/1) |
-| Performance (CoreMark/MHz) | 3.23 <sup>1</sup> |
-| Frequency | ~700 MHz <sup>2</sup> |
-| Area (kGE) | ≈80.7 <sup>2</sup> |
-| Power | ~14 mW <sup>2</sup> |
-| Verification status | Green <sup>3</sup> |
+| CPU datasheet | [`docs/datasheet/magpie_m1a_cpu_datasheet.html`](docs/datasheet/magpie_m1a_cpu_datasheet.html) |
+| SoC datasheet | [`docs/datasheet/magpie_m1a_soc_datasheet.html`](docs/datasheet/magpie_m1a_soc_datasheet.html) |
+| SoC integration guide | [`docs/integration/magpie_soc_integration_guide.html`](docs/integration/magpie_soc_integration_guide.html) |
+| IP datasheets | `ip/<group>/<ip>/docs/<ip>_datasheet.html` (listed in `docs/index.html`) |
+| Versions and errata | [`docs/release/versions_errata.html`](docs/release/versions_errata.html), [`docs/errata/index.html`](docs/errata/index.html) |
+| Software manual (BSP / HAL) | [`sw/docs/magpie_sw_manual.html`](sw/docs/magpie_sw_manual.html) |
+| IP-XACT (IEEE 1685-2009) | [`ipxact/index.html`](ipxact/index.html) |
 
-1. CoreMark compiled at `-O3`; result is cycles-per-CoreMark measured in simulation and CRC-validated.
-2. Synthesis **trial** (indicative, not production sign-off) on a 28 nm process. kGE = NAND2-equivalent
-   gate count; excludes the dual-bank TCM SRAM macro.
-3. Green indicates verification is close to complete: Spike per-commit lockstep, riscv-arch-test
-   74/74 (IMC), and line coverage 100%. The Zb extensions have no ratified architectural-test suite
-   and are covered by directed tests + instruction injection.
+## Repository layout
 
-## System integration
-
-The core exposes a native `valid/ready` bus, or AXI4-Lite masters (`M_AXI_I` / `M_AXI_D`) via the
-wrapper. A reference SoC (`rtl/soc/`) attaches CLINT, PLIC, UART and memory through an address
-decoder, plus a JTAG-driven Debug Module.
-
-<p align="center"><img src="docs/images/soc.svg" width="780"></p>
-
-| Region | Base address |
-| --- | --- |
-| RAM / SRAM | `0x2000_0000` |
-| CLINT (timer / software IRQ) | `0x0200_0000` |
-| PLIC (external IRQ, 7 sources) | `0x0C00_0000` |
-| UART | `0x1000_0000` |
-
-## Top-level modules
-
-| Module | Interface | Use when |
-| --- | --- | --- |
-| `cpu_m1_top` | Native `valid/ready` Harvard I/D | Tightly-coupled memory or a custom bus fabric |
-| `cpu_m1_axil_top` | AXI4-Lite master (`M_AXI_I` / `M_AXI_D`) | Standard AXI SoC interconnect |
-| `cpu_m1_soc_top` | Reference SoC (core + CLINT/PLIC/UART/DM) | Bring-up / evaluation |
-
-Key `cpu_m1_top` ports: `clk`, `resetn`, `trap`, `ibus_{req,addr,ready,rdata}`,
-`dbus_{req,addr,we,wstrb,wdata,ready,rdata}`, `irq_external_pulse`, `mtip`, `msip`. The reset
-vector is the `RESET_PC` parameter (default `0`). Both busses are single-outstanding and
-ready-gated: hold `*_req` until `*_ready`; read data returns on the cycle after `*_ready`.
+```
+rtl/        CPU core RTL (rtl/filelist.f); rtl/soc: CLINT, debug module/transport used by the SoC
+soc/        reference SoC: rtl/ (magpie_soc.f), fw/ (firmware tests), dv/ (testbench), lint/
+ip/         reusable IP, one folder each with rtl/ dv/ docs/ (and syn/ lint/ regs/ sw/ where used)
+              bus/     axi_xbar, axi2apb
+              periph/  apb_uart, apb_i2c, apb_spi, apb_gpio, apb_timer, apb_wdt, apb_can
+              sys/     soc_mem (memory wrapper)       common/  regtool register generator
+sw/         BSP, HAL drivers, examples, software manual
+examples/   customer example tests: one folder per CPU feature / peripheral, `make` prints PASS/FAIL
+dv/         CPU verification (testbenches, lockstep / arch-test / riscv-dv regressions, coverage)
+              dv/pydv: Python cocotb + pyuvm verification kit for the IPs (open-source simulators)
+formal/     property proofs (SymbiYosys)        lint/   SpyGlass setup and waivers
+syn/        synthesis scripts                     fpga/   PYNQ-Z2 build, overlay and board scripts
+docs/       datasheets, integration guide, ADRs, errata, verification and sign-off reports
+ipxact/     IP-XACT component/design XML          config/ single configuration file and generated .vh/.h/SDC/filelists
+tools/      environment (tools/env), generators and release checkers
+```
 
 ## Getting started
 
-Lint / elaborate the RTL with Verilator (run from the repository root):
+Tools: Synopsys VCS (simulation), riscv64-unknown-elf-gcc and Spike; Verilator / Icarus for the
+open-source flows. From the repository root:
 
 ```bash
-verilator --lint-only -Wall -f rtl/filelist.f --top-module cpu_m1_top
+cp tools/env/process.cfg.example tools/env/process.cfg   # fill in your process / library names
+source tools/env/env.sh                                    # tool paths and settings
+make -C dv/regress all                                     # CPU: Spike lockstep, riscv-arch-test
+bash soc/dv/run_soc_tests.sh                               # SoC firmware tests
+make -C examples                                           # customer examples (PASS/FAIL per test)
 ```
 
-Build and run a self-checking unit testbench:
+No foundry data or library names are included; process-specific names are supplied through
+`tools/env/process.cfg`.
 
-```bash
-cd sim && make verilator TB=tb_alu_unit      # prints: PASS: alu unit 382/382 vectors
-```
+## License
 
-Instantiate the core:
-
-```verilog
-cpu_m1_top #(.RESET_PC(32'h0000_0000)) u_cpu (
-    .clk(clk), .resetn(resetn), .trap(trap),
-    .ibus_req(ibus_req), .ibus_addr(ibus_addr),
-    .ibus_ready(ibus_ready), .ibus_rdata(ibus_rdata),
-    .dbus_req(dbus_req), .dbus_addr(dbus_addr), .dbus_we(dbus_we),
-    .dbus_wstrb(dbus_wstrb), .dbus_wdata(dbus_wdata),
-    .dbus_ready(dbus_ready), .dbus_rdata(dbus_rdata),
-    .irq_external_pulse(irq_ext), .mtip(mtip), .msip(msip)
-);
-```
-
-## Verification
-
-Correctness is established against the Spike ISS by per-commit lockstep, plus a directed and
-random test suite (riscv-arch-test 74/74 for IMC, line coverage 100%). Verification IP lives in
-[`dv/`](dv), run scripts in [`sim/`](sim), block-level proofs in [`formal/`](formal), and lint /
-CDC / RDC setup in [`lint/`](lint). Code-coverage results (line 100% in-SKU effective) are
-summarised in [`docs/coverage.md`](docs/coverage.md). The self-checking unit testbenches run
-standalone under Verilator or VCS; the full Spike lockstep / riscv-dv toolchain is not included in
-this release.
-
-## Directory structure
-
-The repository is organised by flow stage, each directory with its own README.
-
-```
-Magpie_M1A/
-├── rtl/       Synthesizable core RTL + reference SoC (soc/) + filelist
-├── dv/        Verification IP: testbenches, directed tests, coverage, vplan
-├── sim/       Simulation runner — Verilator (OSS) and Synopsys VCS (licensed)
-├── lint/      RTL lint / CDC / RDC — Verilator + Synopsys Spyglass
-├── syn/       ASIC synthesis — Synopsys Design Compiler, TSMC 28 nm
-├── formal/    Formal property verification — SymbiYosys / Verilator
-├── fpga/      FPGA build — Xilinx Vivado, PYNQ-Z2
-├── docs/      Micro-architecture spec + block diagrams
-└── ip.json    Machine-readable IP manifest
-```
-
-| Flow | Tools |
-| --- | --- |
-| Simulation | Verilator · Synopsys VCS |
-| Lint / CDC / RDC | Verilator · Synopsys Spyglass |
-| Synthesis | Synopsys Design Compiler (TSMC 28 nm) |
-| Formal | SymbiYosys · Verilator |
-| FPGA | Xilinx Vivado (PYNQ-Z2) |
-
-## Documentation
-
-| Document | Contents |
-| --- | --- |
-| [`docs/microarchitecture.md`](docs/microarchitecture.md) | Pipeline / micro-architecture specification |
-| [`docs/coverage.md`](docs/coverage.md) | Code-coverage report (raw + in-SKU effective) |
-| [`ip.json`](ip.json) | Machine-readable IP manifest (ISA, interfaces, package) |
+Copyright © WiSilicon. All rights reserved. Proprietary — see [`LICENSE`](LICENSE). Files derived
+from open-source projects keep their original license and are listed in
+[`THIRD_PARTY_NOTICES.html`](THIRD_PARTY_NOTICES.html).

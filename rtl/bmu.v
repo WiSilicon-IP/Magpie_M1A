@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
+// Lint/coverage waivers in this file: owner integration lane, reviewed 2026-11-26.
 // =============================================================================
 // bmu.v — Bit-Manipulation Unit: Zba + Zbb + Zbs + Zicond (M1A A2, ADR-0026)
 // -----------------------------------------------------------------------------
@@ -101,10 +105,9 @@ module bmu (
             `BMU_BSET   : result = op_a | bitmask;
             `BMU_CZEQZ  : result = (op_b == 32'b0) ? 32'b0 : op_a;  // czero.eqz
             `BMU_CZNEZ  : result = (op_b != 32'b0) ? 32'b0 : op_a;  // czero.nez
-            // verilator coverage_off
+            /* verilator coverage_off */ // waiver: CS-COV-1: bmu_op is only driven with defined codes when is_bmu, default arm is defensive
             default     : result = 32'h0;
             // verilator coverage_on
-            // ^ CS-COV-1 exclusion: bmu_op only set to defined codes when is_bmu — coding standard CS-COV-1: defensive arm, unreachable by construction
         endcase
     end
 

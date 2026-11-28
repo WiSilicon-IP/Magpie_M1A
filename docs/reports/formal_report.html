@@ -1,0 +1,116 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+     Copyright (c) 2026 WiSilicon. All rights reserved. Magpie_M1A — see LICENSE for terms. -->
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magpie CPU 形式驗證報告</title>
+<style>
+:root{--bg:#fff;--fg:#1b2026;--muted:#5b6672;--line:#d6dbe0;--panel:#f5f7f8;--ok:#2d7a3a;--okbg:#e3f2e5;--bad:#a8321e;--badbg:#f8e3df;--warn:#8a5a00;--warnbg:#fbefd5}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--fg:#e4e8ec;--muted:#9aa5b0;--line:#2e3740;--panel:#1b2127;--ok:#6fcf7e;--okbg:#173320;--bad:#f08a76;--badbg:#3a1d17;--warn:#e8b65a;--warnbg:#36290f}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.7 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:28px 16px 64px}h1{font-size:23px}h2{font-size:18px;margin-top:30px;border-bottom:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:8px 0}th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--panel);color:var(--muted)}
+.ok,.bad,.warn{padding:0 7px;border-radius:9px;font-weight:700;font-size:12px;white-space:nowrap}
+.ok{color:var(--ok);background:var(--okbg)}.bad{color:var(--bad);background:var(--badbg)}.warn{color:var(--warn);background:var(--warnbg)}
+code{font-family:Consolas,monospace;font-size:.9em}.meta{color:var(--muted);font-size:13px}
+</style></head><body><main>
+<h1>Magpie CPU 形式驗證報告</h1>
+<p class="meta">2026-11-26 · lane/formal（develop <code>b6f0361</code> = CPU v1.3a 已合併）· yosys 0.71 + yosys-slang + SymbiYosys（OSS CAD Suite 2026-11-26，使用者目錄安裝）· bitwuzla / ABC PDR</p>
+
+<h2>1. 工具選擇（Hans：優先 Cadence，不行改開源）</h2>
+<table>
+<tr><th>候選</th><th>授權（Cadence license server）</th><th>軟體</th><th>結論</th></tr>
+<tr><td>JasperGold（FPV / SEC / COV-UNR / CSR）</td><td>license.dat 無任何 Jasper feature</td><td>未安裝</td><td><span class="bad">不可用</span></td></tr>
+<tr><td>Incisive Formal / Enterprise Verifier、Formal_Analysis_Option、Sim_Cov_UNR</td><td>有授權</td><td>Incisive / Xcelium 未安裝（伺服器的 EDA 安裝目錄與所有資料磁碟都找不到）</td><td><span class="warn">缺軟體</span></td></tr>
+<tr><td>Xcelium（多個 feature）</td><td>有授權</td><td>未安裝</td><td><span class="warn">缺軟體</span></td></tr>
+<tr><td>Conformal LEC / ECO / Low Power（CONFRML2410）</td><td>有（Conformal_Ultra 等）</td><td>已安裝</td><td><span class="ok">可用</span>，但只能做等價性，不能做性質檢查</td></tr>
+<tr><td>Synopsys VC Formal</td><td>缺 VC-FORMAL-FPV</td><td>已安裝</td><td><span class="bad">不可用</span></td></tr>
+<tr><td>yosys + SymbiYosys（開源）</td><td>不需授權</td><td>安裝在使用者目錄，不需 sudo</td><td><span class="ok">採用</span></td></tr>
+</table>
+<p>若之後取得 Incisive 15.2 或 Jasper 安裝檔，現有授權就涵蓋 IFV/UNR；性質檔都是一般 SystemVerilog 加上 bind，換工具時可以沿用。</p>
+<p>注意：開源 <code>read_verilog -sv</code> 不支援 <code>bind</code> 和階層參考，所以 repo 裡舊的 <code>formal/*_assert_bind.sv</code> 其實從沒跑過。新流程改用 <code>read_slang</code>（yosys-slang 前端）。</p>
+
+<h2>2. 流程與環境</h2>
+<ul>
+<li><code>formal/fpv/run_fpv.sh [-r 名稱] [-g git版本] [-m bmc|cover|prove] [-d 深度] [-D 巨集] job</code>，可用的 job 有 core_aXpY（RV32A / PMP_ENTRIES 組態）、unr_aXpY、csr_blk、pmp_ref。<code>FPV_PATCH</code> / <code>FPV_OVERLAY</code> 可以在暫存複本上套用候選修正，不會動到 rtl/。執行時遵守 magpie_throttle 並以 nice 執行。</li>
+<li>核心環境 <code>formal/fpv/core/fv_core.sv</code>：所有輸入都自由，只有 reset 固定在第 0 拍拉低。指令與資料記憶體不建模，允許任何指令流（行為比實際系統更多）。D 匯流排的接受條件依 cpu_m1_top 的約定，在 mem_stall=0 那一拍才算被接受。</li>
+<li>隔離用巨集：<code>FV_NO_DEBUG</code>（沒有 DM 活動）、<code>FV_NO_RESUME_IN_STALL</code>、<code>FV_FAIR</code>（stall 最多 2 拍且沒有 DM 活動，用來量中斷延遲）。</li>
+<li>核心各項是 BMC 有界結果（從 reset 起 16–20 拍）；CSR / PMP 方塊是無界證明（k-induction）。</li>
+</ul>
+
+<h2>3. 性質清單與結果（核心：BMC 深度 20 / 18 / 16，對應 a0p0 / a1p0 / a0p8）</h2>
+<table>
+<tr><th>ID</th><th>性質</th><th>v1.1</th><th>v1.2</th><th>v1.3a</th><th>對應</th></tr>
+<tr><td>C01</td><td>提交指令的 PC 必須是架構上的下一個 PC（RVFI-lite 影子 PC）</td><td><span class="bad">FAIL</span></td><td><span class="bad">FAIL</span>*</td><td><span class="bad">FAIL</span>*</td><td>0004；* 拿掉 debug 活動後 PASS，根因是 FV-DBG-01/02</td></tr>
+<tr><td>C02</td><td>同步例外 / 資料例外的 mepc 等於架構 PC</td><td><span class="bad">FAIL</span></td><td><span class="bad">FAIL</span>*</td><td><span class="bad">FAIL</span>*</td><td>同上</td></tr>
+<tr><td>C03</td><td>中斷 epc 規則：mepc = 同拍提交指令的 npc，沒提交則等於 WB 的 pc</td><td><span class="bad">FAIL</span></td><td><span class="ok">PASS</span></td><td><span class="ok">PASS</span></td><td>ERRATA-0004</td></tr>
+<tr><td>C04</td><td>進中斷時 mtval = 0</td><td><span class="bad">FAIL</span></td><td><span class="ok">PASS</span></td><td><span class="ok">PASS</span></td><td>ERRATA-0010</td></tr>
+<tr><td>C05–C08</td><td>只在開啟時接中斷、mcause 優先序（MEI&gt;MSI&gt;MTI）、mstatus 堆疊 / mret 還原</td><td><span class="ok">PASS</span></td><td><span class="ok">PASS</span></td><td><span class="ok">PASS</span></td><td></td></tr>
+<tr><td>C09</td><td>debug mode 中不提交指令、不寫記憶體</td><td><span class="ok">PASS</span></td><td><span class="ok">PASS</span></td><td><span class="ok">PASS</span></td><td></td></tr>
+<tr><td>C10</td><td>單步（stepie=0）時不接中斷</td><td><span class="bad">FAIL</span></td><td><span class="bad">FAIL</span></td><td><span class="bad">FAIL</span></td><td>ERRATA-0012</td></tr>
+<tr><td>C11</td><td>ebreak 進 debug：cause=1，dpc 等於 ebreak 的 PC</td><td><span class="bad">FAIL</span></td><td><span class="bad">FAIL</span></td><td><span class="ok">PASS</span></td><td>ERRATA-0008</td></tr>
+<tr><td>C12</td><td>halt / step 進 debug 時，dpc 等於精確的恢復點</td><td><span class="bad">FAIL</span></td><td><span class="bad">FAIL</span></td><td><span class="bad">FAIL</span></td><td><b>FV-DBG-01（新）</b></td></tr>
+<tr><td>C13</td><td>已寫出記憶體的指令必須提交，不能被擠掉（store / SC / AMO）</td><td><span class="bad">FAIL</span></td><td><span class="bad">FAIL</span>（RV32A）</td><td><span class="bad">FAIL</span>（RV32A）</td><td>0007；v1.3a 剩 <b>FV-AMO-01（新）</b></td></tr>
+<tr><td>C14</td><td>debug mode 中 dcsr.cause 不會被覆寫（abstract 寫入除外）</td><td><span class="ok">PASS</span></td><td><span class="ok">PASS</span></td><td><span class="ok">PASS</span></td><td>AX45MPV 建議（d）</td></tr>
+<tr><td>C15</td><td>dcsr.cause 編碼與優先序（Debug spec 1.0：trigger&gt;ebreak&gt;haltreq&gt;step）</td><td><span class="bad">FAIL</span></td><td><span class="bad">FAIL</span></td><td><span class="ok">PASS</span></td><td>0008；AX45MPV 建議（d）</td></tr>
+<tr><td>C16</td><td>resume 一定會把 fetch 導向 dpc</td><td><span class="bad">FAIL</span></td><td><span class="bad">FAIL</span></td><td><span class="bad">FAIL</span></td><td><b>FV-DBG-02（新）</b></td></tr>
+<tr><td>S01</td><td>CSR 讀到的舊值等於當下架構值（寫後讀）</td><td><span class="bad">FAIL</span></td><td><span class="ok">PASS</span></td><td><span class="ok">PASS</span></td><td>ERRATA-0005</td></tr>
+<tr><td>S02a/b</td><td>PMP 鎖定：L 鎖住本項；下一項是 TOR 且被鎖時，本項 pmpaddr 也鎖</td><td><span class="bad">FAIL</span></td><td><span class="bad">FAIL</span></td><td><span class="ok">PASS</span></td><td>0013；AX45MPV PMP 規則 1、2</td></tr>
+<tr><td>S03</td><td>不會存入 PMP R=0 / W=1 的保留組合</td><td><span class="bad">FAIL</span></td><td><span class="bad">FAIL</span></td><td><span class="ok">PASS</span></td><td>0014；PMP 規則 3</td></tr>
+<tr><td>S04</td><td>pmpcfg[6:5] 恆為 0</td><td><span class="bad">FAIL</span></td><td><span class="bad">FAIL</span></td><td><span class="ok">PASS</span></td><td>0015</td></tr>
+<tr><td>S05</td><td>非 debug mode 不能存取 debug CSR（0x7B0–0x7BF）</td><td><span class="bad">FAIL</span></td><td><span class="bad">FAIL</span></td><td><span class="bad">FAIL</span></td><td>ERRATA-0017；AX45MPV 建議（c）</td></tr>
+<tr><td>S06</td><td>寫入唯讀 CSR（addr[11:10]=11）必須 trap</td><td><span class="warn">FAIL</span></td><td><span class="warn">FAIL</span></td><td><span class="warn">FAIL</span></td><td>規格偏差，待決定（修或寫進文件）</td></tr>
+<tr><td>S07</td><td>存取未實作的 CSR 必須 illegal（目前讀回 0）</td><td><span class="warn">FAIL</span></td><td><span class="warn">FAIL</span></td><td><span class="warn">FAIL</span></td><td>規格偏差，待決定</td></tr>
+</table>
+<p>AX45MPV PMP 規則 4（G&gt;0 時 NA4 寫成 OFF）和規則 5（debug ROM 取指免檢查）不適用：Magpie 的 PMP 粒度是 G=0，而且沒有 progbuf / debug ROM。如果之後加 PMP_GRANULARITY 參數，再補這兩條 SVA。</p>
+
+<h2>4. 中斷接受（async_ready）— v1.3a 訊號名稱，bind 檔</h2>
+<p><code>formal/fpv/core/async_ready_props.sv</code> 以 <code>bind core</code> 掛在核心上，埠直接接整合線提供的訊號名稱。之後 0021–0023 和 v1.3b 若改到這些條件，只要同步修改 bind 的埠清單。</p>
+<table>
+<tr><th>ID</th><th>內容</th><th>結果（v1.3a）</th></tr>
+<tr><td>A01</td><td><code>wb_take_irq == ex_wb_valid_r &amp;&amp; irq_pending &amp;&amp; async_ready</code>；async_ready 是 10 個具名阻擋條件的 AND（illegal、dret_illegal、pmp_if_fault、data_trap、trigger_pending、core_mem_stall、ex_wb_csr_we_r、mret、dret、AMO STORE/DONE）</td><td><span class="ok">PASS</span>（BMC 20）</td></tr>
+<tr><td>A02</td><td>接中斷時，WB 指令一定提交（epc 規則的前提）</td><td><span class="ok">PASS</span>（BMC 20）</td></tr>
+<tr><td>KA01–10</td><td>中斷 pending 時，每個阻擋條件都要打得到（cover）</td><td>8/10 reached，都在第 8–11 拍；pmp_if_fault 和 amo_hold 在 a0p0 組態本來就不存在</td></tr>
+<tr><td>K08</td><td>WB 正在寫 CSR 時接中斷</td><td>unreached（符合 0004 修正）</td></tr>
+<tr><td>KL4–32</td><td>中斷延遲的 cover（FV_FAIR：stall 最多 2 拍、沒有 DM 活動）</td><td>延遲 ≥32 拍可達（第 40 拍），和已知的 irq_starve（除法佔管線，最長 65 拍）一致</td></tr>
+<tr><td>A03</td><td>有界回應：pending 且已開啟的中斷在 IRQ_BOUND 拍內被接受（<code>-D FV_FAIR</code>）</td><td>已備好，尚未當 assert 跑。界限若低於約 70 拍只會再找到 irq_starve；等 AX45MPV 建議「中斷可以取消 iterative div」實作後再定界限</td></tr>
+</table>
+
+<h2>5. 新發現的 RTL 問題（已交整合線）</h2>
+<table>
+<tr><th>ID</th><th>問題</th><th>狀態</th></tr>
+<tr><td>FV-PMP-01<br>（ERRATA-0020）</td><td>pmp.v 以 32 位元計算 pmpaddr&lt;&lt;2，丟掉 pmpaddr[31:30]。鎖住 TOR [0, 4 GiB) 而且沒有權限的項目，結果完全不擋存取；NA4 / NAPOT 也會映射到低位址。</td><td><span class="ok">v1.3a 已修</span>；修正版和規格 PMP 模型在所有輸入下等價（k-induction 證明）</td></tr>
+<tr><td>FV-DBG-01</td><td>mret 在 WB 時遇到 halt 或 step 進入 debug：dpc 變成 mret_pc+4，不是 mepc，恢復後會執行錯誤的指令。用 debugger 單步跨過 mret 一定會遇到。修正方式：dpc 的 npc mux 加上 <code>ex_wb_is_mret_r ? mepc_o</code>。</td><td><span class="bad">v1.3a 仍在</span></td></tr>
+<tr><td>FV-DBG-02</td><td>匯流排仍在 stall（例如 I-fetch busy）時收到 dm_resume_req：debug_mode 被清掉，但 redirect 被 core_mem_stall 擋住，結果在錯誤的 PC 繼續執行。</td><td><span class="bad">v1.3a 仍在</span></td></tr>
+<tr><td>FV-AMO-01</td><td>RV32A=1：SC/AMO 在 AMO hold 期間已經寫出記憶體，接著較舊的 WB 指令進 debug halt，把 SC 擠掉。reservation 被清掉，重新執行時 SC 失敗，但記憶體其實已經寫了。0007 的修正只擋了 wb_take_irq。</td><td><span class="bad">v1.3a 仍在</span></td></tr>
+</table>
+<p>反例 trace 在 <code>build/formal/fpv/&lt;rev&gt;/&lt;job&gt;/engine_0/trace*.vcd</code>，可以用 <code>formal/fpv/vcd_steps.py</code> 逐拍印出訊號。另外，AX45MPV 分析報告列的 dcsr.cause 優先序（resethaltreq&gt;haltreq&gt;trigger&gt;ebreak&gt;step）和 Debug spec 1.0 不一致；C15 依規格。</p>
+
+<h2>6. 方塊級證明</h2>
+<table>
+<tr><th>Job</th><th>內容</th><th>結果</th></tr>
+<tr><td>csr_blk</td><td>B01 mtvec 只有 direct mode、B02 mepc / dpc 對齊、B03 MPP / misa 固定、B04–B07 PMP 鎖定與 WARL、B08 未使用的項目為 0（所有輸入自由）</td><td>v1.1：B05–B07 反例（0013–0015），其餘證明通過；<span class="ok">v1.3a：全部 PASS</span>（BMC 8 + k-induction）</td></tr>
+<tr><td>pmp_ref</td><td>pmp.v 和獨立的規格 PMP 模型比對（8 項，34 位元算術）</td><td>v1.1：只在 pmpaddr[31:30]=0 時等價；<span class="ok">v1.3a：完全等價（證明）</span></td></tr>
+</table>
+
+<h2>7. 條件覆蓋率洞的 UNR 分析（給 cpuv 線做 waiver）</h2>
+<p>RTL 依據是覆蓋率合併跑所用的 v1.2 RTL，共 178 個條件洞（<code>formal/fpv/unr/</code>，由 Codex 產生，我再複核）。</p>
+<table>
+<tr><th>狀態</th><th>數量</th><th>說明</th></tr>
+<tr><td>UNREACHABLE</td><td>25</td><td>ABC PDR 無界證明（RV32A=0、PMP=0，也就是 SoC 實際組態）→ <code>cond_unr_waivers.json</code> 草稿，approved:false，等審查者核准</td></tr>
+<tr><td>REACHABLE</td><td>65</td><td>有 cover trace（2–11 拍），可以當成補測試的提示。注意：cover 只檢查 term 值，不含原始碼的控制流條件</td></tr>
+<tr><td>BOUNDED</td><td>73</td><td>29 拍內沒打到，但沒有證明不可達，不能拿來 waive</td></tr>
+<tr><td>UNMAPPED</td><td>15</td><td>條件在 function 或程序內的區域變數裡（trigger 9、csr 4、core 2）</td></tr>
+</table>
+<p>值得補 directed test：U84（trigger pending 和資料例外同時發生，第 11 拍可達），用來確認優先序。</p>
+
+<h2>8. APB 周邊協定檢查</h2>
+<p><code>formal/fpv/apb/</code>（Codex 產生，我已檢視）。UART、GPIO、Timer、WDT、SPI、I2C、CAN 七個 IP：A1 零等待 PREADY、A2 PSLVERR 只在未解碼的位址出現、A3/A4 代表暫存器的保持與寫後讀（含 pstrb）、A5 ID 常數，全部 <span class="ok">無界證明通過</span>；A6 irq_o 沒有從 APB 位址或資料到輸出的組合路徑，為有界通過（深度 20，Timer 16）。沒有發現 bug。AXI→APB bridge 尚未納入。</p>
+
+<h2>9. 尚待</h2>
+<ul>
+<li>整合線修好 FV-DBG-01/02、FV-AMO-01、0012、0017 後，用 <code>FPV_PATCH</code> 跑候選版，再於 develop 重跑。</li>
+<li>v1.3b CSR rework 後，同步更新 async_ready bind 的埠清單，再重跑 A01/A02 和 KA covers。</li>
+<li>BOUNDED 的 73 個洞逐一做 PDR；RV32A/PMP 組態的 UNR。</li>
+<li>S06 / S07 由 Hans 決定要修 RTL 還是寫進 programmer's model。</li>
+</ul>
+</main></body></html>

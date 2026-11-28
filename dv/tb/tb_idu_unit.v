@@ -1,6 +1,14 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
 `timescale 1ns/1ps
 
 module tb_idu_unit;
+    // RV32A is an optional build parameter of idu (ADR-0023, default 0 in the core).
+    // The TB checks the configuration it instantiates: run once with RV32A=1 (default
+    // here, exercises AMO decode) and once with -pvalue+tb_idu_unit.RV32A=0 (AMO must
+    // decode as illegal, which is the shipped default).
+    parameter RV32A = 1;
     localparam [6:0] OPC_LUI    = 7'b0110111;
     localparam [6:0] OPC_AUIPC  = 7'b0010111;
     localparam [6:0] OPC_JAL    = 7'b1101111;
@@ -103,7 +111,7 @@ module tb_idu_unit;
     reg        exp_md_is_div;
     reg        exp_illegal;
 
-    idu dut (
+    idu #(.RV32A(RV32A)) dut (
         .instr(instr),
         .rd_idx(rd_idx),
         .rs1_idx(rs1_idx),
@@ -396,7 +404,7 @@ module tb_idu_unit;
                     exp_illegal = 1'b0;
                 end
                 OPC_AMO: begin
-                    exp_is_amo = (f3 == 3'b010) && amo_f5_valid &&
+                    exp_is_amo = (RV32A != 0) && (f3 == 3'b010) && amo_f5_valid &&
                                  ((f5 != 5'h02) || (t_instr[24:20] == 5'd0));
                     exp_amo_is_lr = exp_is_amo && (f5 == 5'h02);
                     exp_amo_is_sc = exp_is_amo && (f5 == 5'h03);

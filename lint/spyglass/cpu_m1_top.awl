@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+# Copyright (c) 2026 WiSilicon. All rights reserved.
+# Magpie_M1A — see LICENSE for terms.
+####################################################################################################
+# reviewer: V3 sign-off lane (CPU + SoC integration lint), reviewed 2026-11-27
+# Magpie_M1A CPU core (cpu_m1_top, RTL v1.2) -- SpyGlass lint/lint_rtl waivers, lane V3 review.
+# Every waiver was checked against the RTL; scope = design unit + rule + message pattern
+# (no line numbers, so nearby RTL edits do not silently widen or break them).
+####################################################################################################
+
+# --- Ordered last-assignment-wins in clocked blocks (W415a / STARC05-2.2.3.3) ------------------
+# Coding style: default/CSR-write first, trap / mret / debug-entry overrides later in the same
+# always @(posedge clk). NBA semantics give identical priority in simulation and synthesis, and
+# Formality RTL-vs-netlist (lane V3) passes on this RTL.
+waive -du {csr} -rules {W415a STARC05-2.2.3.3} -comment {csr: trap/mret/debug-entry updates intentionally override the CSR-instruction write of the same register (priority by statement order).}
+waive -du {trigger} -rules {W415a STARC05-2.2.3.3} -comment {trigger: debug-CSR write overrides M-mode CSR write, hit-set of tdata1.hit/suppress overrides both; intended priority.}
+waive -du {core} -rules {W415a STARC05-2.2.3.3} -msg {.*(debug_halt_pending|amo_res_valid).*} -regexp -comment {core: set-then-clear of debug_halt_pending / amo_res_valid in one block; clear wins by design.}
+
+# --- Combinational default + override / loop priority (W415a) ---------------------------------
+waive -du {csr} -rules {W415a} -msg {Signal csr_rdata is being assigned multiple times.*} -regexp -comment {csr_rdata read mux: default value then CSR-specific override in the same always @*; fully assigned, no latch.}
+waive -du {pmp} -rules {W415a} -msg {.*assignment within same for-loop.*} -regexp -comment {pmp: per-entry loop with lowest-index-wins priority (RISC-V PMP rule); variables are loop temporaries.}
+
+# --- FSM next-state in the state register block (STARC05-2.11.3.1) ----------------------------
+waive -du {div core} -rules {STARC05-2.11.3.1} -comment {div.state / core.amo_state: small FSMs written as single clocked blocks; state encoding verified by unit TB + lockstep.}
+
+# --- Unconnected outputs of the dual-use LSU instances (W287b) --------------------------------
+waive -du {core} -rules {W287b} -msg {Instance output port '(ld_result|mem_wdata|mem_wstrb)' is not connected} -regexp -comment {ID-stage LSU instance uses only address decode; WB-stage instance uses only load alignment. The other outputs are intentionally unused.}
+
+# --- Set but not read (W528) ------------------------------------------------------------------
+waive -du {cdec} -rules {W528} -msg {Variable '(rs1_q0_3|rd_q0_3).*} -regexp -comment {Dead intermediate decode fields kept for readability; removed by synthesis.}
+waive -du {core} -rules {W528} -msg {Variable '(cdec_illegal|ex_wb_is_store_r|ex_wb_amo_is_sc_r|ex_wb_trigger_store_r)' set but not read.*} -regexp -comment {Symmetric pipeline staging / diagnostic signals (cdec_illegal: sim assertion, ADR-0016). Reviewed: no missing consumer.}
+waive -du {forward hazard} -rules {W528} -msg {Variable '_unused_.*} -regexp -comment {Verilator _unused_ convention for deliberately ignored inputs.}
+
+# --- Loop index / range select style (W480 / W216) --------------------------------------------
+waive -du {bmu} -rules {W480} -comment {bmu loop index declared as reg vector; constant-bounded, synthesises identically.}
+waive -du {trigger} -rules {W216} -msg {.*i\[1:0\].*} -regexp -comment {integer loop variable i (0..3) narrowed to the 2-bit slot index; in range by construction.}
+
+# --- v1.3a.2 dispositions (lane V3, 2026-11-27) -----------------------------------------------
+waive -du {cpu_m1_top} -rules {W415a STARC05-2.2.3.3} -msg {.*primed.*} -regexp -comment {primed boot-prime set sits outside the reset branch and can win over reset only if ibus_ready is high while resetn is low. In the delivered tops this cannot happen: cpu_m1_axil_top drives ibus_ready only in axil_bridge state I_R (reset to I_IDLE), and magpie_soc_top uses that bridge. Integration rule for native-bus users of cpu_m1_top: hold ibus_ready low while resetn is low (datasheet note requested from integration). Moving the set inside the else branch is a tracked v1.3b cleanup.}
+waive -du {core} -rules {W528} -msg {Variable 'debug_entry_reason.*} -regexp -comment {Unused debug-entry classification left after ERRATA-0008: dcsr.cause/dpc are now produced by debug_halt_cause_w / debug_halt_pc_w (trigger > ebreak > haltreq > step). Dead logic, removed by synthesis; deletion tracked for v1.3b.}
+
+# --- v1.3b c06da08 dispositions (lane V3, 2026-11-27) ------------------------------------------
+waive -du {cpu_m1_top} -rules {W415a STARC05-2.2.3.3} -msg {.*(i_rdata_q|d_rdata_q).*} -regexp -comment {v1.4 reset-all for lockstep: the read-data capture registers get a defined reset value, and a bus transfer in the same cycle still wins (statement order), exactly as the comment in cpu_m1_top.v states; same intended priority as primed.}
+waive -du {core} -rules {W240} -msg {Input '(bp_ext_taken_i|bp_ext_target_i).*' declared but not read.*} -regexp -comment {External branch-prediction inputs used only when the lockstep shadow core shares the main core's predictor (SHADOW_BP=1 in cpu_m1_dcls_top); unused in the default configuration by design.}
+waive -du {core} -rules {W528} -msg {Variable '(bp_int_predict_taken|bp_int_predict_target).*' set but not read.*} -regexp -comment {Internal predictor outputs are unused in the shadow core when it takes the main core's prediction (SHADOW_BP); removed by synthesis.}

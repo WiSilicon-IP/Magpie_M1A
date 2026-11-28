@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+# Copyright (c) 2026 WiSilicon. All rights reserved.
+# Magpie_M1A — see LICENSE for terms.
+# apb_wdt register map -- source of truth. Run:
+#   python3 ip/common/regs/regtool.py ip/periph/apb_wdt/regs/apb_wdt.yaml
+name: apb_wdt
+title: APB4 Watchdog Timer
+version: "1.0"
+addr_bits: 12
+desc: |
+  32 位元遞減看門狗，兩階段逾時：
+  第一次計到 0 設定 IS.TO（可發中斷）並重新載入 LOAD；
+  若 IS.TO 在第二次計到 0 之前沒有被清除，且 CTRL.RSTEN=1，則輸出 wdt_rst_o 重置脈衝。
+  軟體以寫入金鑰到 FEED 重新載入計數器。LOAD 與 CTRL 可用 LOCK 鎖定，防止失控程式關閉看門狗。
+  dbg_halt_i=1 時暫停計數。逾時時間 = (LOAD + 1) × (PRESC + 1) 個 PCLK。
+registers:
+  - name: LOAD
+    offset: 0x00
+    wprot: true
+    desc: 重載值。鎖定時寫入被忽略。EN=1 時寫入不會立即改變計數器，下次 FEED 或逾時重載時生效；EN=0 時 VALUE 立即跟著更新。
+    fields:
+      - {name: VAL, bits: "31:0", access: RW, reset: 0xFFFFFFFF, desc: 重載值}
+
+  - name: VALUE
+    offset: 0x04
+    desc: 目前計數值。
+    fields:
+      - {name: VAL, bits: "31:0", access: RO, reset: 0xFFFFFFFF, desc: 計數值（關閉時等於 LOAD，重置值同 LOAD 的重置值）}
+
+  - name: CTRL
+    offset: 0x08
+    wprot: true
+    rwtest: false
+    desc: 控制。鎖定時寫入被忽略。EN=0 時 VALUE 持續等於 LOAD；EN 寫 1 後從 LOAD 開始倒數。
+    fields:
+      - {name: PRESC, bits: "15:8", access: RW, reset: 0, desc: 預除：每 PRESC+1 個 PCLK 計數一次}
+      - {name: RSTEN, bits: 2, access: RW, reset: 0, desc: 第二次逾時輸出 wdt_rst_o}
+      - {name: IE, bits: 1, access: RW, reset: 0, desc: 第一次逾時中斷致能}
+      - {name: EN, bits: 0, access: RW, reset: 0, desc: 看門狗致能}
+
+  - name: FEED
+    offset: 0x0C
+    swmod: true
+    desc: 餵狗。寫入 0xFEEDC0DE 時計數器重新載入 LOAD；其他值被忽略並設定 IS.BADFEED。讀回 0。
+    fields:
+      - {name: KEY, bits: "31:0", access: W1P, desc: 餵狗金鑰 0xFEEDC0DE}
+
+  - name: IS
+    offset: 0x10
+    desc: 中斷狀態，寫 1 清除。irq_o = IS.TO & CTRL.IE。
+    fields:
+      - {name: BADFEED, bits: 1, access: W1C, desc: FEED 寫入了錯誤的金鑰（只記錄，不觸發中斷）}
+      - {name: TO, bits: 0, access: W1C, desc: 第一次逾時；第二次逾時前需清除，否則重置}
+
+  - name: LOCK
+    offset: 0x14
+    swmod: true
+    desc: 寫入 0xC0DE5AFE 解鎖；寫入其他任何值鎖定 LOAD 與 CTRL。重置後為解鎖。讀回 bit 0 = LOCKED。
+    fields:
+      - {name: KEY, bits: "31:1", access: W1P, desc: 金鑰高 31 位元}
+      - {name: LOCKED, bits: 0, access: RO, desc: 1 = 已鎖定（寫入時此位元為金鑰最低位元）}
+
+  - name: IPID
+    offset: 0xFFC
+    desc: IP 識別碼。
+    fields:
+      - {name: CODE, bits: "31:16", access: RO, value: 0x5744, desc: "'WD'"}
+      - {name: MAJOR, bits: "15:8", access: RO, value: 1, desc: 主版本}
+      - {name: MINOR, bits: "7:0", access: RO, value: 0, desc: 次版本}

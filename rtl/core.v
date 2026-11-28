@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
+// Lint/coverage waivers in this file: owner integration lane, reviewed 2026-11-26.
 // =============================================================================
 // core.v — Lab08e 4-stage pipeline RV32IMC + CSR + IRQ + BP (2-way) + RAS
 //          (lab08d base + pre-fetch buffer eliminates cross-boundary stall)
@@ -18,12 +22,23 @@
 
 module core #(
     parameter [31:0] RESET_PC = `PC_RESET,
+    parameter USE_RESET_PC_PIN = 0,
     parameter RV32A = 0,
-    parameter PMP_ENTRIES = 0
+    parameter PMP_ENTRIES = 0,
+    parameter PMP_GRANULARITY = 0,
+    parameter [31:0] MIMPID = 32'h0001_0300,
+    // 0 = use the internal branch predictor (default, v1.3b behaviour).
+    // 1 = lockstep shadow core: take the prediction from bp_ext_* (the main core's
+    //     prediction, delayed with all other inputs); u_bp is then unloaded and is
+    //     removed by synthesis. The prediction is a hint only: every prediction is
+    //     checked in EX/MEM by this core (formal gate G0).
+    parameter BP_EXTERNAL = 0
 ) (
     input             clk,
     input             resetn,
+    input      [31:0] reset_pc,
     output            trap,
+    output            core_wfi,
     input             mem_stall,
 
     // I-port (instr fetch, sync read-only)
@@ -59,7 +74,13 @@ module core #(
     // Debug
     output     [31:0] dbg_pc,
     output     [31:0] dbg_instr,
-    output     [ 2:0] dbg_state
+    output     [ 2:0] dbg_state,
+
+    // Branch-prediction export / import (dual-core lockstep, see BP_EXTERNAL)
+    output            bp_pred_taken_o,
+    output     [31:0] bp_pred_target_o,
+    input             bp_ext_taken_i,
+    input      [31:0] bp_ext_target_i
 );
 
     // =========================================================================
@@ -89,11 +110,24 @@ module core #(
     wire [31:0] if_pc;        // = pc_reg (current decode PC)
     wire [31:0] next_pc_w;    // combinational from ifu
     reg         pc_redirect;
+    // ERRATA-0028: 1 = this cycle's redirect is the MEM-stage instruction's own
+    // misprediction recovery. That instruction still retires, so its data-bus access,
+    // PMP check and data trigger must NOT be cancelled by it (only an older, WB-level
+    // redirect cancels the MEM stage). Matters when a load/store/AMO was predicted
+    // taken: a stale or faulty predictor entry, or an external prediction (lockstep).
+    reg         redirect_from_mem;
+    wire        pc_redirect_kills_mem = pc_redirect && !redirect_from_mem;
     reg  [31:0] redirect_target;
-    wire        stall;         // load-use / muldiv stall (existing)
+    wire        stall;         // load-use / muldiv / CSR dependency stall
+    wire        hazard_stall;
+    wire        csr_stall;
+    wire        amo_order_stall;
+    assign stall = hazard_stall | csr_stall | amo_order_stall;
     wire        hz_operand_stall; // M1A A1: producer-in-MEM (load/mul) RAW — gates DIV md_start
     wire        flush_if_next; // bubble next-cycle IF/EX
     wire        amo_mem_hold;  // internal MEM-stage AMO two-beat freeze
+    wire        mem_side_effect_block;
+    wire        wb_trigger_waiting;
     wire        core_mem_stall = mem_stall | amo_mem_hold;
     // Gate-anchor compatibility for ADR-0005-era structural checks:
     // wire        any_stall   = stall | fetch_stall | warmup | redirect_warmup | mem_stall;
@@ -125,12 +159,18 @@ module core #(
     reg         redirect_warmup; // 1-cycle refetch bubble after redirect
     reg         debug_mode;
     reg         debug_halt_pending;
+    reg         wfi_sleep;
+    wire        wfi_enter, wfi_wake, irq_wake_pending;
+    assign wfi_wake = irq_wake_pending || dm_halt_req || debug_halt_pending;
+    assign core_wfi = wfi_sleep && !wfi_wake;
     reg         debug_step_pending;
+    reg         debug_resume_pending;
     reg         debug_resume_redirect;
     wire        debug_halt_enter;
     wire        debug_dret_exit;
     wire        debug_resume_exit;
     wire        dcsr_step;
+    wire        dcsr_stepie;
     wire        dcsr_ebreakm;
     wire [31:0] dpc_o;
     localparam [1:0] DBG_ENTRY_HALT      = 2'd0;
@@ -205,7 +245,7 @@ module core #(
 
     // fetch_stall: only fallback cross-boundary detection (not upcoming_cross path)
     wire        fetch_stall = at_cross_boundary;
-    wire        any_stall   = stall | fetch_stall | warmup | redirect_warmup | core_mem_stall;
+    wire        any_stall   = stall | fetch_stall | warmup | redirect_warmup | core_mem_stall | wfi_sleep;
 
     // ---- Compressed expander ----
     wire [15:0] cinstr   = cur_at_high ? cur_half_hi : cur_half_lo;
@@ -256,12 +296,18 @@ module core #(
     assign ras_pop = ras_predict_ret;
 
     // ---- BP / RAS / ifu instantiation ----
+    wire        bp_int_predict_taken;
+    wire [31:0] bp_int_predict_target;
+    assign bp_predict_taken  = (BP_EXTERNAL != 0) ? bp_ext_taken_i  : bp_int_predict_taken;
+    assign bp_predict_target = (BP_EXTERNAL != 0) ? bp_ext_target_i : bp_int_predict_target;
+    assign bp_pred_taken_o   = bp_predict_taken;
+    assign bp_pred_target_o  = bp_predict_target;
     bp u_bp (
         .clk               (clk),
         .resetn            (resetn),
         .if_pc             (if_pc),
-        .bp_predict_taken  (bp_predict_taken),
-        .bp_predict_target (bp_predict_target),
+        .bp_predict_taken  (bp_int_predict_taken),
+        .bp_predict_target (bp_int_predict_target),
         .upd_valid         (bp_upd_valid),
         .upd_pc            (bp_upd_pc),
         .upd_taken         (bp_upd_taken),
@@ -278,10 +324,12 @@ module core #(
     );
 
     ifu #(
-        .RESET_PC(RESET_PC)
+        .RESET_PC(RESET_PC),
+        .USE_RESET_PC_PIN(USE_RESET_PC_PIN)
     ) u_ifu (
         .clk                (clk),
         .resetn             (resetn),
+        .reset_pc           (reset_pc),
         .pc_stall           (any_stall),
         .pc_redirect        (pc_redirect),
         .redirect_target    (redirect_target),
@@ -299,7 +347,11 @@ module core #(
     //   consecutive_cross: keep pre-fetching for runs of high-half 32-bit instrs
     //   upcoming_cross:    pre-fetch next word one cycle early (if_pc[1]=0 → +4 = next word)
     //   else:              look-ahead via next_pc_w (normal)
-    assign i_mem_addr = at_cross_boundary ? (if_pc + 32'd2) :
+    //   pc_redirect has top priority (v1.1, ERRATA-0003 / ADR-0027): the PC mux takes
+    //   the redirect, so the fetch must too; otherwise a redirect coinciding with
+    //   at_cross_boundary fetched if_pc+2 and decoded it at the redirect target.
+    assign i_mem_addr = pc_redirect       ? redirect_target :
+                        at_cross_boundary ? (if_pc + 32'd2) :
                         consecutive_cross ? (if_pc + 32'd6) :
                         upcoming_cross    ? (if_pc + 32'd4) :
                                             next_pc_w;
@@ -307,7 +359,7 @@ module core #(
     // (same fix as lab08d §problems_log 1, but now only needed for fallback path)
     // ADR-0021 keeps the original fetch-enable contract and masks it only while halted:
     // assign i_mem_en   = (pc_redirect || redirect_warmup || !stall || at_cross_boundary) && !mem_stall;
-    assign i_mem_en   = (pc_redirect || redirect_warmup || !stall || at_cross_boundary) && !core_mem_stall && !debug_mode;
+    assign i_mem_en   = (pc_redirect || redirect_warmup || !stall || at_cross_boundary) && !core_mem_stall && !debug_mode && (!wfi_sleep || wfi_wake) && !wfi_enter;
 
     // ---- Cross-boundary state machine ----
     always @(posedge clk) begin
@@ -688,6 +740,7 @@ module core #(
     // hazard unit's operand_stall (same predicate that stalls the pipe; single source).
     wire md_start = if_ex_valid && id_is_muldiv && id_md_is_div &&
                     !md_started && !md_result_valid && !hz_operand_stall &&
+                    !core_mem_stall &&   // div-after-load: WB load operand not valid while the D-port stalls
                     !pc_redirect && !warmup && !redirect_warmup && !debug_mode;
     // Original mul/div start gate:
     // !pc_redirect && !warmup && !redirect_warmup;
@@ -766,9 +819,13 @@ module core #(
                              amo_res_valid && (amo_res_addr == ex_mem_alu_result_r[31:2]);
     wire ex_mem_sc_fail = ex_mem_sc_issue && !ex_mem_sc_success;
     wire ex_mem_amo_needs_load = ex_mem_is_amo_r && !ex_mem_amo_is_sc_r;
+    // A suppressed operation must reach WB without issuing a beat. Also let an
+    // older WB trigger redirect before a younger AMO can begin its transaction.
     assign amo_mem_hold = (RV32A != 0) && ex_mem_valid_r && ex_mem_is_amo_r &&
                           !ex_mem_is_misaligned_r && !debug_mode &&
-                          !ex_mem_sc_fail && (amo_state != AMO_DONE);
+                          !ex_mem_sc_fail && (amo_state != AMO_DONE) &&
+                          !mem_side_effect_block &&
+                          !wb_trigger_waiting;
 
     function [31:0] amo_compute;
         input [3:0] op;
@@ -795,7 +852,7 @@ module core #(
     wire [1:0] store_addr_lo = rs1_val[1:0] + id_imm[1:0];
 
     // ID/EX：根據 store 算 wdata + wstrb
-    /* verilator lint_off PINCONNECTEMPTY */
+    /* verilator lint_off PINCONNECTEMPTY */ // waiver: ID-stage LSU instance only computes store wdata/wstrb; ld_result output intentionally left open
     lsu u_lsu_id (
         .addr_lo   (store_addr_lo),
         .wdata_raw (rs2_val),
@@ -831,7 +888,6 @@ module core #(
     wire [ 1:0] mem_trigger_idx;
     wire        mem_trigger_is_load;
     wire        mem_trigger_is_store;
-    wire        mem_side_effect_block;
 
     // 對外 d-port：MEM stage 驅動 (lab06b: 從 ex_mem.Q 出，不是 ID/EX 組合)
     //   d_mem_addr 走 register output → 切開 lab06 的 "BRAM → ALU → d_mem WEA" 長路徑
@@ -841,7 +897,8 @@ module core #(
     // Original memory side-effect base:
     // !pc_redirect && !warmup;
     // 從 ex_mem register 驅動 d-port (MEM stage)
-    assign mem_side_effect_block = ex_mem_trigger_hit_r || mem_trigger_hit || ex_mem_pmp_if_fault_r;
+    assign mem_side_effect_block = ex_mem_trigger_hit_r || mem_trigger_hit || ex_mem_pmp_if_fault_r ||
+                                   wb_trigger_waiting;
     wire amo_load_beat = (RV32A != 0) && ex_mem_valid_r && ex_mem_is_amo_r &&
                          !ex_mem_is_misaligned_r && !ex_mem_sc_fail &&
                          ((amo_state == AMO_IDLE) && ex_mem_amo_needs_load);
@@ -851,20 +908,21 @@ module core #(
                            ((amo_state == AMO_IDLE) && ex_mem_amo_is_sc_r && ex_mem_sc_success));
     wire normal_mem_beat = ex_mem_valid_r && (ex_mem_is_load_r || ex_mem_is_store_r) && !ex_mem_is_amo_r;
     wire pmp_data_req = (normal_mem_beat || amo_load_beat || amo_store_beat) &&
-                        !pc_redirect && !debug_mode && !ex_mem_is_misaligned_r &&
+                        !pc_redirect_kills_mem && !debug_mode && !ex_mem_is_misaligned_r &&
                         !ex_mem_trigger_hit_r && !ex_mem_pmp_if_fault_r;
     wire pmp_data_write = pmp_data_req && (ex_mem_is_store_r || amo_store_beat);
     wire pmp_data_read = pmp_data_req && !pmp_data_write;
     assign d_mem_valid = (normal_mem_beat || amo_load_beat || amo_store_beat) &&
-                         !pc_redirect && !debug_mode && !ex_mem_is_misaligned_r &&
+                         !pc_redirect_kills_mem && !debug_mode && !ex_mem_is_misaligned_r &&
                          !mem_side_effect_block && !pmp_data_fault;
-    // Original D-port valid redirect suppression:
+    // Original D-port valid redirect suppression (pre ERRATA-0028; structural-check anchor):
+    // !pc_redirect && !debug_mode && !ex_mem_is_misaligned_r &&
     // !pc_redirect;
     assign d_mem_addr  = ex_mem_alu_result_r;
     assign d_mem_wdata = amo_store_beat ? (ex_mem_amo_is_sc_r ? ex_mem_store_wdata_r : amo_wdata_r) :
                                           ex_mem_store_wdata_r;
-    assign d_mem_wstrb = (amo_store_beat && !pc_redirect && !debug_mode && !mem_side_effect_block) ? 4'hf :
-                         (ex_mem_is_store_r && ex_mem_valid_r && !pc_redirect && !debug_mode &&
+    assign d_mem_wstrb = (amo_store_beat && !pc_redirect_kills_mem && !debug_mode && !mem_side_effect_block) ? 4'hf :
+                         (ex_mem_is_store_r && ex_mem_valid_r && !pc_redirect_kills_mem && !debug_mode &&
                           !mem_side_effect_block) ?
                          ex_mem_store_wstrb_r : 4'h0;
     // Original store strobe gate:
@@ -875,7 +933,33 @@ module core #(
     // =========================================================================
     wire [31:0] id_csr_wdata = id_csr_uses_imm ? id_csr_zimm : rs1_val;
     wire        id_csr_we_logic = id_is_csr &&
-                                  ((id_csr_op == `CSR_OP_W) || (id_csr_wdata != 32'h0));
+                                  ((id_csr_op == `CSR_OP_W) || (if_ex_instr[19:15] != 5'd0));
+
+    function csr_implemented;
+        input [11:0] a;
+        begin
+            case (a)
+                12'h300, 12'h301, 12'h304, 12'h305, 12'h310, 12'h320,
+                12'h340, 12'h341, 12'h342, 12'h343, 12'h344,
+                12'h7a0, 12'h7a1, 12'h7a2, 12'h7a3, 12'h7a4,
+                12'h7b0, 12'h7b1, 12'h7b2, 12'h7b3,
+                12'hb00, 12'hb02, 12'hb80, 12'hb82,
+                12'hc00, 12'hc02, 12'hc80, 12'hc82,
+                12'hf11, 12'hf12, 12'hf13, 12'hf14, 12'hf15:
+                    csr_implemented = 1'b1;
+                default: csr_implemented =
+                    ((a >= 12'h323) && (a <= 12'h33f)) ||
+                    ((a >= 12'hb03) && (a <= 12'hb1f)) ||
+                    ((a >= 12'hb83) && (a <= 12'hb9f)) ||
+                    ((a >= 12'h3a0) && (a <= 12'h3af)) ||
+                    ((a >= 12'h3b0) && (a <= 12'h3ef));
+            endcase
+        end
+    endfunction
+    wire id_csr_illegal = id_is_csr &&
+        (!csr_implemented(id_csr_addr) ||
+         (id_csr_addr >= 12'h7b0 && id_csr_addr <= 12'h7b3 && !debug_mode) ||
+         (id_csr_addr[11:10] == 2'b11 && id_csr_we_logic));
 
     wire [31:0] csr_rdata;
     wire [31:0] dbg_csr_rdata;
@@ -892,11 +976,12 @@ module core #(
     wire [31:0] wb_trap_pc_for_mepc;
     wire        wb_instr_retired;
     reg        ex_wb_valid_r;
-    /* verilator lint_off UNUSEDSIGNAL */  // 留作 debug; trap_pc 走 pc_plus_4 路徑
+    /* verilator lint_off UNUSEDSIGNAL */ // waiver: EX/WB PC kept for waveform debug and trace; trap PC uses the pc_plus_4 path
     reg [31:0] ex_wb_pc_r;
     /* verilator lint_on UNUSEDSIGNAL */
     reg [31:0] ex_wb_alu_result_r;
     reg [31:0] ex_wb_md_result_r;
+    reg [31:0] ex_wb_amo_result_r;
     reg [31:0] ex_wb_pc_plus_4_r;
     reg [31:0] ex_wb_pc_plus_imm_r;
     reg [31:0] ex_wb_csr_rdata_r;
@@ -906,7 +991,7 @@ module core #(
     reg        ex_wb_is_load_r;
     reg        ex_wb_is_amo_r;
     reg        ex_wb_amo_is_sc_r;
-    /* verilator lint_off UNUSEDSIGNAL */
+    /* verilator lint_off UNUSEDSIGNAL */ // waiver: store commits to the D-port in MEM; WB copy kept for trace/debug only
     reg        ex_wb_is_store_r;   // store 在 MEM 已 commit 到 d-port，WB 不用
     /* verilator lint_on UNUSEDSIGNAL */
     reg        ex_wb_is_misaligned_r;
@@ -965,8 +1050,10 @@ module core #(
         .ex_is_16bit          (if_ex_is_16bit),
         .ex_trigger_hit       (ex_trigger_hit),
         .ex_trigger_idx       (ex_trigger_idx),
-        .mem_valid            (ex_mem_valid_r && !ex_mem_is_misaligned_r && !pc_redirect &&
+        // Match independently of redirect: redirect itself depends on AMO hold.
+        .mem_valid            (ex_mem_valid_r && !ex_mem_is_misaligned_r &&
                                !debug_mode && !ex_mem_pmp_if_fault_r),
+        .mem_cancel           (pc_redirect_kills_mem),
         .mem_is_load          (ex_mem_is_load_r),
         .mem_is_store         (ex_mem_is_store_r),
         .mem_addr             (ex_mem_alu_result_r),
@@ -980,7 +1067,8 @@ module core #(
     );
 
     pmp #(
-        .PMP_ENTRIES(PMP_ENTRIES)
+        .PMP_ENTRIES(PMP_ENTRIES),
+        .PMP_GRANULARITY(PMP_GRANULARITY)
     ) u_pmp_if_pc (
         .pmp_addr_i  (pmp_addr_flat),
         .pmp_cfg_i   (pmp_cfg_flat),
@@ -992,7 +1080,8 @@ module core #(
     );
 
     pmp #(
-        .PMP_ENTRIES(PMP_ENTRIES)
+        .PMP_ENTRIES(PMP_ENTRIES),
+        .PMP_GRANULARITY(PMP_GRANULARITY)
     ) u_pmp_if_pc2 (
         .pmp_addr_i  (pmp_addr_flat),
         .pmp_cfg_i   (pmp_cfg_flat),
@@ -1008,7 +1097,8 @@ module core #(
     assign pmp_if_mtval = (pmp_if_fault_pc || is_16bit_w) ? if_pc : (if_pc + 32'd2);
 
     pmp #(
-        .PMP_ENTRIES(PMP_ENTRIES)
+        .PMP_ENTRIES(PMP_ENTRIES),
+        .PMP_GRANULARITY(PMP_GRANULARITY)
     ) u_pmp_data (
         .pmp_addr_i  (pmp_addr_flat),
         .pmp_cfg_i   (pmp_cfg_flat),
@@ -1022,7 +1112,10 @@ module core #(
 
     csr #(
         .RV32A(RV32A),
-        .PMP_ENTRIES(PMP_ENTRIES)
+        .PMP_ENTRIES(PMP_ENTRIES),
+        .PMP_GRANULARITY(PMP_GRANULARITY),
+        .WFI_PULSE_WAKE(1),
+        .MIMPID(MIMPID)
     ) u_csr (
         .clk                (clk),
         .resetn             (resetn),
@@ -1034,6 +1127,7 @@ module core #(
         .csr_wdata          (ex_wb_csr_wdata_r),
         .csr_old_val        (ex_wb_csr_rdata_r),
         .instr_retired      (wb_instr_retired),
+        .wfi_sleep_i        (wfi_sleep),
         .trap_enter         (wb_trap_enter),
         .trap_pc            (wb_trap_pc_for_mepc),
         .trap_exit          (wb_trap_exit),
@@ -1046,6 +1140,7 @@ module core #(
         .debug_halt_cause   (debug_halt_cause_w),
         .dpc_o              (dpc_o),
         .dcsr_step_o        (dcsr_step),
+        .dcsr_stepie_o      (dcsr_stepie),
         .dcsr_ebreakm_o     (dcsr_ebreakm),
         .trigger_csr_rdata  (trigger_csr_rdata),
         .trigger_debug_csr_rdata (trigger_debug_csr_rdata),
@@ -1064,27 +1159,23 @@ module core #(
         .mtvec_o            (mtvec_o),
         .mepc_o             (mepc_o),
         .irq_pending        (irq_pending_raw),
+        .irq_wake_pending   (irq_wake_pending),
         .irq_cause          (wb_irq_cause),
         .pmp_addr_o         (pmp_addr_flat),
         .pmp_cfg_o          (pmp_cfg_flat)
     );
-    assign irq_pending = irq_pending_raw && !debug_mode;
+    assign irq_pending = irq_pending_raw && !debug_mode &&
+                         !(debug_step_pending && !dcsr_stepie);
 
-    always @* begin
-        id_csr_rdata = csr_rdata;
-        if (ex_mem_valid_r && ex_mem_csr_we_r && (ex_mem_csr_addr_r == id_csr_addr)) begin
-            // verilator coverage_off
-            case (ex_mem_csr_op_r)
-                `CSR_OP_W: id_csr_rdata = ex_mem_csr_wdata_r;
-                `CSR_OP_S: id_csr_rdata = ex_mem_csr_rdata_r | ex_mem_csr_wdata_r;
-                `CSR_OP_C: id_csr_rdata = ex_mem_csr_rdata_r & ~ex_mem_csr_wdata_r;
-                default:   id_csr_rdata = ex_mem_csr_rdata_r;
-            endcase
-            // verilator coverage_on
-            // ^ CS-COV-1 exclusion: CSR ops serialize in this pipeline (empirically: thousands of
-            //   adjacent same-addr csr pairs injected, arms never taken); bypass retained defensively
-        end
-    end
+    // WB bypass includes raw WARL write data, so wait until the write commits.
+    assign csr_stall = if_ex_valid && id_is_csr &&
+        ((ex_mem_valid_r && ex_mem_csr_we_r && ex_mem_csr_addr_r == id_csr_addr) ||
+         (ex_wb_valid_r && ex_wb_csr_we_r && ex_wb_csr_addr_r == id_csr_addr));
+    // Drain older instructions before an atomic enters MEM; the AMO FSM
+    // freezes WB during its beats, so an older trap must resolve first.
+    assign amo_order_stall = (RV32A != 0) && if_ex_valid && id_is_amo &&
+                             (ex_mem_valid_r || ex_wb_valid_r);
+    always @* id_csr_rdata = csr_rdata;
 
     // =========================================================================
     // hazard (load-use stall + muldiv stall)
@@ -1104,7 +1195,7 @@ module core #(
         .wb_rd_idx    (ex_wb_rd_idx),
         .wb_is_load   (ex_wb_is_load),
         .md_busy      (md_busy),
-        .stall        (stall),
+        .stall        (hazard_stall),
         .operand_stall(hz_operand_stall)
     );
 
@@ -1159,6 +1250,25 @@ module core #(
             ex_mem_trigger_idx_r     <= 2'd0;
             ex_mem_pmp_if_fault_r    <= 1'b0;
             ex_mem_pmp_if_mtval_r    <= 32'h0;
+            // v1.4 reset-all (lockstep): data registers get a defined reset value too
+            ex_mem_pc_r              <= 32'h0;
+            ex_mem_alu_result_r      <= 32'h0;
+            ex_mem_md_result_r       <= 32'h0;
+            ex_mem_pc_plus_4_r       <= 32'h0;
+            ex_mem_pc_plus_imm_r     <= 32'h0;
+            ex_mem_csr_rdata_r       <= 32'h0;
+            ex_mem_rd_idx_r          <= 5'd0;
+            ex_mem_wb_sel_r          <= 3'd0;
+            ex_mem_ls_funct3_r       <= 3'd0;
+            ex_mem_addr_lo_r         <= 2'd0;
+            ex_mem_store_wdata_r     <= 32'h0;
+            ex_mem_csr_addr_r        <= 12'h0;
+            ex_mem_csr_op_r          <= 2'd0;
+            ex_mem_csr_wdata_r       <= 32'h0;
+            ex_mem_bp_upd_pc_r       <= 32'h0;
+            ex_mem_bp_upd_taken_r    <= 1'b0;
+            ex_mem_bp_upd_target_r   <= 32'h0;
+            ex_mem_pred_ras_target_r <= 32'h0;
         end else if (debug_mode || debug_halt_enter) begin
             ex_mem_valid_r           <= 1'b0;
             ex_mem_rd_we_r           <= 1'b0;
@@ -1214,7 +1324,7 @@ module core #(
             ex_mem_is_mret_r         <= id_is_mret;
             ex_mem_is_dret_r         <= id_is_dret;
             ex_mem_is_misaligned_r   <= id_mem_misaligned;
-            ex_mem_is_misaligned_store_r <= id_is_store || id_is_amo;
+            ex_mem_is_misaligned_store_r <= id_is_store || (id_is_amo && !id_amo_is_lr);
             ex_mem_csr_we_r          <= id_csr_we_logic;
             ex_mem_csr_addr_r        <= id_csr_addr;
             ex_mem_csr_op_r          <= id_csr_op;
@@ -1222,7 +1332,7 @@ module core #(
             ex_mem_is_branch_taken_r <= branch_taken;
             ex_mem_is_jal_r          <= id_is_jal;
             ex_mem_is_jalr_r         <= id_is_jalr;
-            ex_mem_illegal_r         <= id_illegal;
+            ex_mem_illegal_r         <= id_illegal || id_csr_illegal;
             ex_mem_is_ecall_r        <= id_is_ecall;
             ex_mem_is_ebreak_r       <= id_is_ebreak;
             ex_mem_instr_r           <= if_ex_instr;
@@ -1298,14 +1408,19 @@ module core #(
     //   branch/JAL/JALR 在 ex_mem 觸發 pc_redirect 不影響自己 advance 到 WB
     //   只有 wb_redirect (IRQ/MRET 從 ex_wb 觸發) 才 flush ex_mem (= wrong-path)
     wire wb_take_data_trap = ex_wb_valid_r && (ex_wb_is_misaligned_r || ex_wb_pmp_data_fault_r);
-    assign wb_trigger_pending = ex_wb_valid_r && ex_wb_trigger_hit_r && !debug_mode && !core_mem_stall;
+    assign wb_trigger_waiting = ex_wb_valid_r && ex_wb_trigger_hit_r && !debug_mode;
+    assign wb_trigger_pending = wb_trigger_waiting && !core_mem_stall;
     assign wb_take_trigger = wb_trigger_pending && !wb_take_data_trap;
     wire wb_ebreak_debug_entry = ex_wb_valid_r && ex_wb_is_ebreak_r && dcsr_ebreakm && !debug_mode;
     wire wb_dret_illegal = ex_wb_valid_r && ex_wb_is_dret_r && !debug_mode;
     wire wb_take_sync_trap = ex_wb_valid_r && (ex_wb_illegal_r || wb_dret_illegal ||
                              ex_wb_pmp_if_fault_r) &&
                              !wb_ebreak_debug_entry && !wb_take_trigger;
-    wire wb_redirect = wb_take_irq || wb_take_data_trap || wb_take_sync_trap || wb_take_trigger ||
+    assign wfi_enter = ex_wb_valid_r && (ex_wb_instr_r == 32'h10500073) &&
+                       !wfi_sleep && !wfi_wake && !debug_mode && !dcsr_step &&
+                       !debug_step_pending && !wb_take_irq && !wb_take_data_trap &&
+                       !wb_take_sync_trap && !wb_take_trigger && !debug_halt_enter && !core_mem_stall;
+    wire wb_redirect = wfi_enter || (wfi_sleep && wfi_wake) || wb_take_irq || wb_take_data_trap || wb_take_sync_trap || wb_take_trigger ||
                        (ex_wb_valid_r && ex_wb_is_mret_r) ||
                        (ex_wb_valid_r && ex_wb_is_dret_r && debug_mode) ||
                        debug_halt_enter || debug_resume_redirect;
@@ -1328,7 +1443,9 @@ module core #(
                 end else if (ex_mem_valid_r && ex_mem_is_amo_r && !ex_mem_is_misaligned_r &&
                     !debug_mode && !mem_side_effect_block) begin
                     if (ex_mem_sc_fail) begin
-                        amo_state     <= AMO_DONE;
+                        // A failed SC can advance immediately; do not leave DONE
+                        // behind for the next AMO in MEM.
+                        amo_state     <= ex_mem_advance_to_wb ? AMO_IDLE : AMO_DONE;
                         amo_result_r  <= 32'h1;
                         amo_res_valid <= 1'b0;
                     end else begin
@@ -1382,6 +1499,7 @@ module core #(
             ex_wb_pc_r              <= 32'h0;
             ex_wb_alu_result_r      <= 32'h0;
             ex_wb_md_result_r       <= 32'h0;
+            ex_wb_amo_result_r      <= 32'h0;
             ex_wb_pc_plus_4_r       <= 32'h0;
             ex_wb_pc_plus_imm_r     <= 32'h0;
             ex_wb_csr_rdata_r       <= 32'h0;
@@ -1446,6 +1564,8 @@ module core #(
             ex_wb_pmp_if_mtval_r    <= 32'h0;
             ex_wb_pmp_data_fault_r  <= 1'b0;
             ex_wb_pmp_data_store_r  <= 1'b0;
+        end else if (wfi_enter || (wfi_sleep && !wfi_wake)) begin
+            // Preserve the committed WFI boundary for precise wake entry.
         end else if (core_mem_stall) begin
             // ADR-0005 freeze: hold EX/WB in place so a waited load consumes
             // d_mem_rdata only on the release cycle (no stale-data retire)
@@ -1456,6 +1576,7 @@ module core #(
             // M1A A1: a MUL's product is computed during its EX/MEM cycle (comb from
             // mul.v's issue-registered operands) and captured HERE; DIV keeps the old path.
             ex_wb_md_result_r       <= ex_mem_is_mul_r ? mul_result : ex_mem_md_result_r;
+            ex_wb_amo_result_r      <= ex_mem_sc_fail ? 32'h1 : amo_result_r;
             ex_wb_pc_plus_4_r       <= ex_mem_pc_plus_4_r;
             ex_wb_pc_plus_imm_r     <= ex_mem_pc_plus_imm_r;
             ex_wb_csr_rdata_r       <= ex_mem_csr_rdata_r;
@@ -1529,7 +1650,9 @@ module core #(
     assign ex_wb_rd_we    = ex_wb_rd_we_r;
     assign ex_wb_rd_idx   = ex_wb_rd_idx_r;
     assign ex_wb_is_load  = ex_wb_is_load_r;
-    assign wb_csr_we      = ex_wb_csr_we_r && ex_wb_valid_r && !wb_take_irq &&
+    // v1.2 ERRATA-0004: an interrupt no longer discards the WB instruction (it commits,
+    // mepc = next PC); wb_take_irq is held off while WB is a CSR write / mret / dret.
+    assign wb_csr_we      = ex_wb_csr_we_r && ex_wb_valid_r &&
                              !wb_take_sync_trap && !wb_take_data_trap &&
                              !wb_take_trigger && !core_mem_stall;
 
@@ -1538,7 +1661,7 @@ module core #(
     //   組合：LSU sign-ext on d_mem_rdata；wb_data mux；PC redirect
     // =========================================================================
     // LSU sign-extend on load
-    /* verilator lint_off PINCONNECTEMPTY */
+    /* verilator lint_off PINCONNECTEMPTY */ // waiver: WB-stage LSU instance only sign-extends load data; mem_wdata/mem_wstrb outputs intentionally left open
     lsu u_lsu_wb (
         .addr_lo   (ex_wb_addr_lo_r),
         .wdata_raw (32'h0),
@@ -1555,7 +1678,7 @@ module core #(
     reg [31:0] wb_data_mux;
     always @* begin
         if (ex_wb_is_amo_r) begin
-            wb_data_mux = amo_result_r;
+            wb_data_mux = ex_wb_amo_result_r;
         end else begin
             case (ex_wb_wb_sel_r)
                 `WB_SEL_PCIMM: wb_data_mux = ex_wb_pc_plus_imm_r;
@@ -1571,8 +1694,12 @@ module core #(
 
     // IRQ / precise load/store exception entry (在 WB commit boundary)
     assign wb_take_irq = ex_wb_valid_r && irq_pending && !ex_wb_illegal_r &&
+                         !(wfi_sleep && (dm_halt_req || debug_halt_pending)) &&
                          !wb_dret_illegal && !ex_wb_pmp_if_fault_r &&
-                         !wb_take_data_trap && !wb_trigger_pending && !core_mem_stall;
+                         !wb_take_data_trap && !wb_trigger_pending && !core_mem_stall &&
+                         !ex_wb_csr_we_r && !ex_wb_is_mret_r && !ex_wb_is_dret_r &&   // ERRATA-0004
+                         !(ex_mem_valid_r && ex_mem_is_amo_r &&
+                           ((amo_state == AMO_STORE) || (amo_state == AMO_DONE))); // ERRATA-0007
     assign wb_trap_cause = wb_take_sync_trap ?
                            (ex_wb_pmp_if_fault_r ? `MCAUSE_INSTR_ACCESS_FAULT :
                             ex_wb_is_ecall_r  ? `MCAUSE_ECALL_MMODE :
@@ -1590,11 +1717,12 @@ module core #(
                              ex_wb_is_ecall_r  ? 32'h0 :
                              ex_wb_is_ebreak_r ? ex_wb_pc_r :
                                                   ex_wb_instr_r) :
-                            ex_wb_alu_result_r;
+                            wb_take_data_trap ? ex_wb_alu_result_r :   // misaligned / access-fault address
+                                                32'h0;                 // ERRATA-0010: interrupts write mtval = 0
 
     // RFU write
     assign rfu_we      = ex_wb_valid_r && ex_wb_rd_we_r && !wb_take_sync_trap &&
-                         !wb_take_irq && !wb_take_data_trap && !wb_take_trigger && !core_mem_stall;
+                         !wb_take_data_trap && !wb_take_trigger && !core_mem_stall;   // ERRATA-0004: commits under irq
     assign rfu_wr_idx  = ex_wb_rd_idx_r;
     assign rfu_wr_data = wb_data;
 
@@ -1609,8 +1737,9 @@ module core #(
     //   RAS 預測對且 target 也對：mem_ras_mispredict=0、ex_mem_mispredict_r=0 → 不 redirect，
     //   pipeline 順利往下走（IF 階段已從 RAS target fetch 完成）。
     always @* begin
-        pc_redirect     = 1'b0;
-        redirect_target = 32'h0;
+        pc_redirect       = 1'b0;
+        redirect_target   = 32'h0;
+        redirect_from_mem = 1'b0;
 
         if (core_mem_stall) begin
             // ADR-0005 freeze: no PC redirect while waiting on memory
@@ -1629,13 +1758,18 @@ module core #(
         end else if (debug_halt_enter) begin
             pc_redirect     = 1'b1;
             redirect_target = debug_halt_pc_w;
+        end else if (wfi_enter || (wfi_sleep && wfi_wake)) begin
+            pc_redirect     = 1'b1;
+            redirect_target = ex_wb_pc_plus_4_r;
         end else if (mem_ras_mispredict) begin
             // RAS 預測 target 跟 actual jalr target 不一致 — recovery 到 actual target
             pc_redirect     = 1'b1;
             redirect_target = mem_ras_actual_target;
+            redirect_from_mem = 1'b1;
         end else if (ex_mem_valid_r && ex_mem_mispredict_r && !ex_mem_trigger_hit_r &&
                      !ex_mem_pmp_if_fault_r) begin
-            pc_redirect     = 1'b1;
+            pc_redirect       = 1'b1;
+            redirect_from_mem = 1'b1;
             // Recovery target combinational from ex_mem.Q registers (no alu_result on path)
             //   is_jalr      → alu_result_r & ~1
             //   branch_taken → pc_plus_imm_r
@@ -1660,23 +1794,29 @@ module core #(
                                   ex_wb_is_jal_r          ? ex_wb_pc_plus_imm_r :
                                   ex_wb_is_jalr_r         ? (ex_wb_alu_result_r & ~32'd1) :
                                                             ex_wb_pc_plus_4_r;
-    assign wb_instr_retired = ex_wb_valid_r && !wb_take_irq && !wb_take_data_trap &&
-                              !wb_take_sync_trap && !wb_take_trigger && !core_mem_stall;
+    assign wb_instr_retired = ex_wb_valid_r && !wfi_sleep && !wb_take_data_trap &&   // ERRATA-0004: retires under irq
+                              !wb_take_sync_trap && !wb_take_trigger && !wb_ebreak_debug_entry && !core_mem_stall;
 
     assign debug_dret_exit       = ex_wb_valid_r && ex_wb_is_dret_r && debug_mode && !core_mem_stall;
     assign debug_halt_enter      = ex_wb_valid_r && !wb_take_irq && !wb_take_data_trap &&
                                    !wb_take_sync_trap && !debug_mode && !core_mem_stall &&
-                                   (debug_halt_pending || debug_step_pending ||
+                                   (debug_halt_pending || (wfi_sleep && dm_halt_req) || debug_step_pending ||
                                     wb_ebreak_debug_entry || wb_take_trigger);
     assign debug_entry_reason    = wb_take_trigger ?
                                    (ex_wb_trigger_exec_r  ? DBG_ENTRY_TRIG_EXEC :
                                     ex_wb_trigger_load_r  ? DBG_ENTRY_TRIG_LD :
                                                             DBG_ENTRY_TRIG_ST) :
                                    DBG_ENTRY_HALT;
-    assign debug_halt_pc_w       = wb_take_trigger ? ex_wb_pc_r : wb_trap_pc_for_mepc;
-    assign debug_halt_cause_w    = wb_take_trigger ? 3'd2 :
-                                   debug_step_pending ? 3'd4 : 3'd3;
-    assign debug_resume_exit     = debug_mode && dm_resume_req;
+    // dcsr.cause / dpc per RISC-V Debug Spec: ebreak entry reports cause 1 with dpc = ebreak PC;
+    // priority trigger(2) > ebreak(1) > haltreq(3) > step(4).
+    assign debug_halt_pc_w       = (wb_take_trigger || wb_ebreak_debug_entry) ? ex_wb_pc_r :
+                                   ex_wb_is_mret_r ? mepc_o : wb_trap_pc_for_mepc;
+    assign debug_halt_cause_w    = wb_take_trigger       ? 3'd2 :
+                                   wb_ebreak_debug_entry ? 3'd1 :
+                                   (debug_halt_pending || dm_halt_req) ? 3'd3 :
+                                   debug_step_pending    ? 3'd4 : 3'd3;
+    // The DM may pulse resume_req; retain it until the PC redirect can occur.
+    assign debug_resume_exit     = debug_mode && (dm_resume_req || debug_resume_pending) && !core_mem_stall;
     always @* begin
         debug_resume_redirect = debug_resume_exit;
     end
@@ -1684,9 +1824,18 @@ module core #(
     always @(posedge clk) begin
         if (!resetn) begin
             debug_mode         <= 1'b0;
+            wfi_sleep          <= 1'b0;
             debug_halt_pending <= 1'b0;
             debug_step_pending <= 1'b0;
+            debug_resume_pending <= 1'b0;
         end else begin
+            if (wfi_enter) wfi_sleep <= 1'b1;
+            // Keep the retired WFI boundary until its wake redirect can advance.
+            else if (wfi_sleep && wfi_wake && !core_mem_stall) wfi_sleep <= 1'b0;
+            if (!debug_mode || debug_resume_exit || debug_dret_exit)
+                debug_resume_pending <= 1'b0;
+            else if (dm_resume_req)
+                debug_resume_pending <= 1'b1;
             if (dm_halt_req && !debug_mode)
                 debug_halt_pending <= 1'b1;
             if (debug_halt_enter)

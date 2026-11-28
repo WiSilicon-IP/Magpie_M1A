@@ -4,7 +4,7 @@
 // Adapted for Magpie_M1 ADR-0021 Slice B:
 //   - Kept the first-party IEEE 1149.1 TAP / riscv-debug-spec v0.13.2
 //     IDCODE, DTMCS, and DMI scan behavior.
-//   - Removed a first-party design SBA/AXI side-band wiring.
+//   - Exposes the DM system-bus AXI4-Lite master interface.
 //   - Wrapped the Magpie_M1 Slice-A dm.v DMI contract:
 //       7-bit address, 32-bit data, dmi_req_en/addr/write/data,
 //       dmi_resp_data/op.
@@ -19,6 +19,7 @@
 module dtm (
     input  wire        clk,
     input  wire        rst,
+    input  wire        sys_rst_n,
 
     input  wire        tck,
     input  wire        tms,
@@ -37,6 +38,14 @@ module dtm (
     output wire [31:0] acc_wdata,
     input  wire [31:0] acc_rdata,
     input  wire        acc_err,
+
+    output wire [31:0] sba_awaddr, output wire sba_awvalid, input wire sba_awready,
+    output wire [31:0] sba_wdata, output wire [3:0] sba_wstrb,
+    output wire sba_wvalid, input wire sba_wready,
+    input wire [1:0] sba_bresp, input wire sba_bvalid, output wire sba_bready,
+    output wire [31:0] sba_araddr, output wire sba_arvalid, input wire sba_arready,
+    input wire [31:0] sba_rdata, input wire [1:0] sba_rresp,
+    input wire sba_rvalid, output wire sba_rready, output wire sba_busy,
 
     output wire [63:0] dmi_reads,
     output wire [63:0] dmi_writes
@@ -73,6 +82,9 @@ module dtm (
     reg [IR_W-1:0]  ir_r;
     reg [DMI_W-1:0] dr_shift_r;
     reg [1:0]       dmistat_r;
+    (* async_reg = "true" *) reg tck_meta_r, tck_sync_r;
+    (* async_reg = "true" *) reg tms_meta_r, tms_sync_r;
+    (* async_reg = "true" *) reg tdi_meta_r, tdi_sync_r;
     reg             tck_prev_r;
     reg             tdo_r;
 
@@ -89,13 +101,22 @@ module dtm (
     wire [31:0]     dmi_resp_data;
     wire [1:0]      dmi_resp_op;
 
-    wire tck_rising = tck & ~tck_prev_r;
+    wire tck_rising = tck_sync_r & ~tck_prev_r;
+    wire tck_falling = ~tck_sync_r & tck_prev_r;
+
+    // With 50% TCK and f_clk >= 8*f_tck, each half-period is at
+    // least four clk cycles. A synchronized falling edge reaches the TDO
+    // register in at most three cycles (excluding metastability), leaving
+    // at least one cycle before the next rising edge. TMS/TDI must meet
+    // setup/hold at the first synchronizer relative to TCK's sampling edge.
+
 
     assign tdo = tdo_r;
 
     dm u_dm (
         .clk            (clk),
         .rst            (rst),
+        .sys_rst_n      (sys_rst_n),
         .dmi_req_en     (dmi_req_en),
         .dmi_req_addr   (dmi_req_addr),
         .dmi_req_write  (dmi_req_write),
@@ -113,6 +134,12 @@ module dtm (
         .acc_wdata      (acc_wdata),
         .acc_rdata      (acc_rdata),
         .acc_err        (acc_err),
+        .sba_awaddr(sba_awaddr), .sba_awvalid(sba_awvalid), .sba_awready(sba_awready),
+        .sba_wdata(sba_wdata), .sba_wstrb(sba_wstrb), .sba_wvalid(sba_wvalid), .sba_wready(sba_wready),
+        .sba_bresp(sba_bresp), .sba_bvalid(sba_bvalid), .sba_bready(sba_bready),
+        .sba_araddr(sba_araddr), .sba_arvalid(sba_arvalid), .sba_arready(sba_arready),
+        .sba_rdata(sba_rdata), .sba_rresp(sba_rresp), .sba_rvalid(sba_rvalid), .sba_rready(sba_rready),
+        .sba_busy(sba_busy),
         .dmi_reads      (dmi_reads),
         .dmi_writes     (dmi_writes)
     );
@@ -142,6 +169,9 @@ module dtm (
             ir_r                 <= IR_IDCODE;
             dr_shift_r           <= {DMI_W{1'b0}};
             dmistat_r            <= 2'd0;
+            tck_meta_r <= 1'b0; tck_sync_r <= 1'b0;
+            tms_meta_r <= 1'b1; tms_sync_r <= 1'b1;
+            tdi_meta_r <= 1'b0; tdi_sync_r <= 1'b0;
             tck_prev_r           <= 1'b0;
             tdo_r                <= 1'b0;
             pending_dmi_op_r     <= 1'b0;
@@ -150,7 +180,13 @@ module dtm (
             pending_dmi_data_r   <= 32'd0;
             last_dmi_read_data_r <= 32'd0;
         end else begin
-            tck_prev_r <= tck;
+            tck_meta_r <= tck;
+            tck_sync_r <= tck_meta_r;
+            tms_meta_r <= tms;
+            tms_sync_r <= tms_meta_r;
+            tdi_meta_r <= tdi;
+            tdi_sync_r <= tdi_meta_r;
+            tck_prev_r <= tck_sync_r;
 
             if (pending_dmi_op_r) begin
                 last_dmi_read_data_r <= dmi_resp_data;
@@ -160,26 +196,26 @@ module dtm (
 
             if (tck_rising) begin
                 case (tap_state_r)
-                    S_TLR:    tap_state_r <= tms ? S_TLR    : S_RTI;
-                    S_RTI:    tap_state_r <= tms ? S_SEL_DR : S_RTI;
-                    S_SEL_DR: tap_state_r <= tms ? S_SEL_IR : S_CAP_DR;
-                    S_CAP_DR: tap_state_r <= tms ? S_EX1_DR : S_SHF_DR;
-                    S_SHF_DR: tap_state_r <= tms ? S_EX1_DR : S_SHF_DR;
-                    S_EX1_DR: tap_state_r <= tms ? S_UPD_DR : S_PAU_DR;
-                    S_PAU_DR: tap_state_r <= tms ? S_EX2_DR : S_PAU_DR;
-                    S_EX2_DR: tap_state_r <= tms ? S_UPD_DR : S_SHF_DR;
-                    S_UPD_DR: tap_state_r <= tms ? S_SEL_DR : S_RTI;
-                    S_SEL_IR: tap_state_r <= tms ? S_TLR    : S_CAP_IR;
-                    S_CAP_IR: tap_state_r <= tms ? S_EX1_IR : S_SHF_IR;
-                    S_SHF_IR: tap_state_r <= tms ? S_EX1_IR : S_SHF_IR;
-                    S_EX1_IR: tap_state_r <= tms ? S_UPD_IR : S_PAU_IR;
-                    S_PAU_IR: tap_state_r <= tms ? S_EX2_IR : S_PAU_IR;
-                    S_EX2_IR: tap_state_r <= tms ? S_UPD_IR : S_SHF_IR;
-                    S_UPD_IR: tap_state_r <= tms ? S_SEL_DR : S_RTI;
+                    S_TLR:    tap_state_r <= tms_sync_r ? S_TLR    : S_RTI;
+                    S_RTI:    tap_state_r <= tms_sync_r ? S_SEL_DR : S_RTI;
+                    S_SEL_DR: tap_state_r <= tms_sync_r ? S_SEL_IR : S_CAP_DR;
+                    S_CAP_DR: tap_state_r <= tms_sync_r ? S_EX1_DR : S_SHF_DR;
+                    S_SHF_DR: tap_state_r <= tms_sync_r ? S_EX1_DR : S_SHF_DR;
+                    S_EX1_DR: tap_state_r <= tms_sync_r ? S_UPD_DR : S_PAU_DR;
+                    S_PAU_DR: tap_state_r <= tms_sync_r ? S_EX2_DR : S_PAU_DR;
+                    S_EX2_DR: tap_state_r <= tms_sync_r ? S_UPD_DR : S_SHF_DR;
+                    S_UPD_DR: tap_state_r <= tms_sync_r ? S_SEL_DR : S_RTI;
+                    S_SEL_IR: tap_state_r <= tms_sync_r ? S_TLR    : S_CAP_IR;
+                    S_CAP_IR: tap_state_r <= tms_sync_r ? S_EX1_IR : S_SHF_IR;
+                    S_SHF_IR: tap_state_r <= tms_sync_r ? S_EX1_IR : S_SHF_IR;
+                    S_EX1_IR: tap_state_r <= tms_sync_r ? S_UPD_IR : S_PAU_IR;
+                    S_PAU_IR: tap_state_r <= tms_sync_r ? S_EX2_IR : S_PAU_IR;
+                    S_EX2_IR: tap_state_r <= tms_sync_r ? S_UPD_IR : S_SHF_IR;
+                    S_UPD_IR: tap_state_r <= tms_sync_r ? S_SEL_DR : S_RTI;
                     default:  tap_state_r <= S_TLR;
                 endcase
 
-                if (tms && tap_state_r == S_SEL_IR)
+                if (tms_sync_r && tap_state_r == S_SEL_IR)
                     ir_r <= IR_IDCODE;
 
                 if (tap_state_r == S_CAP_DR) begin
@@ -194,16 +230,16 @@ module dtm (
                 if (tap_state_r == S_SHF_DR) begin
                     case (ir_r)
                         IR_IDCODE,
-                        IR_DTMCS: dr_shift_r <= {{(DMI_W-32){1'b0}}, tdi, dr_shift_r[31:1]};
-                        IR_DMI:   dr_shift_r <= {tdi, dr_shift_r[DMI_W-1:1]};
-                        default:  dr_shift_r <= {{(DMI_W-1){1'b0}}, tdi};
+                        IR_DTMCS: dr_shift_r <= {{(DMI_W-32){1'b0}}, tdi_sync_r, dr_shift_r[31:1]};
+                        IR_DMI:   dr_shift_r <= {tdi_sync_r, dr_shift_r[DMI_W-1:1]};
+                        default:  dr_shift_r <= {{(DMI_W-1){1'b0}}, tdi_sync_r};
                     endcase
                 end
 
                 if (tap_state_r == S_CAP_IR)
                     ir_shift_r <= 5'b00001;
                 if (tap_state_r == S_SHF_IR)
-                    ir_shift_r <= {tdi, ir_shift_r[IR_W-1:1]};
+                    ir_shift_r <= {tdi_sync_r, ir_shift_r[IR_W-1:1]};
                 if (tap_state_r == S_UPD_IR)
                     ir_r <= ir_shift_r;
 
@@ -217,12 +253,14 @@ module dtm (
                 end
             end
 
-            if (tap_state_r == S_SHF_DR)
-                tdo_r <= dr_shift_r[0];
-            else if (tap_state_r == S_SHF_IR)
-                tdo_r <= ir_shift_r[0];
-            else
-                tdo_r <= 1'b0;
+            if (tck_falling) begin
+                if (tap_state_r == S_SHF_DR)
+                    tdo_r <= dr_shift_r[0];
+                else if (tap_state_r == S_SHF_IR)
+                    tdo_r <= ir_shift_r[0];
+                else
+                    tdo_r <= 1'b0;
+            end
         end
     end
 endmodule

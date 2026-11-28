@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
+// Lint/coverage waivers in this file: owner integration lane, reviewed 2026-11-26.
 // =============================================================================
 // idu.v — Instruction Decode Unit (純組合)  [lab05 版本]
 // -----------------------------------------------------------------------------
@@ -87,7 +91,7 @@ module idu #(
     // -------------------------------------------------------------------------
     wire [ 6:0] opcode = instr[ 6: 0];
     wire [ 2:0] funct3 = instr[14:12];
-    /* verilator lint_off UNUSEDSIGNAL */
+    /* verilator lint_off UNUSEDSIGNAL */ // waiver: decoder reads only funct7[5] (SUB/SRA) and the Zb* funct7 slots; other bits intentionally unused
     wire [ 6:0] funct7 = instr[31:25]; // RV32I 只實際讀 funct7[5] (SUB/SRA bit)
     /* verilator lint_on UNUSEDSIGNAL */
     wire [ 4:0] funct5 = instr[31:27];
@@ -148,7 +152,7 @@ module idu #(
     // SYSTEM opcode (lab05) 區分三類：
     //   * funct3 != 0 → CSR* (6 種，funct3 = 1/2/3/5/6/7)
     //   * 完整 32-bit instr 等於 INSTR_MRET/INSTR_DRET → MRET/DRET
-    //   * 其他 (ECALL/EBREAK/WFI/SFENCE.VMA/...) → illegal → ST_TRAP
+    //   * 其他 (ECALL/EBREAK/SFENCE.VMA/...) → illegal → ST_TRAP
     // -------------------------------------------------------------------------
     assign is_csr  = is_system && (funct3 != 3'b000);
     assign is_mret = (instr == `INSTR_MRET);
@@ -209,10 +213,9 @@ module idu #(
                 `F3_AND     : alu_op = `ALU_AND;
                 `F3_SLL     : alu_op = `ALU_SLL;
                 `F3_SRL_SRA : alu_op = is_sub_or_sra ? `ALU_SRA : `ALU_SRL;
-                // verilator coverage_off
+                /* verilator coverage_off */ // waiver: CS-COV-1: funct3 is fully enumerated, default arm is defensive and unreachable by construction
                 default     : alu_op = `ALU_ADD;
                 // verilator coverage_on
-                // ^ CS-COV-1 exclusion: funct3 is 3-bit fully enumerated — coding standard CS-COV-1: defensive arm, unreachable by construction
             endcase
         end else if (is_op) begin
             case (funct3)
@@ -224,10 +227,9 @@ module idu #(
                 `F3_AND     : alu_op = `ALU_AND;
                 `F3_SLL     : alu_op = `ALU_SLL;
                 `F3_SRL_SRA : alu_op = is_sub_or_sra ? `ALU_SRA : `ALU_SRL;
-                // verilator coverage_off
+                /* verilator coverage_off */ // waiver: CS-COV-1: funct3 is fully enumerated, default arm is defensive and unreachable by construction
                 default     : alu_op = `ALU_ADD;
                 // verilator coverage_on
-                // ^ CS-COV-1 exclusion: funct3 is 3-bit fully enumerated — coding standard CS-COV-1: defensive arm, unreachable by construction
             endcase
         end else if (is_branch) begin
             case (funct3)
@@ -335,12 +337,9 @@ module idu #(
                 `F7_BCLR_EXT: begin is_bmu = 1'b1; bmu_op = `BMU_BCLR; end   // bclri
                 `F7_BINV    : begin is_bmu = 1'b1; bmu_op = `BMU_BINV; end   // binvi
                 `F7_BSET    : begin is_bmu = 1'b1; bmu_op = `BMU_BSET; end   // bseti
-                // verilator coverage_off
+                /* verilator coverage_off */ // waiver: CS-COV-1: reserved-encoding catch, reached only by illegal instructions; trap behaviour directed-verified by gate_a2 illegal-negative (4 reserved encodings give mcause=2)
                 default     : bmu_slot_illegal = 1'b1;
                 // verilator coverage_on
-                // ^ CS-COV-1 exclusion: reserved-encoding decode-catch; reached ONLY by illegal
-                //   instructions (never emitted by legal-SKU traffic). Trap BEHAVIOR is directed-
-                //   verified: gate_a2 illegal-negative (4 reserved -> mcause=2) + ERRATA-0002 probe->div.
             endcase
         end else if (is_op_imm && funct3 == 3'b101) begin       // shift-right row
             case (funct7)
@@ -353,12 +352,9 @@ module idu #(
                 `F7_BINV:
                     if (zbb_sel == 5'b11000) begin is_bmu = 1'b1; bmu_op = `BMU_REV8; end
                     else bmu_slot_illegal = 1'b1;
-                // verilator coverage_off
+                /* verilator coverage_off */ // waiver: CS-COV-1: reserved-encoding catch, reached only by illegal instructions; trap behaviour directed-verified by gate_a2 illegal-negative (4 reserved encodings give mcause=2)
                 default     : bmu_slot_illegal = 1'b1;
                 // verilator coverage_on
-                // ^ CS-COV-1 exclusion: reserved-encoding decode-catch; reached ONLY by illegal
-                //   instructions (never emitted by legal-SKU traffic). Trap BEHAVIOR is directed-
-                //   verified: gate_a2 illegal-negative (4 reserved -> mcause=2) + ERRATA-0002 probe->div.
             endcase
         end
     end
@@ -398,7 +394,7 @@ module idu #(
     // 例外
     //   * Fence  : NOP
     //   * CSR* / MRET : 合法 (lab05 新加)
-    //   * ECALL / EBREAK / WFI / 其他 SYSTEM 變種 : illegal → ST_TRAP
+    //   * ECALL / EBREAK / 其他 SYSTEM 變種 : illegal → ST_TRAP
     //   * 未知 opcode : illegal
     // -------------------------------------------------------------------------
     wire branch_funct3_valid =
@@ -410,7 +406,7 @@ module idu #(
         is_lui | is_auipc | is_jal | (is_branch && branch_funct3_valid)
       | is_load | is_store | is_op_imm | is_op | is_fence | is_amo
       | is_jalr | is_csr | is_mret;
-    wire known_opcode = known_base_opcode | is_dret;
+    wire known_opcode = known_base_opcode | is_dret | (instr == 32'h10500073);
 
     assign illegal = !known_opcode | bmu_slot_illegal;   // M1A A2: reserved OP/OP-IMM-shift slots trap (Spike parity)
 

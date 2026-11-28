@@ -19,3 +19,5 @@ rtl/cdec.v
 rtl/pmp.v
 rtl/core.v
 rtl/cpu_m1_top.v
+rtl/cpu_m1_lockstep.v
+rtl/cpu_m1_dcls_top.v

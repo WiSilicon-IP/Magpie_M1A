@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+     Copyright (c) 2026 WiSilicon. All rights reserved. Magpie_M1A — see LICENSE for terms. -->
 # Coverage waiver schema (P01 infrastructure)
 
 Per-stage waiver file: `waivers/Pnn_<scope>.json`. A waiver excludes STRUCTURALLY-unreachable coverage

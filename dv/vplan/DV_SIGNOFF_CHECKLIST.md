@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+     Copyright (c) 2026 WiSilicon. All rights reserved. Magpie_M1A — see LICENSE for terms. -->
 > **M1A REV (2026-06-12, design_id=cpu_m1a)** — this document is INHERITED from frozen M1 with the
 > following deltas; the authoritative current-state evidence is `docs/reports/m1a_tier2_evidence_pack.md`.
 > Checklist authority for M1A = docs/reports/m1a_tier2_evidence_pack.md (row->artifact map, fresh evidence only).

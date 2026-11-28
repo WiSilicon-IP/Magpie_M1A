@@ -1,0 +1,401 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+# Copyright (c) 2026 WiSilicon. All rights reserved.
+# Magpie_M1A — see LICENSE for terms.
+"""Fault-injection campaigns on the SoC testbench (lane/fault).
+
+  run_fi.py <work> [--profile gate|nightly] [--campaigns a,b,...] [--jobs N] [--seed S]
+            [--flops flops.json] [--scale F]
+
+Builds two simvs (MEM_ECC=1, t28 memories; LOCKSTEP=0 "ls0" and LOCKSTEP=1 "ls1") with
+dv/fault/fi_harness.sv, runs a golden run per firmware test and configuration, then the
+selected campaigns, and classifies every run:
+
+  safe         no alarm, firmware PASS, CPU write stream identical to golden
+  corrected    as safe, and the memory ECC corrected at least one error
+  detected     safety alarm (lockstep mismatch or uncorrectable ECC error)
+  detected_exc no safety alarm, but the CPU took an exception / the SoC logged a bus error
+               that the golden run did not have, and the firmware reported failure
+  sdc          no alarm and (firmware FAIL or write stream differs): silent data corruption
+  hang         no alarm, run did not finish (in a product the watchdog would fire)
+  not_injected fault time after the end of the test (resampled, not counted)
+
+Campaigns
+  seu_pair  one random flop bit of the main core (netlist population, uniform per flop),
+            the same fault list on ls0 (effect without safety mechanism) and ls1 (lockstep)
+  seu_shadow / seu_checker  flops of the shadow core / delay lines and comparator (ls1)
+  stuck     permanent stuck-at-0/1 on key control signals (ls0 and ls1)
+  latent    stuck-at in the safety mechanism, then the firmware self-test (test 'safety')
+  ecc       1/2/3-bit flips in ROM/SRAM words (ls1, MEM_ECC=1)
+  bus_stall random AXI wait states on CPU I/D ports (ls0)
+  bus_err   one read beat with SLVERR + flipped data bit (ls0)
+  bp_chaos  predictor chaos (bp_chaos_bind.sv) at several rates and modes (ls0 and ls1)
+Writes <work>/fi_results.tsv, <work>/fi_summary.json and prints a summary.
+"""
+import argparse, collections, json, os, random, re, shutil, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+TESTS = ["uart_tx", "clint", "plic_level", "gpio", "sysctl", "wfi_clock", "can", "boot_sram", "timer"]
+NETLIST = os.environ.get("MAGPIE_FI_NETLIST", "")   # gate-level campaigns: path to the synthesised cpu_m1_top netlist
+
+# Stuck-at targets: (core, path relative to the scope, note). core 0 = main cpu_m1_top,
+# 2 = lockstep checker, 3 = SoC. Whole signal forced to all-0 / all-1.
+STUCK = [
+    (0, "u_core.pc_redirect", "redirect request"),
+    (0, "u_core.redirect_from_mem", "MEM-level (prediction) redirect"),
+    (0, "u_core.stall", "load-use / muldiv stall"),
+    (0, "u_core.core_mem_stall", "memory wait"),
+    (0, "u_core.if_ex_valid", "IF/EX valid"),
+    (0, "u_core.ex_mem_valid_r", "EX/MEM valid"),
+    (0, "u_core.ex_wb_valid_r", "EX/WB valid"),
+    (0, "u_core.ex_mem_mispredict_r", "mispredict flag"),
+    (0, "u_core.if_ex_pred_taken", "prediction taken (EX)"),
+    (0, "u_core.bp_predict_taken", "predictor output (hint)"),
+    (0, "u_core.wb_take_irq", "interrupt take"),
+    (0, "u_core.irq_pending", "interrupt pending"),
+    (0, "u_core.debug_mode", "debug mode"),
+    (0, "u_core.wfi_sleep", "WFI sleep"),
+    (0, "u_core.redirect_warmup", "refetch bubble"),
+    (0, "u_core.pmp_data_fault", "PMP data fault"),
+    (0, "u_core.d_mem_valid", "data request"),
+    (0, "u_core.i_mem_en", "fetch enable"),
+    (0, "u_core.md_busy", "divider busy"),
+    (0, "u_core.wb_trap_enter", "trap entry"),
+    (3, "cpu_clk_en", "CPU clock enable (WFI gate)"),
+    (3, "meip", "PLIC interrupt line"),
+    (3, "mtip", "CLINT timer interrupt line"),
+]
+# Safety-mechanism faults for the latent-fault test (run with firmware test 'safety').
+LATENT = [
+    (2, "cmp_en", "comparator enable"),
+    (2, "mismatch", "mismatch detect"),
+    (2, "err_p", "error flag (positive rail)"),
+    (2, "ok_n", "error flag (negative rail)"),
+    (3, "lockstep_bad", "lockstep error to safety unit"),
+    (3, "mem_ue", "ECC uncorrectable to safety unit"),
+    (3, "mem_ce", "ECC corrected to safety unit"),
+]
+CHECKER_SEU = [("in_dly_n", 2, 2, 156), ("m_dly_n", 2, 3, 207), ("s_out_q", 1, 0, 207),
+               ("cmp_sr", 1, 0, 2), ("rst_sr", 1, 0, 2), ("err_p", 0, 0, 1), ("ok_n", 0, 0, 1)]
+SCOPE = {0: "`MC", 1: "`SC", 2: "`LC", 3: "`DUT"}
+
+def sh(cmd, **kw):
+    return subprocess.run(cmd, shell=True, cwd=ROOT, executable="/bin/bash", **kw)
+
+def wait_load(frac=0.6):
+    n = os.cpu_count() or 64
+    while float(open("/proc/loadavg").read().split()[0]) > frac * n:
+        time.sleep(5 + random.random() * 10)
+
+# ---------------------------------------------------------------- code generation
+def gen_targets(flops, out):
+    regs = flops["regs"]
+    L = ["// generated by dv/fault/run_fi.py from " + os.path.basename(flops.get("netlist", "")) + " — do not edit",
+         "task automatic fi_seu(input integer core, input integer sel, input integer idx, input integer b);"]
+    def arms(scope, skip_bp):
+        A = []
+        for i, r in enumerate(regs):
+            if skip_bp and ".u_bp." in "." + r["path"] + ".": continue
+            p = f"{scope}.{r['path']}"
+            if r["dims"] == 0:   lhs = p
+            elif r["dims"] == 1: lhs = f"{p}[b]"
+            else:                lhs = f"{p}[idx][b]"
+            A.append(f"        {i}: {lhs} = ~{lhs};")
+        return A
+    L += ["    if (core == 0) case (sel)"] + arms("`MC", False) + ["        default: ;", "    endcase"]
+    L += ["`ifdef FI_LOCKSTEP", "    else if (core == 1) case (sel)"] + arms("`SC", True) + ["        default: ;", "    endcase"]
+    L += ["    else if (core == 2) case (sel)"]
+    for i, (n, dims, _, _) in enumerate(CHECKER_SEU):
+        lhs = f"`LC.{n}" + ("" if dims == 0 else "[b]" if dims == 1 else "[idx][b]")
+        L.append(f"        {i}: {lhs} = ~{lhs};")
+    L += ["        default: ;", "    endcase", "`endif", "endtask", "",
+          "task automatic fi_stuck(input integer core, input integer sel, input integer v);"]
+    allst = STUCK + LATENT
+    for i, (c, p, _) in enumerate(allst):
+        guard = c in (1, 2)
+        if guard: L.append("`ifdef FI_LOCKSTEP")
+        L.append(f"    if (sel == {i}) begin if (v) force {SCOPE[c]}.{p} = '1; else force {SCOPE[c]}.{p} = '0; end")
+        if guard: L.append("`endif")
+    L.append("endtask")
+    open(out, "w").write("\n".join(L) + "\n")
+
+# ---------------------------------------------------------------- build / run
+CFG = {"ls0": "", "ls1": "-pvalue+tb_magpie_soc.dut.LOCKSTEP=1 +define+FI_LOCKSTEP"}
+
+def build(W, cfg):
+    d = f"{W}/{cfg}"; os.makedirs(d, exist_ok=True)
+    env = "source tools/env/env.sh >/dev/null 2>&1;"
+    vcs = (f"{env} vcs -full64 -sverilog -timescale=1ns/1ps +define+MAGPIE_SOC_T28MEM +define+FI_MEM_ECC +incdir+{W} "
+           f"-f soc/rtl/magpie_soc.f soc/dv/tb_magpie_soc.sv ip/periph/apb_spi/dv/spi_bfm.sv ip/periph/apb_i2c/dv/i2c_bfm.sv "
+           f"dv/fault/fi_harness.sv dv/fault/bp_chaos_bind.sv -pvalue+tb_magpie_soc.dut.MEM_ECC=1 {CFG[cfg]} "
+           f"-top tb_magpie_soc -top fi_harness -Mdir={d}/csrc -o {d}/simv -l {d}/vcs.log > {d}/vcs.stdout 2>&1")
+    if sh(vcs).returncode: sys.exit(f"vcs failed, see {d}/vcs.log")
+
+def parse(log):
+    r = {"result": "NONE", "cycles": 0}
+    m = re.search(r"RESULT (PASS|FAIL|TIMEOUT) cycles=(\d+)", log)
+    if m: r["result"], r["cycles"] = m.group(1), int(m.group(2))
+    m = re.search(r"FI_SUMMARY (.*)", log)
+    if m:
+        for kv in m.group(1).split():
+            k, v = kv.split("=")
+            r[k] = v if k in ("aw", "w") else int(v)
+    r["sync_trap_lines"] = log.count("SYNC_TRAP")
+    r["lockstep_err"] = "LOCKSTEP_ERR" in log
+    return r
+
+def run_one(W, cfg, test, args, tag, keep=False, env_extra=""):
+    d = f"{W}/runs/{tag}"; os.makedirs(d, exist_ok=True)
+    shutil.copy(f"{W}/fw/{test}.hex", f"{d}/rom.hex")
+    wait_load()
+    sh(f"cd {d} && {env_extra} {W}/{cfg}/simv +vcs+lic+wait -no_save +test={test} {args} > sim.log 2>&1")
+    log = open(f"{d}/sim.log", errors="replace").read()
+    r = parse(log)
+    if not keep: shutil.rmtree(d, ignore_errors=True)
+    return r
+
+def same_stream(r, g):
+    # A test whose write stream legitimately depends on timing (timer values written to
+    # mtimecmp or spilled to the stack) is detected by a second golden run with random bus
+    # wait states; for such tests only the timing-independent part is compared.
+    ok_aw = g.get("aw_timing") or r.get("aw") == g.get("aw")
+    ok_w = g.get("w_timing") or r.get("w") == g.get("w")
+    return ok_aw and ok_w
+
+def classify(r, g):
+    if r.get("inj", 0) == 0: return "not_injected"
+    if r.get("alarm_cyc", -1) >= 0 or r.get("ls", 0) > 0 or r.get("ue", 0) > g.get("ue", 0): return "detected"
+    if r["result"] == "PASS" and same_stream(r, g):
+        return "corrected" if r.get("ce", 0) > g.get("ce", 0) else "safe"
+    if r["result"] in ("TIMEOUT", "NONE"): return "hang"
+    exc = r.get("traps", 0) > g.get("traps", 0) or r.get("berr", 0) > g.get("berr", 0)
+    if r["result"] == "FAIL" and exc: return "detected_exc"
+    return "sdc"
+
+# ---------------------------------------------------------------- campaigns
+def flop_sampler(flops, rnd, skip_bp=False):
+    pop = []
+    for i, r in enumerate(flops["regs"]):
+        if skip_bp and ".u_bp." in "." + r["path"] + ".": continue
+        for b in r["bits"]: pop.append((i, b))
+    def pick():
+        i, b = rnd.choice(pop)
+        dims = flops["regs"][i]["dims"]
+        idx = b[0] if dims == 2 else 0
+        bit = b[-1] if dims >= 1 else 0
+        return i, idx, bit
+    return pick
+
+def campaigns(a, flops, gold, rnd):
+    P = {"gate":    dict(seu_pair=60, seu_shadow=10, seu_checker=10, stuck=12, latent=7, ecc=30, bus_stall=6, bus_err=8, bp_chaos=6),
+         "nightly": dict(seu_pair=1500, seu_shadow=200, seu_checker=200, stuck=len(STUCK) * 2, latent=len(LATENT) * 2,
+                         ecc=400, bus_stall=40, bus_err=80, bp_chaos=36)}[a.profile]
+    sel = a.campaigns.split(",") if a.campaigns else list(P)
+    jobs = []   # (campaign, cfg, test, args, info)
+    T = lambda: rnd.choice(TESTS)
+    t_at = lambda cfg, t: rnd.randrange(50, max(60, gold[(cfg, t)]["cycles"] - 10))
+    if "seu_pair" in sel:
+        pick = flop_sampler(flops, rnd)
+        for n in range(int(P["seu_pair"] * a.scale)):
+            t = T(); s, idx, bit = pick(); c = t_at("ls0", t)
+            info = dict(target=flops["regs"][s]["path"], unit=flops["regs"][s]["unit"], idx=idx, bit=bit, pair=n)
+            for cfg in ("ls0", "ls1"):
+                jobs.append(("seu_pair", cfg, t, f"+fi_kind=1 +fi_core=0 +fi_sel={s} +fi_idx={idx} +fi_bit={bit} +fi_t={c}", info))
+    if "seu_shadow" in sel:
+        pick = flop_sampler(flops, rnd, skip_bp=True)
+        for n in range(int(P["seu_shadow"] * a.scale)):
+            t = T(); s, idx, bit = pick()
+            jobs.append(("seu_shadow", "ls1", t, f"+fi_kind=1 +fi_core=1 +fi_sel={s} +fi_idx={idx} +fi_bit={bit} +fi_t={t_at('ls1', t)}",
+                         dict(target="shadow." + flops["regs"][s]["path"], unit=flops["regs"][s]["unit"], idx=idx, bit=bit)))
+    if "seu_checker" in sel:
+        for n in range(int(P["seu_checker"] * a.scale)):
+            t = T(); s = rnd.randrange(len(CHECKER_SEU)); nm, dims, nidx, w = CHECKER_SEU[s]
+            idx = rnd.randrange(nidx) if dims == 2 else 0; bit = rnd.randrange(w)
+            jobs.append(("seu_checker", "ls1", t, f"+fi_kind=1 +fi_core=2 +fi_sel={s} +fi_idx={idx} +fi_bit={bit} +fi_t={t_at('ls1', t)}",
+                         dict(target="checker." + nm, unit="checker", idx=idx, bit=bit)))
+    if "stuck" in sel:
+        full = [(i, v) for i in range(len(STUCK)) for v in (0, 1)]
+        lst = full if P["stuck"] >= len(full) else rnd.sample(full, P["stuck"])
+        for i, v in lst:
+            t = T(); c = t_at("ls0", t)
+            for cfg in ("ls0", "ls1"):
+                jobs.append(("stuck", cfg, t, f"+fi_kind={2 + v} +fi_sel={i} +fi_t={c}",
+                             dict(target=STUCK[i][1], unit=STUCK[i][2], val=v)))
+    if "latent" in sel:
+        for i in range(len(LATENT)):
+            for v in (0, 1):
+                jobs.append(("latent", "ls1", "safety", f"+fi_kind={2 + v} +fi_sel={len(STUCK) + i} +fi_t=5",
+                             dict(target=LATENT[i][1], unit=LATENT[i][2], val=v)))
+    if "ecc" in sel:
+        # 4 of 5 flips hit a word that the golden run reads later (ROM fetch, SRAM load);
+        # 1 of 5 hits a random word (mostly latent: never read -> safe)
+        for n in range(int(P["ecc"] * a.scale)):
+            t = T(); k = rnd.choice((1, 1, 2, 2, 3)); ev = gold[("reads", t)]
+            if n % 5 and ev:
+                c, mem, bank, word = rnd.choice([e for e in ev if e[0] > 120] or ev)
+                when = max(50, c - rnd.randrange(1, 200)); mode = "read-later"
+            else:
+                mem = rnd.choice((0, 1, 1)); when = t_at("ls1", t); mode = "random"
+                if mem == 0: bank, word = 0, rnd.randrange(gold[("hexwords", t)])
+                else:
+                    bank = rnd.choice((0, 3))
+                    word = rnd.randrange(0, 1024) if bank == 0 else rnd.randrange(8192 - 1024, 8192 - 16)
+            bits = rnd.sample(range(39), 3)
+            jobs.append(("ecc", "ls1", t, f"+fi_kind=4 +fi_mem={mem} +fi_bank={bank} +fi_word={word} +fi_n={k} "
+                         f"+fi_b0={bits[0]} +fi_b1={bits[1]} +fi_b2={bits[2]} +fi_t={when}",
+                         dict(target=("rom" if mem == 0 else f"sram{bank}") + f"[{word}] {mode}", unit=f"{k}-bit", bits=bits[:k])))
+    if "bus_stall" in sel:
+        for n in range(P["bus_stall"]):
+            t = T(); rate = rnd.choice((2, 3, 5, 9))
+            jobs.append(("bus_stall", "ls0", t, f"+fi_kind=5 +fi_t=1 +fi_dur=10000000 +fi_rate={rate} +fi_seed={n}",
+                         dict(target="I+D AXI", unit=f"1/{rate}", rate=rate)))
+    if "bus_err" in sel:
+        for n in range(P["bus_err"]):
+            t = T(); port = rnd.choice((0, 1)); c = t_at("ls0", t)
+            jobs.append(("bus_err", "ls0", t, f"+fi_kind=6 +fi_port={port} +fi_idx={rnd.randrange(0, 4)} +fi_bit={rnd.randrange(32)} +fi_t={c}",
+                         dict(target=("D" if port == 0 else "I") + " read", unit="D-read" if port == 0 else "I-read")))
+    if "bp_chaos" in sel:
+        modes = [(97, 0), (23, 0), (11, 0), (7, 0), (11, 1), (0, 2), (11, 3)]
+        for n in range(P["bp_chaos"]):
+            rate, mode = modes[n % len(modes)]; t = TESTS[n % len(TESTS)]; cfg = "ls0" if n % 2 == 0 else "ls1"
+            jobs.append(("bp_chaos", cfg, t, f"+bp_chaos={rate} +bp_chaos_mode={mode} +bp_chaos_seed={n + 1} +fi_kind=0",
+                         dict(target="predictor", unit=f"rate{rate}/mode{mode}", rate=rate, mode=mode)))
+    return jobs
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("work"); ap.add_argument("--profile", default="gate", choices=("gate", "nightly"))
+    ap.add_argument("--campaigns", default=""); ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--seed", type=int, default=1); ap.add_argument("--scale", type=float, default=1.0)
+    ap.add_argument("--flops", default=""); ap.add_argument("--netlist", default=NETLIST)
+    ap.add_argument("--no-build", action="store_true")
+    a = ap.parse_args()
+    W = os.path.abspath(a.work); os.makedirs(W, exist_ok=True)
+    rnd = random.Random(a.seed)
+    # committed flop population (v1.3b-final cpu_m1_top netlist); --netlist + --flops <new> regenerates
+    fl = a.flops or os.path.join(ROOT, "dv/fault/data/cpu_m1_top_flops.json")
+    if not os.path.exists(fl):
+        if sh(f"/usr/bin/python3.12 dv/fault/gen_fault_list.py {a.netlist} -o {fl}").returncode: sys.exit("flop list failed")
+    flops = json.load(open(fl))
+    gen_targets(flops, f"{W}/fi_targets.svh")
+    if sh(f"source tools/env/env.sh >/dev/null 2>&1; make -C soc/fw -j8 OUT={W}/fw > {W}/fw_build.log 2>&1").returncode:
+        sys.exit("fw build failed")
+    if not a.no_build:
+        with ThreadPoolExecutor(2) as ex: list(ex.map(lambda c: build(W, c), ("ls0", "ls1")))
+    # golden runs
+    gold = {}
+    gt = TESTS + ["safety"]
+    with ThreadPoolExecutor(a.jobs) as ex:
+        res = list(ex.map(lambda ct: (ct, run_one(W, ct[0], ct[1], "+fi_kind=0", f"gold_{ct[0]}_{ct[1]}", keep=True)),
+                          [(c, t) for c in ("ls0", "ls1") for t in gt]))
+    for (c, t), r in res:
+        gold[(c, t)] = r
+        if r["result"] != "PASS": sys.exit(f"golden run {c}/{t} not PASS: {r}")
+    # timing-perturbed goldens: random wait states (1 in 3, 1 in 2), predictor disabled and
+    # predictor chaos. Any change of the write stream marks that part as timing-dependent.
+    PERTURB = ["+fi_kind=5 +fi_t=1 +fi_dur=100000000 +fi_rate=3", "+fi_kind=5 +fi_t=1 +fi_dur=100000000 +fi_rate=2",
+               "+fi_kind=0 +bp_chaos_mode=2", "+fi_kind=0 +bp_chaos=3 +bp_chaos_seed=7",
+               "+fi_kind=0 +bp_chaos=1 +bp_chaos_seed=3"]   # every fetch predicted taken (slowest legal timing)
+    pj = [(c, t, i) for c in ("ls0", "ls1") for t in gt for i in range(len(PERTURB))]
+    with ThreadPoolExecutor(a.jobs) as ex:
+        res2 = list(ex.map(lambda x: (x, run_one(W, x[0], x[1], PERTURB[x[2]], f"goldt_{x[0]}_{x[1]}_{x[2]}")), pj))
+    for (c, t, i), r in res2:
+        g = gold[(c, t)]
+        if r["result"] != "PASS": sys.exit(f"timing-perturbed golden run {c}/{t}/{PERTURB[i]} not PASS: {r}")
+        g["aw_timing"] = g.get("aw_timing", False) or r.get("aw") != g.get("aw")
+        g["w_timing"] = g.get("w_timing", False) or r.get("w") != g.get("w")
+        g["max_cycles"] = max(g.get("max_cycles", g["cycles"]), r["cycles"])
+    # read-address traces (ls1) for ECC targets that are read after the flip
+    def rdtrace(t):
+        d = f"{W}/runs/rd_{t}"; os.makedirs(d, exist_ok=True); shutil.copy(f"{W}/fw/{t}.hex", f"{d}/rom.hex")
+        sh(f"cd {d} && {W}/ls1/simv +vcs+lic+wait -no_save +test={t} +fi_kind=0 +fi_trace=2 | grep '^FI_RD' > rd.txt")
+        ev = []
+        for line in open(f"{d}/rd.txt"):
+            _, c, ad = line.split(); ad = int(ad, 16); c = int(c)
+            if ad < 0x4000: ev.append((c, 0, 0, ad >> 2))
+            elif 0x20000000 <= ad < 0x20020000:
+                i = (ad - 0x20000000) >> 2
+                if i < 32760: ev.append((c, 1, i // 8192, i % 8192))
+        shutil.rmtree(d, ignore_errors=True)
+        return t, ev
+    with ThreadPoolExecutor(a.jobs) as ex:
+        for t, ev in ex.map(rdtrace, TESTS): gold[("reads", t)] = ev
+    for t in gt:
+        gold[("hexwords", t)] = sum(1 for _ in open(f"{W}/fw/{t}.hex"))
+    jobs = campaigns(a, flops, gold, rnd)
+    print(f"{len(jobs)} fault runs ({a.profile})", flush=True)
+
+    def one(j):
+        k, (camp, cfg, test, args, info) = j
+        g = gold[(cfg, test)]
+        to = 3 * g.get("max_cycles", g["cycles"]) + 20000
+        r = run_one(W, cfg, test, args + f" +fi_timeout={to}", f"{camp}_{k:05d}")
+        cls = classify(r, g) if camp != "bp_chaos" else ("safe" if r["result"] == "PASS" and same_stream(r, g)
+                                                        else "sdc" if r["result"] != "TIMEOUT" else "hang")
+        if camp == "bp_chaos" and r.get("alarm_cyc", -1) >= 0: cls = "detected"
+        if camp == "latent" and cls != "not_injected":
+            # fault in the safety mechanism itself: the start-up self-test (firmware test
+            # 'safety': ECC inject/correct/detect, lockstep self-test, safety reset) must notice it
+            cls = "detected" if cls == "detected" else "detected_bist" if r["result"] != "PASS" else "latent"
+        lat = (r.get("alarm_cyc", -1) - r.get("inj_cyc", 0)) if r.get("alarm_cyc", -1) >= 0 and r.get("inj_cyc", -1) >= 0 else ""
+        return dict(id=k, campaign=camp, cfg=cfg, test=test, args=args, cls=cls, result=r["result"], latency=lat,
+                    ce=r.get("ce", 0), ue=r.get("ue", 0), traps=r.get("traps", 0), berr=r.get("berr", 0), **info)
+    t0 = time.time()
+    with ThreadPoolExecutor(a.jobs) as ex: out = list(ex.map(one, enumerate(jobs)))
+    keys = ["id", "campaign", "cfg", "test", "target", "unit", "cls", "result", "latency", "ce", "ue", "traps", "berr", "args"]
+    with open(f"{W}/fi_results.tsv", "w") as f:
+        f.write("\t".join(keys) + "\n")
+        for o in out: f.write("\t".join(str(o.get(k, "")) for k in keys) + "\n")
+    summ = summarize(out)
+    summ["elapsed_s"] = round(time.time() - t0); summ["profile"] = a.profile; summ["seed"] = a.seed
+    summ["golden"] = {f"{c}/{t}": {"cycles": gold[(c, t)]["cycles"], "aw_timing": gold[(c, t)].get("aw_timing"),
+                                   "w_timing": gold[(c, t)].get("w_timing")} for (c, t) in gold if c in CFG}
+    summ["flops"] = {"total": flops["flops"], "by_unit": dict(collections.Counter({r["unit"]: 0 for r in flops["regs"]}))}
+    for r in flops["regs"]: summ["flops"]["by_unit"][r["unit"]] += len(r["bits"])
+    json.dump(summ, open(f"{W}/fi_summary.json", "w"), indent=1)
+    print(json.dumps({k: summ[k] for k in ("table", "dc", "gate")}, indent=1))
+    sys.exit(0 if summ["gate"]["pass"] else 1)
+
+def summarize(out):
+    table = collections.defaultdict(collections.Counter)
+    for o in out:
+        if o["cls"] != "not_injected": table[f"{o['campaign']}/{o['cfg']}"][o["cls"]] += 1
+    # paired SEU: dangerous on ls0 -> detected on ls1 ?
+    pair = collections.defaultdict(dict)
+    for o in out:
+        if o["campaign"] == "seu_pair": pair[o["pair"]][o["cfg"]] = o
+    dang = det = res = 0; by_unit = collections.defaultdict(collections.Counter)
+    for p in pair.values():
+        if "ls0" not in p or "ls1" not in p or "not_injected" in (p["ls0"]["cls"], p["ls1"]["cls"]): continue
+        u = p["ls0"]["unit"]; by_unit[u]["n"] += 1
+        if p["ls0"]["cls"] in ("sdc", "hang", "detected_exc"):
+            dang += 1; by_unit[u]["dangerous"] += 1
+            if p["ls1"]["cls"] == "detected": det += 1; by_unit[u]["detected"] += 1
+            else: res += 1; by_unit[u]["residual"] += 1
+        elif p["ls1"]["cls"] == "detected": by_unit[u]["detected_safe"] += 1
+    ls1 = table.get("seu_pair/ls1", collections.Counter())
+    n1 = sum(ls1.values()); safe1 = ls1["safe"] + ls1["corrected"]
+    dc = {"paired_dangerous": dang, "paired_detected": det, "paired_residual": res,
+          "dc_paired": round(det / dang, 4) if dang else None,
+          "dc_ls1_nonsafe": round(ls1["detected"] / (n1 - safe1), 4) if n1 - safe1 else None,
+          "by_unit": {u: dict(c) for u, c in by_unit.items()}}
+    # gate rules (no silent corruption where a safety mechanism claims coverage)
+    bad = []
+    for camp_cfg, c in table.items():
+        camp, cfg = camp_cfg.split("/")
+        if camp in ("seu_shadow", "seu_checker") and (c["sdc"] or c["hang"]): bad.append(camp_cfg)
+        if camp == "seu_pair" and cfg == "ls1" and (c["sdc"] or c["hang"]): bad.append(camp_cfg)
+        if camp == "bp_chaos" and (c["sdc"] or c["hang"] or c["detected"]): bad.append(camp_cfg)
+        if camp == "bus_stall" and (c["sdc"] or c["hang"]): bad.append(camp_cfg)
+    ecc = collections.defaultdict(collections.Counter)
+    for o in out:
+        if o["campaign"] == "ecc" and o["cls"] != "not_injected": ecc[o["unit"]][o["cls"]] += 1
+    for k in ("1-bit", "2-bit"):
+        if ecc[k]["sdc"] or ecc[k]["hang"]: bad.append("ecc/" + k)
+    if ecc["1-bit"]["detected"]: bad.append("ecc/1-bit raised an uncorrectable error")
+    return {"table": {k: dict(v) for k, v in table.items()}, "dc": dc, "ecc": {k: dict(v) for k, v in ecc.items()},
+            "gate": {"pass": not bad, "violations": bad}}
+
+if __name__ == "__main__":
+    main()

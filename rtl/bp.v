@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
 // =============================================================================
 // bp.v — Lab08c Branch Predictor (64-entry 2-way set-associative + 2-bit BHT)
 // -----------------------------------------------------------------------------
@@ -76,8 +79,27 @@ module bp (
     //   2 way 同時 hit 不會發生 (因為 tag 唯一)，所以可以 OR 起來
     wire predict_from_way0 = rd_hit0 && counter0[rd_idx][1];
     wire predict_from_way1 = rd_hit1 && counter1[rd_idx][1];
+`ifdef BP_CHAOS
+    // Simulation only (never defined for synthesis): prediction fault model.
+    // In about one cycle out of BP_CHAOS the prediction is replaced by "taken" with an
+    // arbitrary nearby even target, whatever the instruction is. The prediction is a
+    // hint, so every test must still produce the same architectural results.
+    reg        chaos_hit;
+    reg [31:0] chaos_off;
+    reg [31:0] chaos_rnd;
+    initial begin chaos_hit = 1'b0; chaos_off = 32'h0; end
+    always @(negedge clk) begin
+        chaos_rnd = $urandom;
+        chaos_hit <= resetn && ((chaos_rnd[15:0] % `BP_CHAOS) == 0);
+        chaos_off <= {{24{chaos_rnd[23]}}, chaos_rnd[23:17], 1'b0};
+    end
+    assign bp_predict_taken  = chaos_hit | predict_from_way0 | predict_from_way1;
+    assign bp_predict_target = chaos_hit ? (if_pc + chaos_off) :
+                               rd_hit1   ? target1[rd_idx] : target0[rd_idx];
+`else
     assign bp_predict_taken  = predict_from_way0 | predict_from_way1;
     assign bp_predict_target = rd_hit1 ? target1[rd_idx] : target0[rd_idx];
+`endif
 
     // -------------------------------------------------------------------------
     // Write path (sync)

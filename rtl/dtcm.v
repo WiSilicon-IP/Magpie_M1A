@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
 // =============================================================================
 // dtcm.v — Dual-bank Data TCM macro (M1A A3, ADR-0026 as amended 2026-06-12)
 // -----------------------------------------------------------------------------

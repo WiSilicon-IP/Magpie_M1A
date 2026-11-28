@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
+// Lint/coverage waivers in this file: owner integration lane, reviewed 2026-11-26.
 // =============================================================================
 // forward.v — Lab06b 4-stage forwarding mux (2 sources: EX/MEM + EX/WB)
 // -----------------------------------------------------------------------------
@@ -57,7 +61,7 @@ module forward (
     wire wb_fwd_rs1 = wb_fwd_ok && !em_fwd_rs1 && (id_rs1_idx == wb_rd_idx);
     wire wb_fwd_rs2 = wb_fwd_ok && !em_fwd_rs2 && (id_rs2_idx == wb_rd_idx);
 
-    /* verilator lint_off UNUSEDSIGNAL */
+    /* verilator lint_off UNUSEDSIGNAL */ // waiver: wb_is_load kept on the port for interface symmetry; WB forwarding does not depend on it
     wire _unused_wb_is_load = wb_is_load;
     /* verilator lint_on UNUSEDSIGNAL */
 

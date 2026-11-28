@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+     Copyright (c) 2026 WiSilicon. All rights reserved. Magpie_M1A — see LICENSE for terms. -->
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magpie_M1A Errata</title>
+<style>
+:root{--bg:#fff;--fg:#1b2026;--muted:#5b6672;--line:#d6dbe0;--panel:#f5f7f8;--ok:#2d7a3a;--okbg:#e3f2e5;--warn:#a45a00;--warnbg:#fbefdc;--bad:#b0322b;--badbg:#f8e4e2}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--fg:#e4e8ec;--muted:#9aa5b0;--line:#2e3740;--panel:#1b2127;--ok:#6fcf7e;--okbg:#173320;--warn:#f0a94a;--warnbg:#3a2a12;--bad:#f07a72;--badbg:#3d1c1a}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.65 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:28px 16px 64px}h1{font-size:24px}h2{font-size:17px;margin-top:30px;border-top:1px solid var(--line);padding-top:8px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--panel);color:var(--muted)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:5px}code{font-family:Consolas,monospace;font-size:.9em}
+.c{display:inline-block;font-size:11.5px;font-weight:700;padding:0 7px;border-radius:9px;white-space:nowrap}
+.f{background:var(--okbg);color:var(--ok)}.p{background:var(--warnbg);color:var(--warn)}.o{background:var(--badbg);color:var(--bad)}
+.meta{color:var(--muted);font-size:13px}
+</style></head><body><main>
+<h1>Magpie_M1A Errata</h1>
+<p class="meta">CPU 與 SoC 已知問題一覽。狀態：<span class="c f">fixed</span> 已修正並驗證、<span class="c p">planned</span> 已排入版本、<span class="c o">open</span> 尚未排定。最後更新 2026-11-26。</p>
+
+<h2>CPU</h2>
+<div class="tw"><table>
+<tr><th>編號</th><th>影響</th><th>組態</th><th>說明</th><th>修正版本</th><th>狀態</th></tr>
+<tr><td>ERRATA-0003</td><td>v1.0</td><td>全部</td><td>redirect（分支誤判修正、trap、中斷）與跨邊界取指同拍時，取指位址選錯，執行錯誤指令。修正：<code>i_mem_addr</code> redirect 優先（ADR-0027）。</td><td>v1.1</td><td><span class="c f">fixed</span></td></tr>
+<tr><td>ERRATA-0004</td><td>v1.0–v1.1</td><td>全部</td><td>在 WB 接受中斷時，WB 那條指令既不寫回也不重做（mepc = 下一條 PC），指令被吞掉。修正：WB 指令照常 commit；WB 為 CSR 寫入、mret、dret 時中斷延後一條。</td><td>v1.2</td><td><span class="c f">fixed</span></td></tr>
+<tr><td>ERRATA-0005</td><td>v1.0–v1.1</td><td>全部</td><td>CSR 寫後立刻讀同一 CSR，讀到未經 WARL 合法化的寫入值（misa、mstatus.MPP、mie、mepc、mtvec、tselect/tdata1、鎖定的 pmpcfg）。修正：移除 EX/MEM 轉送，同位址寫入在 EX/MEM 或 EX/WB 時 stall CSR 讀取。</td><td>v1.2</td><td><span class="c f">fixed</span></td></tr>
+<tr><td>ERRATA-0006</td><td>v1.0–v1.2</td><td>RV32A=1</td><td>連續 AMO 或 SC 後接 AMO 時，前一條的 rd 取到下一條的結果。修正：MEM→WB 推進時鎖存 AMO 結果。</td><td>v1.3</td><td><span class="c f">fixed (v1.3a)</span></td></tr>
+<tr><td>ERRATA-0007</td><td>v1.0–v1.2</td><td>RV32A=1</td><td>AMO 在 MEM 已送出 store 後接受中斷，AMO 被沖刷並在 mret 後重做（重複寫入、rd 錯）。修正：AMO 進入 store 階段後到 commit 前不接受中斷。</td><td>v1.3</td><td><span class="c f">fixed (v1.3a)</span></td></tr>
+<tr><td>ERRATA-0008</td><td>v1.0–v1.2</td><td>全部（debug）</td><td>dcsr.ebreakm=1 時 EBREAK 進 debug 的 cause=3、dpc=PC+4（應為 cause=1、dpc=EBREAK 位址）；單步 + haltreq 回報 cause=4（應為 3）；haltreq pending 時執行 ebreak 回報 cause=3（應為 1，形式驗證 C15）。cause 優先序依 debug spec 1.0：trigger &gt; ebreak &gt; resethaltreq &gt; haltreq &gt; step。</td><td>v1.3</td><td><span class="c f">fixed (v1.3b)</span></td></tr>
+<tr><td>ERRATA-0009</td><td>v1.0–v1.2</td><td>全部</td><td><code>cpu_m1_top.v</code> 的 <code>primed</code> 在 reset 期間仍會更新（低風險，僅在 reset 中匯流排回 ready 時有影響）。</td><td>v1.3</td><td><span class="c p">planned</span></td></tr>
+<tr><td>ERRATA-0010</td><td>v1.0–v1.1</td><td>全部</td><td>中斷進入時 mtval 寫入 WB 指令的 ALU 結果，應為 0（priv spec 3.1.16）。</td><td>v1.2</td><td><span class="c f">fixed</span></td></tr>
+<tr><td>ERRATA-0011</td><td>v1.0–v1.2</td><td>使用 <code>irq_external_pulse</code></td><td>同步 trap 與外部中斷脈衝同拍時，脈衝被清除而遺失。v2 SoC 不使用此腳（接 0），不受影響。</td><td>v1.3</td><td><span class="c p">planned</span></td></tr>
+<tr><td>ERRATA-0012</td><td>v1.0–v1.2</td><td>全部（debug）</td><td>單步（dcsr.step）時中斷搶在重新進入 debug 之前，與 dcsr.stepie=0 的預期不符。</td><td>v1.3</td><td><span class="c f">fixed (v1.3b)</span></td></tr>
+<tr><td>ERRATA-0013</td><td>v1.0–v1.2</td><td>PMP_ENTRIES=4/8</td><td><strong>安全相關</strong>：entry i 鎖定（L=1）且 A=TOR 時，pmpaddr[i-1] 仍可寫入（priv 3.7.1 規定應忽略），鎖定的區域下界可被改動。</td><td>v1.3（優先）</td><td><span class="c f">fixed (v1.3a)</span></td></tr>
+<tr><td>ERRATA-0014</td><td>v1.0–v1.2</td><td>PMP_ENTRIES=4/8</td><td>保留編碼 R=0、W=1 被原樣存入，應合法化。</td><td>v1.3</td><td><span class="c f">fixed (v1.3a)</span></td></tr>
+<tr><td>ERRATA-0015</td><td>v1.0–v1.2</td><td>PMP_ENTRIES=4/8</td><td>pmpcfg 保留位元 [6:5] 可寫（應讀為 0）。</td><td>v1.3</td><td><span class="c f">fixed (v1.3a)</span></td></tr>
+<tr><td>ERRATA-0016</td><td>v1.0–v1.2</td><td>RV32A=1</td><td>非對齊 LR.W 回報 cause 6（store misaligned），應為 cause 4（load misaligned）。</td><td>v1.3</td><td><span class="c f">fixed (v1.3a)</span></td></tr>
+<tr><td>ERRATA-0017</td><td>v1.0–v1.2</td><td>全部（debug）</td><td>dpc、dscratch0（可能含 dcsr）在 M-mode 可直接以 csrr/csrw 存取；debug spec 1.0 §4.9 規定只在 Debug Mode 可存取，否則為 illegal instruction。</td><td>v1.3</td><td><span class="c f">fixed (v1.3b)</span></td></tr>
+<tr><td>ERRATA-0019</td><td>v1.0–v1.2</td><td>RV32A=1 + debug trigger</td><td>execute trigger 命中成功的 SC 或 AMO 時，<code>amo_mem_hold</code> 讓管線停住、<code>mem_side_effect_block</code> 擋住 store，而 AMO 狀態機的轉移被同一條件擋住，hart 永久鎖死、無法進入 Debug Mode。修正方向：trigger 命中時放開 AMO hold，由 WB 進入 debug（dpc = SC/AMO 位址，不做記憶體存取）。</td><td>v1.3</td><td><span class="c f">fixed (v1.3b)</span></td></tr>
+<tr><td>ERRATA-0020</td><td>v1.0–v1.2</td><td>PMP_ENTRIES=4/8</td><td><strong>安全相關</strong>（形式驗證 FV-PMP-01）：TOR 邊界與 NA4/NAPOT 基底以 32 位元計算 <code>pmpaddr&lt;&lt;2</code>，丟掉 pmpaddr[31:30]（pmpaddr 代表位址 [33:2]）。例：entry0 L=1、TOR、RWX=000、pmpaddr0=0x4000_0000（鎖住全部記憶體）時 tor_end=0，M-mode 存取不會 fault；bit 31:30 為 1 的 NA4/NAPOT 區域會別名到低位址。修正：以 34 位元比較。</td><td>v1.3（優先）</td><td><span class="c f">fixed (v1.3a)</span></td></tr>
+<tr><td>ERRATA-0021</td><td>v1.0–v1.2</td><td>全部（debug）</td><td>（形式驗證 FV-DBG-01）mret 在 WB 時發生 halt（haltreq 或單步），dpc 寫成 mret_pc+4，應為 mepc；單步跨過 mret 必定觸發。</td><td>v1.3</td><td><span class="c f">fixed (v1.3b)</span></td></tr>
+<tr><td>ERRATA-0022</td><td>v1.0–v1.2</td><td>全部（debug）</td><td>（形式驗證 FV-DBG-02）core_mem_stall=1 時收到 resume，debug_mode 被清除但 stall 凍結擋掉跳回 dpc 的 redirect，hart 從 IF 當時的 PC 繼續執行。</td><td>v1.3</td><td><span class="c f">fixed (v1.3b)</span></td></tr>
+<tr><td>ERRATA-0023</td><td>v1.0–v1.2</td><td>RV32A=1</td><td>（形式驗證 FV-AMO-01，延伸 0007）LR 在 WB、SC/AMO 在 MEM 時 store 已送出；此時 WB 指令發生 debug halt 或同步 trap 會沖掉已寫入記憶體的 SC/AMO，重做後 SC 失敗、AMO 重複套用。0007 的修正只擋中斷，未擋 debug halt 與同步 trap。</td><td>v1.3</td><td><span class="c f">fixed (v1.3b)</span></td></tr>
+<tr><td>ERRATA-0024</td><td>v1.0–v1.2</td><td>全部</td><td>（形式驗證 S06/S07）寫入唯讀 CSR 位址（如 0xC00 cycle）不產生 illegal instruction；存取未實作 CSR 讀回 0 而非 illegal instruction（priv spec 2.1 規定兩者皆為 illegal）。</td><td>v1.3</td><td><span class="c f">fixed (v1.3b)</span></td></tr>
+<tr><td>ERRATA-0025</td><td>v1.0–v1.3a</td><td>全部（D 側有等待週期的系統，即所有 SoC 組態）</td><td><strong>高影響</strong>：DIV/DIVU/REM/REMU 的運算元來自最近的 load 時，若 load 在 WB 等待 D-port（core_mem_stall），除法器在資料有效前就鎖存轉送值，結果錯誤（例：lw;lw;remu 123,17 得 0）。lockstep TB 的 load 為組合回應而未發現。修正：<code>md_start</code> 加 <code>!core_mem_stall</code>。驗收：V1 repro（beh/t28）與 riscv-dv seed 2026090001/2026090002（D-port 等待週期開啟）。</td><td>v1.3a.1</td><td><span class="c f">fixed (v1.3a.1)</span></td></tr>
+<tr><td>ERRATA-0026</td><td>v1.3a–v1.3a.1</td><td>Verilator 使用者</td><td><code>rtl/csr.v</code> 無法以 Verilator 5.040 elaborate：PMP_ENTRIES 檢查使用未定義函式（Verilator 在未採用的 generate 分支也報錯）；<code>pmp_index()</code> 函式觸發 Verilator 內部 V3Gate assertion。修正：改用 generate 內 <code>$error</code>（Verilator/VCS/DC 皆在非法值報錯、合法值通過），pmp_index 改為連續 wire。行為不變。來源：release 匯出檢查。</td><td>v1.3a.2</td><td><span class="c f">fixed (v1.3a.2)</span></td></tr>
+<tr><td>ERRATA-0027</td><td>v1.3b-rc1</td><td>全部</td><td>（形式驗證 FV-WFI-01）WFI 睡眠中於 core_mem_stall=1 時被喚醒（中斷或 debug haltreq），redirect 被 stall 擋下但 <code>wfi_sleep</code> 仍清除，仍在 EX/WB 的已 commit WFI 再 commit 一次（minstret 重複計數；中斷喚醒時可能再次入睡）。與 ERRATA-0022 同型。修正：喚醒與 EX/WB 釋放皆以 !core_mem_stall 為條件。</td><td>v1.3b</td><td><span class="c f">fixed (v1.3b)</span></td></tr>
+<tr><td>ERRATA-0028</td><td>v1.0–v1.3b</td><td>全部</td><td>本身被預測為 taken 的 load/store/AMO，在 MEM 階段由自己的誤判修正 redirect 取消了匯流排存取（含 PMP 資料檢查與 data trigger），但指令仍 retire：store 遺失、load 取得舊值。完整 BTB tag 下需 BTB 舊項目才會觸發——例如在 SRAM 中覆寫程式碼（開機載入器、overlay）後於同一位址執行（fence.i 不清 BTB）；部分 tag 或預測器故障（lockstep 情境）亦會觸發。修正：只有較舊（WB 階段）的 redirect 取消 MEM 階段。新增 BP_CHAOS 預測器故障模型回歸（<code>dv/regress/run_bp_chaos.sh</code>，納入 merge gate）。來源：perf／DCLS 線。</td><td>v1.3b</td><td><span class="c f">fixed (v1.3b)</span></td></tr>
+<tr><td>ERRATA-0029</td><td>v1.0–v1.3b</td><td>RV32A=1</td><td>LR/SC 預約（<code>amo_res_valid</code>）在任何 pc_redirect 都被清除，包括 LR 本身或 LR 與 SC 之間指令的 MEM 階段預測修正。BTB 只在 branch/JAL 更新、fence.i 不清 BTB，所以程式碼改寫（＋fence.i）後若 LR 位於有舊 BTB 項目的 PC，每次都被誤判、SC 永遠失敗，受限 LR/SC 迴圈失去前進保證（非資料錯誤）。另：舊項目使該 PC 的非分支指令每次執行都多一次 flush。預設組態 RV32A=0 不受影響。暫時避開：RV32A 組態中 LR/SC 迴圈放在不會被改寫的程式區（如 ROM），或改用 AMO。修正方向：只在 WB 階段 redirect 清預約（同 ERRATA-0028）；發現非分支被預測 taken 時清該 BTB 項目；fence.i 清 BTB valid。來源：fault-coverage 線（<code>dv/fault/directed/lrsc_stale_btb.S</code>）。</td><td>v1.3c</td><td><span class="c p">planned</span></td></tr>
+<tr><td>Trigger 合法化</td><td>v1.0–v1.2</td><td>全部（debug）</td><td>M-mode 寫入 action=0 的 mcontrol6 會讀回有效但永遠不觸發的 trigger。修正：只接受 type 6 + dmode=1 + action=1，其他讀回 type 15。原排 v1.2，因需同步更新 debug 測試期望值改排 v1.3。</td><td>v1.3</td><td><span class="c p">planned</span></td></tr>
+</table></div>
+<p>PMP_ENTRIES 只支援 0、4、8（ADR-0024）；v1.3 起其他值在 elaboration 時報錯。</p>
+<p>實作選擇（非 errata）：非法 16-bit 指令的 mtval 為 0，非法 32-bit 指令的 mtval 為指令內容；兩者皆符合 privileged spec。v1.2 中斷在 WB 為 CSR 寫入時延後一條，連續大量 CSR 寫入會拉長中斷延遲（120 條連續 <code>csrw</code> 約 107 拍），v1.3 將縮小延後範圍。</p>
+
+<h2>SoC（參考 SoC，<code>soc/rtl</code>、<code>rtl/soc</code>）</h2>
+<div class="tw"><table>
+<tr><th>編號</th><th>說明</th><th>修正版本</th><th>狀態</th></tr>
+<tr><td>SOC-ERRATA-0001</td><td><code>rtl/soc/dtm.v</code> 的 tck/tms/tdi 未同步即進入系統時脈域（CDC 缺陷）。修正：2-flop 同步 + 同步後 tck 邊緣偵測；限制 f<sub>clk</sub> ≥ 8 × f<sub>tck</sub>。</td><td>SoC v1.3</td><td><span class="c f">fixed (v1.3a)</span></td></tr>
+<tr><td>SOC-ERRATA-0002</td><td><code>rtl/soc/dm.v</code> 只受 POR 重置，系統重置（WDT、ndmreset）發生在 debug 交易中途時留下過時的 resume ack 或命令結果；cmderr 清除與命令錯誤同拍會掉錯誤。修正：系統重置期間中止/遮罩 DM 交易。</td><td>SoC v1.3</td><td><span class="c f">fixed (v1.3a)</span></td></tr>
+<tr><td>SOC-ERRATA-0003</td><td>SoC 獨立審查：PLIC claim 套用 threshold、complete 未檢查 enable、enable 未依 byte strobe、64 MB 窗每 16 MB 重疊；同拍多筆匯流排錯誤遺失；AXI WRAP burst 位址錯誤；重置產生器註解與行為不符。</td><td>SoC v1.3</td><td><span class="c f">fixed (v1.3a)</span></td></tr>
+<tr><td>SOC-ERRATA-0008</td><td>v1.3a 的 SYSCTL：軟體清除 BERR_STAT.V 與新的單筆匯流排錯誤同拍時誤設 OVF（無紀錄遺失）。修正：OVF 只在同拍多筆錯誤或 V 未被清除時設定。來源：pydv。</td><td>SoC v1.3a.1</td><td><span class="c f">fixed (v1.3a.1)</span></td></tr>
+<tr><td>SOC-ERRATA-0009</td><td>I2C master 50 % duty violates Fast-mode tLOW at 400 kHz; v1.3b adds SCL low/high setting.</td><td>SoC v1.3b</td><td><span class="c f">fixed (v1.3b)</span></td></tr>
+<tr><td>SOC-ERRATA-0004</td><td><code>rtl/soc/dm.v</code>：dmactive=0 時未重置 DM 狀態；data0/data1 保留舊值，且在非啟動狀態仍接受寫入（debug spec §3.12.2 dmactive=0 時 DM 應保持重置）。 來源：pydv JTAG DTM/DM 環境（<code>flow/jobs/pydv-jtag/</code>）。</td><td>SoC v1.3</td><td><span class="c f">fixed (v1.3b)</span></td></tr>
+<tr><td>SOC-ERRATA-0005</td><td><code>rtl/soc/dm.v</code>：任何 resumereq=0 的 dmcontrol 寫入都會清除 any/allresumeack（應只在 resumereq 寫 1 時清除）。 來源：pydv JTAG DTM/DM 環境（<code>flow/jobs/pydv-jtag/</code>）。</td><td>SoC v1.3</td><td><span class="c f">fixed (v1.3b)</span></td></tr>
+<tr><td>SOC-ERRATA-0006</td><td><code>rtl/soc/dm.v</code>：haltreq=1 時 resumereq 未被忽略（spec：同時寫入時忽略 resumereq）。 來源：pydv JTAG DTM/DM 環境（<code>flow/jobs/pydv-jtag/</code>）。</td><td>SoC v1.3</td><td><span class="c f">fixed (v1.3b)</span></td></tr>
+<tr><td>SOC-ERRATA-0007</td><td><code>rtl/soc/dm.v</code>：abstract command 的 postexec=1 被默默接受（無 program buffer），應回 cmderr=2（not supported）。 來源：pydv JTAG DTM/DM 環境（<code>flow/jobs/pydv-jtag/</code>）。</td><td>SoC v1.3</td><td><span class="c f">fixed (v1.3b)</span></td></tr>
+<tr><td>SOC-ERRATA-0010</td><td>SYSCTL ECC_CNT（0x028）：軟體寫入清除與 <code>ecc_ce_i</code> 同拍時，遞增覆蓋清除，計數未歸零（只在 MEM_ECC=1 組態可能發生；預設組態 ecc_ce_i 恆為 0）。v1.3c 修正為清除優先、同拍事件計為 1，並在 datasheet 註明。來源：pydv。</td><td>SoC v1.3c</td><td><span class="c p">planned</span></td></tr>
+<tr><td>SOC-ERRATA-0011</td><td>SYSCTL 檔頭註解稱 0x014..0x02C 在功能不存在時讀 0、忽略寫入，但 RTL 未依 has_lockstep_i/has_ecc_i 閘控（只有 ECC_CTRL 寫入有閘控）。決定：不改 RTL；功能是否存在由 SAFETY_STAT（0x018）的 HAS_ECC/HAS_LOCKSTEP 位元判斷，功能不存在時相關狀態輸入在頂層綁 0、讀值為 0，控制位元可寫但無作用；SAFETY_CTRL 永遠存在。v1.3c 更正檔頭與 datasheet 文字。</td><td>SoC v1.3c（文件）</td><td><span class="c p">planned</span></td></tr>
+</table></div>
+<p>DM 記憶體存取：v1.3b 起提供 System Bus Access（sbcs/sbaddress0/sbdata0，8/16/32-bit、autoincrement，SoC crossbar 第三個 AXI4-Lite master、優先權最低；IP owner 2026-11-26 核准）。progbufsize 仍為 0。</p>
+</main></body></html>

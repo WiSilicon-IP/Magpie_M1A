@@ -2,6 +2,17 @@
   "id": "cpu.cpu_m1a",
   "name": "cpu_m1a",
   "display_name": "Magpie_M1A — RV32IMC + Zba/Zbb/Zbs + Zicond CPU core",
+  "version": "1.3b",
+  "errata_fixed": [
+    "ERRATA-0003 (ADR-0027)",
+    "ERRATA-0004 (ADR-0028)",
+    "ERRATA-0005 (ADR-0028)",
+    "ERRATA-0010 (ADR-0028)",
+    "ERRATA-0006/0007/0013/0014/0015/0016/0020 (v1.3a, ADR-0029)",
+    "ERRATA-0025 (v1.3a.1)",
+    "ERRATA-0026 (v1.3a.2)",
+    "ERRATA-0008/0012/0017/0019/0021/0022/0023/0024/0027/0028 (v1.3b, ADR-0030)"
+  ],
   "kind": "cpu",
   "isa": "RV32IMC_Zba_Zbb_Zbs_Zicond_Zicsr_Zifencei",
   "privilege": "machine",
@@ -21,42 +32,96 @@
     ]
   },
   "interfaces": [
-    { "name": "imem", "protocol": "valid-ready", "role": "manager" },
-    { "name": "dmem", "protocol": "valid-ready", "role": "manager" },
-    { "name": "M_AXI_I", "protocol": "axi4-lite", "role": "manager", "optional": true },
-    { "name": "M_AXI_D", "protocol": "axi4-lite", "role": "manager", "optional": true }
+    {
+      "name": "imem",
+      "protocol": "valid-ready",
+      "role": "manager"
+    },
+    {
+      "name": "dmem",
+      "protocol": "valid-ready",
+      "role": "manager"
+    },
+    {
+      "name": "M_AXI_I",
+      "protocol": "axi4-lite",
+      "role": "manager",
+      "optional": true
+    },
+    {
+      "name": "M_AXI_D",
+      "protocol": "axi4-lite",
+      "role": "manager",
+      "optional": true
+    }
   ],
   "top_modules": {
     "native": "cpu_m1_top",
     "axi4_lite": "cpu_m1_axil_top",
-    "reference_soc": "cpu_m1_soc_top"
+    "reference_soc": "magpie_soc_top"
   },
   "rtl": {
     "filelist": "rtl/filelist.f",
     "soc_dir": "rtl/soc"
   },
   "reference_soc": {
-    "peripherals": ["clint", "plic", "uart", "boot-rom", "sram", "debug-module"],
+    "top": "magpie_soc_top",
+    "filelist": "soc/rtl/magpie_soc.f",
+    "interconnect": "axi_xbar 2M x 5S (I-side: ROM+SRAM only) + axi2apb (8 x 4 KB APB4 slots)",
+    "peripherals": [
+      "boot-rom",
+      "sram",
+      "clint",
+      "plic(15 src, level gateways)",
+      "apb_uart",
+      "apb_i2c",
+      "apb_spi",
+      "apb_gpio",
+      "apb_timer",
+      "apb_wdt",
+      "apb_can",
+      "soc_sysctl",
+      "debug-module(jtag)"
+    ],
     "address_map": {
-      "ram_sram": "0x2000_0000",
-      "clint": "0x0200_0000",
-      "plic": "0x0C00_0000",
-      "uart": "0x1000_0000"
-    }
+      "boot_rom": "0x0000_0000/16KB",
+      "clint": "0x0200_0000/64KB",
+      "plic": "0x0C00_0000/64MB",
+      "apb": "0x1000_0000/32KB (uart,i2c,spi,gpio,timer,wdt,can,sysctl)",
+      "sram": "0x2000_0000/128KB"
+    },
+    "plic_sources": {
+      "1": "uart",
+      "2": "i2c",
+      "3": "spi",
+      "4": "gpio",
+      "5": "timer",
+      "6": "wdt",
+      "7": "can",
+      "8": "bus_error"
+    },
+    "datasheet": "docs/datasheet/magpie_m1a_soc_datasheet.html"
   },
   "verification": {
     "authority": "spike-per-commit-lockstep",
+    "report": "docs/reports/cpu_v1.1_verification.html",
     "riscv_arch_test": "74/74 (IMC)",
-    "line_coverage": "100%"
+    "riscv_dv_sync": "110,994 instr, 0 divergence (v1.1)",
+    "irq_latency_sweep": "280/280 (v1.1)",
+    "soc_firmware": "13/13",
+    "note": "coverage closure and async-interrupt lockstep in progress (CPU re-verification plan)"
   },
   "process_trial": {
-    "note": "synthesis trial on a 28 nm process — indicative, not production sign-off",
-    "coremark_per_mhz": 3.23,
-    "fmax_mhz": 700,
-    "kge": 80.7
+    "note": "DC synthesis trial, 28 nm SVT standard-cell library (STDCELL_SVT, see tech/*.cfg), ss0p81v125c - indicative, not sign-off",
+    "clock_ns_met": 2.0,
+    "kge_at_2ns": 80.9,
+    "wns_ns_at_1p5": -0.032,
+    "details": "docs/datasheet/magpie_m1a_cpu_datasheet.html#ppa"
   },
   "docs": {
-    "spec": "docs/microarchitecture.md",
+    "cpu_datasheet": "docs/datasheet/magpie_m1a_cpu_datasheet.html",
+    "soc_datasheet": "docs/datasheet/magpie_m1a_soc_datasheet.html",
+    "adr": "docs/adr/",
     "readme": "README.md"
   }
 }

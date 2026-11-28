@@ -1,0 +1,185 @@
+<!doctype html>
+<!--
+  Magpie_M1A datasheet template (v1.0) — copy to <ip>/docs/<ip>_datasheet.html
+  Rules (see datasheet_guide.html):
+   * single self-contained file: no external CSS/JS/fonts/images (works offline, emailed, printed)
+   * keep every section id and its order; write "N/A — reason" instead of deleting a section
+   * every number states its source (log/report path) and conditions; mark trial vs sign-off
+   * block diagram and timing are inline SVG; colours only via the CSS variables below
+   * replace every {{PLACEHOLDER}}; tools/check_datasheet.py rejects files that still contain "{{"
+-->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{IP_NAME}} Datasheet</title>
+<meta name="magpie:doc" content="datasheet">
+<meta name="magpie:ip" content="{{DESIGN_ID}}">
+<meta name="magpie:version" content="{{VERSION}}">
+<style>
+:root{--bg:#ffffff;--fg:#1b2026;--muted:#5b6672;--line:#d6dbe0;--panel:#f5f7f8;--accent:#0f6e6a;
+--ok:#2d7a3a;--okbg:#e3f2e5;--warn:#a45a00;--warnbg:#fbefdc;--bad:#b0322b;--badbg:#f8e4e2}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--fg:#e4e8ec;--muted:#9aa5b0;--line:#2e3740;--panel:#1b2127;
+--accent:#4cc2b9;--ok:#6fcf7e;--okbg:#173320;--warn:#f0a94a;--warnbg:#3a2a12;--bad:#f07a72;--badbg:#3d1c1a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.65 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:28px 16px 64px}
+header{border-bottom:2px solid var(--accent);padding-bottom:14px;margin-bottom:6px}
+.brand{font:600 12px/1 Consolas,monospace;letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+h1{font-size:28px;margin:6px 0 2px}
+.sub{color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--muted);margin-top:8px}
+h2{font-size:18px;margin:34px 0 10px;padding-top:6px;border-top:1px solid var(--line)}
+h2 .n{color:var(--accent);font-family:Consolas,monospace;margin-right:8px}
+h3{font-size:15px;margin:20px 0 6px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--panel);color:var(--muted);font-size:12px;letter-spacing:.03em}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:5px;margin:8px 0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+code{font-family:Consolas,"IBM Plex Mono",monospace;font-size:.9em}
+.chip{display:inline-block;font-size:11.5px;font-weight:700;padding:0 8px;border-radius:10px;line-height:20px}
+.ok{background:var(--okbg);color:var(--ok)}.warn{background:var(--warnbg);color:var(--warn)}.bad{background:var(--badbg);color:var(--bad)}
+.feat{columns:2 320px;padding-left:18px}
+.fig{border:1px solid var(--line);border-radius:5px;padding:10px;overflow-x:auto;background:var(--panel)}
+.fig svg{display:block;width:100%;height:auto;min-width:640px}
+.fig svg .box{fill:var(--bg);stroke:var(--fg);stroke-width:1.3}
+.fig svg .hi{fill:var(--okbg);stroke:var(--accent);stroke-width:1.5}
+.fig svg text{fill:var(--fg);font:13px system-ui,sans-serif}
+.fig svg .s{fill:var(--muted);font-size:11px}
+.fig svg .ln{stroke:var(--fg);stroke-width:1.5;fill:none}
+.cap{font-size:12px;color:var(--muted);margin-top:4px}
+.note{background:var(--warnbg);border-radius:4px;padding:10px 14px}
+@media print{h2{break-after:avoid}.tw,.fig{break-inside:avoid}}
+</style>
+</head>
+<body><main>
+
+<header>
+  <div class="brand">Magpie_M1A · Datasheet</div>
+  <h1>{{IP_NAME}}</h1>
+  <div class="sub">{{ONE_LINE_DESCRIPTION}}</div>
+  <div class="meta">
+    <span>design_id <code>{{DESIGN_ID}}</code></span>
+    <span>version {{VERSION}}</span>
+    <span>RTL commit <code>{{GIT_SHA}}</code></span>
+    <span>date {{YYYY-MM-DD}}</span>
+    <span>status <span class="chip {{ok|warn|bad}}">{{draft | qualified-mvp | production-qualified}}</span></span>
+  </div>
+</header>
+
+<section id="overview">
+<h2><span class="n">1</span>概述與特色</h2>
+<p>{{2–4 句：這個 IP 是什麼、給誰用、在 Magpie_M1A SoC 中的角色。}}</p>
+<ul class="feat">
+  <li>{{特色 1（具體、可驗證，例如「APB4，0 wait state 讀寫」）}}</li>
+  <li>{{特色 2}}</li>
+</ul>
+</section>
+
+<section id="block-diagram">
+<h2><span class="n">2</span>方塊圖</h2>
+<div class="fig">
+<svg viewBox="0 0 760 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="{{IP_NAME}} block diagram">
+  <!-- {{replace: inline SVG, classes box / hi / ln / s only}} -->
+  <rect class="box" x="20" y="80" width="140" height="60" rx="4"/><text x="90" y="115" text-anchor="middle">APB4 slave</text>
+  <rect class="hi" x="230" y="60" width="300" height="100" rx="4"/><text x="380" y="115" text-anchor="middle">{{core function}}</text>
+  <rect class="box" x="600" y="80" width="140" height="60" rx="4"/><text x="670" y="115" text-anchor="middle">pins</text>
+  <path class="ln" d="M160 110 H230 M530 110 H600"/>
+</svg>
+</div>
+<div class="cap">圖 1. {{caption}}</div>
+</section>
+
+<section id="interfaces">
+<h2><span class="n">3</span>介面與腳位</h2>
+<div class="tw"><table>
+<tr><th>訊號</th><th>方向</th><th class="num">寬度</th><th>時脈域</th><th>說明</th></tr>
+<tr><td><code>{{pclk}}</code></td><td>in</td><td class="num">1</td><td>—</td><td>{{}}</td></tr>
+</table></div>
+<p>{{匯流排協定與支援程度（例如 APB4：PSTRB 支援、PPROT 忽略、PSLVERR 條件）。}}</p>
+</section>
+
+<section id="parameters">
+<h2><span class="n">4</span>參數</h2>
+<div class="tw"><table>
+<tr><th>參數</th><th>預設</th><th>合法範圍</th><th>說明 / 對面積的影響</th></tr>
+<tr><td><code>{{PARAM}}</code></td><td>{{}}</td><td>{{}}</td><td>{{}}</td></tr>
+</table></div>
+</section>
+
+<section id="registers">
+<h2><span class="n">5</span>暫存器摘要</h2>
+<p>基底位址 <code>{{0x1000_x000}}</code>（SoC 預設）。完整位元欄位見 <a href="{{regs html link}}">暫存器手冊</a>；C header <code>{{sw/xxx_regs.h}}</code>。表格由 regtool 產生，勿手改。</p>
+<div class="tw"><table>
+<tr><th class="num">偏移</th><th>名稱</th><th>存取</th><th class="num">重置值</th><th>說明</th></tr>
+<tr><td class="num"><code>0x000</code></td><td>{{}}</td><td>{{RW/RO/W1C}}</td><td class="num"><code>{{}}</code></td><td>{{}}</td></tr>
+</table></div>
+</section>
+
+<section id="operation">
+<h2><span class="n">6</span>功能說明與操作流程</h2>
+<p>{{運作原理；程式設計流程（初始化 → 操作 → 中斷處理），附 C 片段。}}</p>
+</section>
+
+<section id="timing">
+<h2><span class="n">7</span>時序</h2>
+<p>{{匯流排時序（存取幾拍）、外部介面時序（例如 SCK 相位、I2C tSU/tHD、CAN bit timing），用 inline SVG 波形或表格；註明在多少 MHz 下的數值。}}</p>
+</section>
+
+<section id="clock-reset-irq">
+<h2><span class="n">8</span>時脈、重置與中斷</h2>
+<ul>
+  <li>時脈：{{}}</li>
+  <li>重置：{{同步/非同步、重置後狀態}}</li>
+  <li>中斷：{{來源、準位/邊緣、清除方式、SoC PLIC source ID}}</li>
+</ul>
+</section>
+
+<section id="ppa">
+<h2><span class="n">9</span>PPA（含條件）</h2>
+<div class="tw"><table>
+<tr><th>項目</th><th class="num">數值</th><th>條件</th><th>來源</th><th>狀態</th></tr>
+<tr><td>面積</td><td class="num">{{x kGE / µm²}}</td><td>{{28 nm STDCELL_SVT SVT, ssg0p81v125c, DC X-2025.06-SP3 compile_ultra}}</td><td><code>{{report path}}</code></td><td><span class="chip warn">trial</span></td></tr>
+<tr><td>Fmax / 目標</td><td class="num">{{}}</td><td>{{clock, I/O delay, uncertainty}}</td><td><code>{{}}</code></td><td><span class="chip warn">trial</span></td></tr>
+<tr><td>功耗</td><td class="num">{{}}</td><td>{{toggle 假設或 SAIF 來源}}</td><td><code>{{}}</code></td><td><span class="chip warn">trial</span></td></tr>
+</table></div>
+<p class="note">trial = DC 試合成，無 DFT／實體資訊；sign-off = APR 後 PT 多角落。kGE 以 2 輸入 NAND x1（STDCELL_NAND2_CELL）面積換算，註明換算值。</p>
+</section>
+
+<section id="verification">
+<h2><span class="n">10</span>驗證狀態</h2>
+<div class="tw"><table>
+<tr><th>項目</th><th>結果</th><th>工具</th><th>證據</th></tr>
+<tr><td>Unit testbench</td><td>{{PASS n checks}}</td><td>VCS X-2025.06-SP1</td><td><code>{{log}}</code></td></tr>
+<tr><td>Code coverage</td><td>{{line/cond/toggle/fsm %}}</td><td>VCS urg</td><td><code>{{}}</code></td></tr>
+<tr><td>協定檢查 / SVA</td><td>{{0 fail}}</td><td>{{}}</td><td><code>{{}}</code></td></tr>
+<tr><td>Lint</td><td>{{0 error / 0 warning（waiver n）}}</td><td>SpyGlass X-2025.06-SP1</td><td><code>{{}}</code></td></tr>
+<tr><td>參考 IP 對接（內部）</td><td>{{}}</td><td>testbench/</td><td>{{僅內部，交付版不含}}</td></tr>
+</table></div>
+</section>
+
+<section id="limitations">
+<h2><span class="n">11</span>限制與已知問題</h2>
+<ul><li>{{不支援的模式、已知問題、errata 編號與 workaround；沒有就寫「無已知問題（截至 commit xxx）」}}</li></ul>
+</section>
+
+<section id="integration">
+<h2><span class="n">12</span>整合注意事項與交付內容</h2>
+<ul>
+  <li>Filelist：<code>{{rtl/xxx.f}}</code>；頂層模組 <code>{{}}</code></li>
+  <li>SDC / CDC 注意事項：{{}}</li>
+  <li>交付檔案：RTL、filelist、C header、datasheet、暫存器手冊、unit TB</li>
+</ul>
+</section>
+
+<section id="revision">
+<h2><span class="n">13</span>修訂紀錄</h2>
+<div class="tw"><table>
+<tr><th>版本</th><th>日期</th><th>內容</th></tr>
+<tr><td>{{1.0}}</td><td>{{YYYY-MM-DD}}</td><td>{{初版}}</td></tr>
+</table></div>
+</section>
+
+</main></body>
+</html>

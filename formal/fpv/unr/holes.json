@@ -1,0 +1,3660 @@
+[
+  {
+    "idx": 0,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 188,
+    "expression": "Number  Term",
+    "terms": [
+      "((!cur_at_high))",
+      "is_comp_lo",
+      "((!is_comp_hi))",
+      "((!cross_assemble))",
+      "((!stall))",
+      "((!warmup))",
+      "((!redirect_warmup))",
+      "((!pc_redirect))",
+      "((!core_mem_stall))",
+      "((!debug_mode))",
+      "((!bp_predict_taken))",
+      "((!ras_predict_ret))"
+    ],
+    "row": "1 1 1 0 1 1 1 1 1 1 1 1",
+    "sv_expr": "((((!fv_core.u_core.cur_at_high))) == 1'b1) && ((fv_core.u_core.is_comp_lo) == 1'b1) && ((((!fv_core.u_core.is_comp_hi))) == 1'b1) && ((((!fv_core.u_core.cross_assemble))) == 1'b0) && ((((!fv_core.u_core.stall))) == 1'b1) && ((((!fv_core.u_core.warmup))) == 1'b1) && ((((!fv_core.u_core.redirect_warmup))) == 1'b1) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b1) && ((((!fv_core.u_core.bp_predict_taken))) == 1'b1) && ((((!fv_core.u_core.ras_predict_ret))) == 1'b1)",
+    "label": "U0_core_L188_111011111111"
+  },
+  {
+    "idx": 1,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 188,
+    "expression": "Number  Term",
+    "terms": [
+      "((!cur_at_high))",
+      "is_comp_lo",
+      "((!is_comp_hi))",
+      "((!cross_assemble))",
+      "((!stall))",
+      "((!warmup))",
+      "((!redirect_warmup))",
+      "((!pc_redirect))",
+      "((!core_mem_stall))",
+      "((!debug_mode))",
+      "((!bp_predict_taken))",
+      "((!ras_predict_ret))"
+    ],
+    "row": "1 1 1 1 1 1 1 1 1 0 1 1",
+    "sv_expr": "((((!fv_core.u_core.cur_at_high))) == 1'b1) && ((fv_core.u_core.is_comp_lo) == 1'b1) && ((((!fv_core.u_core.is_comp_hi))) == 1'b1) && ((((!fv_core.u_core.cross_assemble))) == 1'b1) && ((((!fv_core.u_core.stall))) == 1'b1) && ((((!fv_core.u_core.warmup))) == 1'b1) && ((((!fv_core.u_core.redirect_warmup))) == 1'b1) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b0) && ((((!fv_core.u_core.bp_predict_taken))) == 1'b1) && ((((!fv_core.u_core.ras_predict_ret))) == 1'b1)",
+    "label": "U1_core_L188_111111111011"
+  },
+  {
+    "idx": 2,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 197,
+    "expression": "Number  Term",
+    "terms": [
+      "cross_assemble",
+      "cur_at_high",
+      "((!is_comp_hi))",
+      "((!stall))",
+      "((!warmup))",
+      "((!redirect_warmup))",
+      "((!pc_redirect))",
+      "((!core_mem_stall))",
+      "((!debug_mode))",
+      "((!bp_predict_taken))",
+      "((!ras_predict_ret))"
+    ],
+    "row": "1 0 1 1 1 1 1 1 1 1 1",
+    "sv_expr": "((fv_core.u_core.cross_assemble) == 1'b1) && ((fv_core.u_core.cur_at_high) == 1'b0) && ((((!fv_core.u_core.is_comp_hi))) == 1'b1) && ((((!fv_core.u_core.stall))) == 1'b1) && ((((!fv_core.u_core.warmup))) == 1'b1) && ((((!fv_core.u_core.redirect_warmup))) == 1'b1) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b1) && ((((!fv_core.u_core.bp_predict_taken))) == 1'b1) && ((((!fv_core.u_core.ras_predict_ret))) == 1'b1)",
+    "label": "U2_core_L197_10111111111"
+  },
+  {
+    "idx": 3,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 197,
+    "expression": "Number  Term",
+    "terms": [
+      "cross_assemble",
+      "cur_at_high",
+      "((!is_comp_hi))",
+      "((!stall))",
+      "((!warmup))",
+      "((!redirect_warmup))",
+      "((!pc_redirect))",
+      "((!core_mem_stall))",
+      "((!debug_mode))",
+      "((!bp_predict_taken))",
+      "((!ras_predict_ret))"
+    ],
+    "row": "1 1 1 1 0 1 1 1 1 1 1",
+    "sv_expr": "((fv_core.u_core.cross_assemble) == 1'b1) && ((fv_core.u_core.cur_at_high) == 1'b1) && ((((!fv_core.u_core.is_comp_hi))) == 1'b1) && ((((!fv_core.u_core.stall))) == 1'b1) && ((((!fv_core.u_core.warmup))) == 1'b0) && ((((!fv_core.u_core.redirect_warmup))) == 1'b1) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b1) && ((((!fv_core.u_core.bp_predict_taken))) == 1'b1) && ((((!fv_core.u_core.ras_predict_ret))) == 1'b1)",
+    "label": "U3_core_L197_11110111111"
+  },
+  {
+    "idx": 4,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 197,
+    "expression": "Number  Term",
+    "terms": [
+      "cross_assemble",
+      "cur_at_high",
+      "((!is_comp_hi))",
+      "((!stall))",
+      "((!warmup))",
+      "((!redirect_warmup))",
+      "((!pc_redirect))",
+      "((!core_mem_stall))",
+      "((!debug_mode))",
+      "((!bp_predict_taken))",
+      "((!ras_predict_ret))"
+    ],
+    "row": "1 1 1 1 1 0 1 1 1 1 1",
+    "sv_expr": "((fv_core.u_core.cross_assemble) == 1'b1) && ((fv_core.u_core.cur_at_high) == 1'b1) && ((((!fv_core.u_core.is_comp_hi))) == 1'b1) && ((((!fv_core.u_core.stall))) == 1'b1) && ((((!fv_core.u_core.warmup))) == 1'b1) && ((((!fv_core.u_core.redirect_warmup))) == 1'b0) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b1) && ((((!fv_core.u_core.bp_predict_taken))) == 1'b1) && ((((!fv_core.u_core.ras_predict_ret))) == 1'b1)",
+    "label": "U4_core_L197_11111011111"
+  },
+  {
+    "idx": 5,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 226,
+    "expression": "(cdec_illegal && (cdec_expanded != 32'b0))",
+    "terms": [
+      "cdec_illegal",
+      "(cdec_expanded != 32'b0)"
+    ],
+    "row": "1 1",
+    "sv_expr": "((fv_core.u_core.cdec_illegal) == 1'b1) && (((fv_core.u_core.cdec_expanded != 32'b0)) == 1'b1)",
+    "label": "U5_core_L226_11"
+  },
+  {
+    "idx": 6,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 245,
+    "expression": "((instr_assembled[6:0] == 7'b1100111) && (instr_assembled[11:7] == 5'b0) && (instr_assembled[14:12] == 3'b0) && (instr_assembled[19:15] == 5'b1))",
+    "terms": [
+      "(instr_assembled[6:0] == 7'b1100111)",
+      "(instr_assembled[11:7] == 5'b0)",
+      "(instr_assembled[14:12] == 3'b0)",
+      "(instr_assembled[19:15] == 5'b1)"
+    ],
+    "row": "1 1 0 1",
+    "sv_expr": "(((fv_core.u_core.instr_assembled[6:0] == 7'b1100111)) == 1'b1) && (((fv_core.u_core.instr_assembled[11:7] == 5'b0)) == 1'b1) && (((fv_core.u_core.instr_assembled[14:12] == 3'b0)) == 1'b0) && (((fv_core.u_core.instr_assembled[19:15] == 5'b1)) == 1'b1)",
+    "label": "U6_core_L245_1101"
+  },
+  {
+    "idx": 7,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 249,
+    "expression": "(is_16bit_w && (cinstr == 16'h8082))",
+    "terms": [
+      "is_16bit_w",
+      "(cinstr == 16'h8082)"
+    ],
+    "row": "0 1",
+    "sv_expr": "((fv_core.u_core.is_16bit_w) == 1'b0) && (((fv_core.u_core.cinstr == 16'h8082)) == 1'b1)",
+    "label": "U7_core_L249_01"
+  },
+  {
+    "idx": 8,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 314,
+    "expression": "(pc_redirect || redirect_warmup || ((!stall)) || at_cross_boundary)",
+    "terms": [
+      "pc_redirect",
+      "redirect_warmup",
+      "((!stall))",
+      "at_cross_boundary"
+    ],
+    "row": "0 0 0 1",
+    "sv_expr": "((fv_core.u_core.pc_redirect) == 1'b0) && ((fv_core.u_core.redirect_warmup) == 1'b0) && ((((!fv_core.u_core.stall))) == 1'b0) && ((fv_core.u_core.at_cross_boundary) == 1'b1)",
+    "label": "U8_core_L314_0001"
+  },
+  {
+    "idx": 9,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 314,
+    "expression": "(pc_redirect || redirect_warmup || ((!stall)) || at_cross_boundary)",
+    "terms": [
+      "pc_redirect",
+      "redirect_warmup",
+      "((!stall))",
+      "at_cross_boundary"
+    ],
+    "row": "0 1 0 0",
+    "sv_expr": "((fv_core.u_core.pc_redirect) == 1'b0) && ((fv_core.u_core.redirect_warmup) == 1'b1) && ((((!fv_core.u_core.stall))) == 1'b0) && ((fv_core.u_core.at_cross_boundary) == 1'b0)",
+    "label": "U9_core_L314_0100"
+  },
+  {
+    "idx": 10,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 329,
+    "expression": "(at_cross_boundary && ((!warmup)) && ((!core_mem_stall)))",
+    "terms": [
+      "at_cross_boundary",
+      "((!warmup))",
+      "((!core_mem_stall))"
+    ],
+    "row": "1 0 1",
+    "sv_expr": "((fv_core.u_core.at_cross_boundary) == 1'b1) && ((((!fv_core.u_core.warmup))) == 1'b0) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1)",
+    "label": "U10_core_L329_101"
+  },
+  {
+    "idx": 11,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 365,
+    "expression": "(debug_mode || debug_halt_enter || flush_if_next || warmup || redirect_warmup)",
+    "terms": [
+      "debug_mode",
+      "debug_halt_enter",
+      "flush_if_next",
+      "warmup",
+      "redirect_warmup"
+    ],
+    "row": "0 1 0 0 0",
+    "sv_expr": "((fv_core.u_core.debug_mode) == 1'b0) && ((fv_core.u_core.debug_halt_enter) == 1'b1) && ((fv_core.u_core.flush_if_next) == 1'b0) && ((fv_core.u_core.warmup) == 1'b0) && ((fv_core.u_core.redirect_warmup) == 1'b0)",
+    "label": "U11_core_L365_01000"
+  },
+  {
+    "idx": 12,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 487,
+    "expression": "(dm_acc_en && debug_mode)",
+    "terms": [
+      "dm_acc_en",
+      "debug_mode"
+    ],
+    "row": "1 0",
+    "sv_expr": "((fv_core.u_core.dm_acc_en) == 1'b1) && ((fv_core.u_core.debug_mode) == 1'b0)",
+    "label": "U12_core_L487_10"
+  },
+  {
+    "idx": 13,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 640,
+    "expression": "(if_ex_valid && (branch_taken | id_is_jal | id_is_jalr))",
+    "terms": [
+      "if_ex_valid",
+      "(branch_taken | id_is_jal | id_is_jalr)"
+    ],
+    "row": "0 1",
+    "sv_expr": "((fv_core.u_core.if_ex_valid) == 1'b0) && (((fv_core.u_core.branch_taken | fv_core.u_core.id_is_jal | fv_core.u_core.id_is_jalr)) == 1'b1)",
+    "label": "U13_core_L640_01"
+  },
+  {
+    "idx": 14,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 642,
+    "expression": "(if_ex_valid && if_ex_pred_taken && ex_actual_taken && ((!if_ex_pred_ras)) && (if_ex_pred_target != ex_actual_target))",
+    "terms": [
+      "if_ex_valid",
+      "if_ex_pred_taken",
+      "ex_actual_taken",
+      "((!if_ex_pred_ras))",
+      "(if_ex_pred_target != ex_actual_target)"
+    ],
+    "row": "0 1 1 1 1",
+    "sv_expr": "((fv_core.u_core.if_ex_valid) == 1'b0) && ((fv_core.u_core.if_ex_pred_taken) == 1'b1) && ((fv_core.u_core.ex_actual_taken) == 1'b1) && ((((!fv_core.u_core.if_ex_pred_ras))) == 1'b1) && (((fv_core.u_core.if_ex_pred_target != fv_core.u_core.ex_actual_target)) == 1'b1)",
+    "label": "U14_core_L642_01111"
+  },
+  {
+    "idx": 15,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 642,
+    "expression": "(if_ex_valid && if_ex_pred_taken && ex_actual_taken && ((!if_ex_pred_ras)) && (if_ex_pred_target != ex_actual_target))",
+    "terms": [
+      "if_ex_valid",
+      "if_ex_pred_taken",
+      "ex_actual_taken",
+      "((!if_ex_pred_ras))",
+      "(if_ex_pred_target != ex_actual_target)"
+    ],
+    "row": "1 1 0 1 1",
+    "sv_expr": "((fv_core.u_core.if_ex_valid) == 1'b1) && ((fv_core.u_core.if_ex_pred_taken) == 1'b1) && ((fv_core.u_core.ex_actual_taken) == 1'b0) && ((((!fv_core.u_core.if_ex_pred_ras))) == 1'b1) && (((fv_core.u_core.if_ex_pred_target != fv_core.u_core.ex_actual_target)) == 1'b1)",
+    "label": "U15_core_L642_11011"
+  },
+  {
+    "idx": 16,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 655,
+    "expression": "(if_ex_valid && (id_is_branch | id_is_jal) && ((!stall)) && ((!pc_redirect)) && ((!debug_mode)))",
+    "terms": [
+      "if_ex_valid",
+      "(id_is_branch | id_is_jal)",
+      "((!stall))",
+      "((!pc_redirect))",
+      "((!debug_mode))"
+    ],
+    "row": "0 1 1 1 1",
+    "sv_expr": "((fv_core.u_core.if_ex_valid) == 1'b0) && (((fv_core.u_core.id_is_branch | fv_core.u_core.id_is_jal)) == 1'b1) && ((((!fv_core.u_core.stall))) == 1'b1) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b1)",
+    "label": "U16_core_L655_01111"
+  },
+  {
+    "idx": 17,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 655,
+    "expression": "(if_ex_valid && (id_is_branch | id_is_jal) && ((!stall)) && ((!pc_redirect)) && ((!debug_mode)))",
+    "terms": [
+      "if_ex_valid",
+      "(id_is_branch | id_is_jal)",
+      "((!stall))",
+      "((!pc_redirect))",
+      "((!debug_mode))"
+    ],
+    "row": "1 1 1 1 0",
+    "sv_expr": "((fv_core.u_core.if_ex_valid) == 1'b1) && (((fv_core.u_core.id_is_branch | fv_core.u_core.id_is_jal)) == 1'b1) && ((((!fv_core.u_core.stall))) == 1'b1) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b0)",
+    "label": "U17_core_L655_11110"
+  },
+  {
+    "idx": 18,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 667,
+    "expression": "(if_ex_valid && id_is_jal && (id_rd_idx == 5'b1) && ((!stall)) && ((!pc_redirect)) && ((!core_mem_stall)))",
+    "terms": [
+      "if_ex_valid",
+      "id_is_jal",
+      "(id_rd_idx == 5'b1)",
+      "((!stall))",
+      "((!pc_redirect))",
+      "((!core_mem_stall))"
+    ],
+    "row": "0 1 1 1 1 1",
+    "sv_expr": "((fv_core.u_core.if_ex_valid) == 1'b0) && ((fv_core.u_core.id_is_jal) == 1'b1) && (((fv_core.u_core.id_rd_idx == 5'b1)) == 1'b1) && ((((!fv_core.u_core.stall))) == 1'b1) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1)",
+    "label": "U18_core_L667_011111"
+  },
+  {
+    "idx": 19,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 667,
+    "expression": "(if_ex_valid && id_is_jal && (id_rd_idx == 5'b1) && ((!stall)) && ((!pc_redirect)) && ((!core_mem_stall)))",
+    "terms": [
+      "if_ex_valid",
+      "id_is_jal",
+      "(id_rd_idx == 5'b1)",
+      "((!stall))",
+      "((!pc_redirect))",
+      "((!core_mem_stall))"
+    ],
+    "row": "1 1 1 0 1 1",
+    "sv_expr": "((fv_core.u_core.if_ex_valid) == 1'b1) && ((fv_core.u_core.id_is_jal) == 1'b1) && (((fv_core.u_core.id_rd_idx == 5'b1)) == 1'b1) && ((((!fv_core.u_core.stall))) == 1'b0) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1)",
+    "label": "U19_core_L667_111011"
+  },
+  {
+    "idx": 20,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 669,
+    "expression": "(ras_push_commit && ((!debug_mode)))",
+    "terms": [
+      "ras_push_commit",
+      "((!debug_mode))"
+    ],
+    "row": "1 0",
+    "sv_expr": "((fv_core.u_core.ras_push_commit) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b0)",
+    "label": "U20_core_L669_10"
+  },
+  {
+    "idx": 21,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 686,
+    "expression": "(if_ex_valid && id_is_muldiv && id_md_is_div && ((!md_result_valid)))",
+    "terms": [
+      "if_ex_valid",
+      "id_is_muldiv",
+      "id_md_is_div",
+      "((!md_result_valid))"
+    ],
+    "row": "0 1 1 1",
+    "sv_expr": "((fv_core.u_core.if_ex_valid) == 1'b0) && ((fv_core.u_core.id_is_muldiv) == 1'b1) && ((fv_core.u_core.id_md_is_div) == 1'b1) && ((((!fv_core.u_core.md_result_valid))) == 1'b1)",
+    "label": "U21_core_L686_0111"
+  },
+  {
+    "idx": 22,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 693,
+    "expression": "Number  Term",
+    "terms": [
+      "if_ex_valid",
+      "id_is_muldiv",
+      "id_md_is_div",
+      "((!md_started))",
+      "((!md_result_valid))",
+      "((!hz_operand_stall))",
+      "((!pc_redirect))",
+      "((!warmup))",
+      "((!redirect_warmup))",
+      "((!debug_mode))"
+    ],
+    "row": "0 1 1 1 1 1 1 1 1 1",
+    "sv_expr": "((fv_core.u_core.if_ex_valid) == 1'b0) && ((fv_core.u_core.id_is_muldiv) == 1'b1) && ((fv_core.u_core.id_md_is_div) == 1'b1) && ((((!fv_core.u_core.md_started))) == 1'b1) && ((((!fv_core.u_core.md_result_valid))) == 1'b1) && ((((!fv_core.u_core.hz_operand_stall))) == 1'b1) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.warmup))) == 1'b1) && ((((!fv_core.u_core.redirect_warmup))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b1)",
+    "label": "U22_core_L693_0111111111"
+  },
+  {
+    "idx": 23,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 693,
+    "expression": "Number  Term",
+    "terms": [
+      "if_ex_valid",
+      "id_is_muldiv",
+      "id_md_is_div",
+      "((!md_started))",
+      "((!md_result_valid))",
+      "((!hz_operand_stall))",
+      "((!pc_redirect))",
+      "((!warmup))",
+      "((!redirect_warmup))",
+      "((!debug_mode))"
+    ],
+    "row": "1 1 1 1 1 1 1 0 1 1",
+    "sv_expr": "((fv_core.u_core.if_ex_valid) == 1'b1) && ((fv_core.u_core.id_is_muldiv) == 1'b1) && ((fv_core.u_core.id_md_is_div) == 1'b1) && ((((!fv_core.u_core.md_started))) == 1'b1) && ((((!fv_core.u_core.md_result_valid))) == 1'b1) && ((((!fv_core.u_core.hz_operand_stall))) == 1'b1) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.warmup))) == 1'b0) && ((((!fv_core.u_core.redirect_warmup))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b1)",
+    "label": "U23_core_L693_1111111011"
+  },
+  {
+    "idx": 24,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 693,
+    "expression": "Number  Term",
+    "terms": [
+      "if_ex_valid",
+      "id_is_muldiv",
+      "id_md_is_div",
+      "((!md_started))",
+      "((!md_result_valid))",
+      "((!hz_operand_stall))",
+      "((!pc_redirect))",
+      "((!warmup))",
+      "((!redirect_warmup))",
+      "((!debug_mode))"
+    ],
+    "row": "1 1 1 1 1 1 1 1 0 1",
+    "sv_expr": "((fv_core.u_core.if_ex_valid) == 1'b1) && ((fv_core.u_core.id_is_muldiv) == 1'b1) && ((fv_core.u_core.id_md_is_div) == 1'b1) && ((((!fv_core.u_core.md_started))) == 1'b1) && ((((!fv_core.u_core.md_result_valid))) == 1'b1) && ((((!fv_core.u_core.hz_operand_stall))) == 1'b1) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.warmup))) == 1'b1) && ((((!fv_core.u_core.redirect_warmup))) == 1'b0) && ((((!fv_core.u_core.debug_mode))) == 1'b1)",
+    "label": "U24_core_L693_1111111101"
+  },
+  {
+    "idx": 25,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 693,
+    "expression": "Number  Term",
+    "terms": [
+      "if_ex_valid",
+      "id_is_muldiv",
+      "id_md_is_div",
+      "((!md_started))",
+      "((!md_result_valid))",
+      "((!hz_operand_stall))",
+      "((!pc_redirect))",
+      "((!warmup))",
+      "((!redirect_warmup))",
+      "((!debug_mode))"
+    ],
+    "row": "1 1 1 1 1 1 1 1 1 0",
+    "sv_expr": "((fv_core.u_core.if_ex_valid) == 1'b1) && ((fv_core.u_core.id_is_muldiv) == 1'b1) && ((fv_core.u_core.id_md_is_div) == 1'b1) && ((((!fv_core.u_core.md_started))) == 1'b1) && ((((!fv_core.u_core.md_result_valid))) == 1'b1) && ((((!fv_core.u_core.hz_operand_stall))) == 1'b1) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.warmup))) == 1'b1) && ((((!fv_core.u_core.redirect_warmup))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b0)",
+    "label": "U25_core_L693_1111111110"
+  },
+  {
+    "idx": 26,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 704,
+    "expression": "(pc_redirect || debug_halt_enter || debug_mode)",
+    "terms": [
+      "pc_redirect",
+      "debug_halt_enter",
+      "debug_mode"
+    ],
+    "row": "0 1 0",
+    "sv_expr": "((fv_core.u_core.pc_redirect) == 1'b0) && ((fv_core.u_core.debug_halt_enter) == 1'b1) && ((fv_core.u_core.debug_mode) == 1'b0)",
+    "label": "U26_core_L704_010"
+  },
+  {
+    "idx": 27,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 736,
+    "expression": "(pc_redirect || debug_halt_enter || debug_mode)",
+    "terms": [
+      "pc_redirect",
+      "debug_halt_enter",
+      "debug_mode"
+    ],
+    "row": "0 1 0",
+    "sv_expr": "((fv_core.u_core.pc_redirect) == 1'b0) && ((fv_core.u_core.debug_halt_enter) == 1'b1) && ((fv_core.u_core.debug_mode) == 1'b0)",
+    "label": "U27_core_L736_010"
+  },
+  {
+    "idx": 28,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 738,
+    "expression": "(md_start && id_md_is_div)",
+    "terms": [
+      "md_start",
+      "id_md_is_div"
+    ],
+    "row": "1 0",
+    "sv_expr": "((fv_core.u_core.md_start) == 1'b1) && ((fv_core.u_core.id_md_is_div) == 1'b0)",
+    "label": "U28_core_L738_10"
+  },
+  {
+    "idx": 29,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 768,
+    "expression": "(ex_mem_is_amo_r && ex_mem_amo_is_sc_r && (amo_state == AMO_IDLE))",
+    "terms": [
+      "ex_mem_is_amo_r",
+      "ex_mem_amo_is_sc_r",
+      "(amo_state == AMO_IDLE)"
+    ],
+    "row": "0 1 1",
+    "sv_expr": "((fv_core.u_core.ex_mem_is_amo_r) == 1'b0) && ((fv_core.u_core.ex_mem_amo_is_sc_r) == 1'b1) && (((fv_core.u_core.amo_state == fv_core.u_core.AMO_IDLE)) == 1'b1)",
+    "label": "U29_core_L768_011"
+  },
+  {
+    "idx": 30,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 769,
+    "expression": "(ex_mem_sc_issue && amo_res_valid && (amo_res_addr == ex_mem_alu_result_r[31:2]))",
+    "terms": [
+      "ex_mem_sc_issue",
+      "amo_res_valid",
+      "(amo_res_addr == ex_mem_alu_result_r[31:2])"
+    ],
+    "row": "1 1 0",
+    "sv_expr": "((fv_core.u_core.ex_mem_sc_issue) == 1'b1) && ((fv_core.u_core.amo_res_valid) == 1'b1) && (((fv_core.u_core.amo_res_addr == fv_core.u_core.ex_mem_alu_result_r[31:2])) == 1'b0)",
+    "label": "U30_core_L769_110"
+  },
+  {
+    "idx": 31,
+    "module": "core",
+    "version": [
+      "0",
+      "2"
+    ],
+    "line": 773,
+    "expression": "Number  Term",
+    "terms": [
+      "(RV32A != 0)",
+      "ex_mem_valid_r",
+      "ex_mem_is_amo_r",
+      "((!ex_mem_is_misaligned_r))",
+      "((!debug_mode))",
+      "((!ex_mem_sc_fail))",
+      "(amo_state != AMO_DONE)"
+    ],
+    "row": "- 0 1 1 1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_mem_valid_r) == 1'b0) && ((fv_core.u_core.ex_mem_is_amo_r) == 1'b1) && ((((!fv_core.u_core.ex_mem_is_misaligned_r))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b1) && ((((!fv_core.u_core.ex_mem_sc_fail))) == 1'b1) && (((fv_core.u_core.amo_state != fv_core.u_core.AMO_DONE)) == 1'b1)",
+    "label": "U31_core_L773_d011111"
+  },
+  {
+    "idx": 32,
+    "module": "core",
+    "version": [
+      "0",
+      "2"
+    ],
+    "line": 773,
+    "expression": "Number  Term",
+    "terms": [
+      "(RV32A != 0)",
+      "ex_mem_valid_r",
+      "ex_mem_is_amo_r",
+      "((!ex_mem_is_misaligned_r))",
+      "((!debug_mode))",
+      "((!ex_mem_sc_fail))",
+      "(amo_state != AMO_DONE)"
+    ],
+    "row": "- 1 1 1 0 1 1",
+    "sv_expr": "((fv_core.u_core.ex_mem_valid_r) == 1'b1) && ((fv_core.u_core.ex_mem_is_amo_r) == 1'b1) && ((((!fv_core.u_core.ex_mem_is_misaligned_r))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b0) && ((((!fv_core.u_core.ex_mem_sc_fail))) == 1'b1) && (((fv_core.u_core.amo_state != fv_core.u_core.AMO_DONE)) == 1'b1)",
+    "label": "U32_core_L773_d111011"
+  },
+  {
+    "idx": 33,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 789,
+    "expression": "((old_val < rs2_val_f) ? old_val : rs2_val_f)",
+    "terms": [
+      "(old_val < rs2_val_f)"
+    ],
+    "row": "1",
+    "sv_expr": null,
+    "reason": "function or procedural local: old_val",
+    "label": "U33_core_L789_1"
+  },
+  {
+    "idx": 34,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 790,
+    "expression": "((old_val > rs2_val_f) ? old_val : rs2_val_f)",
+    "terms": [
+      "(old_val > rs2_val_f)"
+    ],
+    "row": "1",
+    "sv_expr": null,
+    "reason": "function or procedural local: old_val",
+    "label": "U34_core_L790_1"
+  },
+  {
+    "idx": 35,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 803,
+    "expression": "(id_is_store && if_ex_valid && ((!stall)))",
+    "terms": [
+      "id_is_store",
+      "if_ex_valid",
+      "((!stall))"
+    ],
+    "row": "1 0 1",
+    "sv_expr": "((fv_core.u_core.id_is_store) == 1'b1) && ((fv_core.u_core.if_ex_valid) == 1'b0) && ((((!fv_core.u_core.stall))) == 1'b1)",
+    "label": "U35_core_L803_101"
+  },
+  {
+    "idx": 36,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 819,
+    "expression": "((id_ls_funct3 == 3'b010) || (id_ls_funct3 == 3'b010))",
+    "terms": [
+      "(id_ls_funct3 == 3'b010)",
+      "(id_ls_funct3 == 3'b010)"
+    ],
+    "row": "0 1",
+    "sv_expr": "(((fv_core.u_core.id_ls_funct3 == 3'b010)) == 1'b0) && (((fv_core.u_core.id_ls_funct3 == 3'b010)) == 1'b1)",
+    "label": "U36_core_L819_01"
+  },
+  {
+    "idx": 37,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 819,
+    "expression": "((id_ls_funct3 == 3'b010) || (id_ls_funct3 == 3'b010))",
+    "terms": [
+      "(id_ls_funct3 == 3'b010)",
+      "(id_ls_funct3 == 3'b010)"
+    ],
+    "row": "1 0",
+    "sv_expr": "(((fv_core.u_core.id_ls_funct3 == 3'b010)) == 1'b1) && (((fv_core.u_core.id_ls_funct3 == 3'b010)) == 1'b0)",
+    "label": "U37_core_L819_10"
+  },
+  {
+    "idx": 38,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 819,
+    "expression": "((id_ls_funct3 == 3'b1) || (id_ls_funct3 == 3'b1))",
+    "terms": [
+      "(id_ls_funct3 == 3'b1)",
+      "(id_ls_funct3 == 3'b1)"
+    ],
+    "row": "0 1",
+    "sv_expr": "(((fv_core.u_core.id_ls_funct3 == 3'b1)) == 1'b0) && (((fv_core.u_core.id_ls_funct3 == 3'b1)) == 1'b1)",
+    "label": "U38_core_L819_01"
+  },
+  {
+    "idx": 39,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 819,
+    "expression": "((id_ls_funct3 == 3'b1) || (id_ls_funct3 == 3'b1))",
+    "terms": [
+      "(id_ls_funct3 == 3'b1)",
+      "(id_ls_funct3 == 3'b1)"
+    ],
+    "row": "1 0",
+    "sv_expr": "(((fv_core.u_core.id_ls_funct3 == 3'b1)) == 1'b1) && (((fv_core.u_core.id_ls_funct3 == 3'b1)) == 1'b0)",
+    "label": "U39_core_L819_10"
+  },
+  {
+    "idx": 40,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 823,
+    "expression": "(id_mem_align_error && if_ex_valid && ((!stall)) && ((!pc_redirect)) && ((!warmup)))",
+    "terms": [
+      "id_mem_align_error",
+      "if_ex_valid",
+      "((!stall))",
+      "((!pc_redirect))",
+      "((!warmup))"
+    ],
+    "row": "1 0 1 1 1",
+    "sv_expr": "((fv_core.u_core.id_mem_align_error) == 1'b1) && ((fv_core.u_core.if_ex_valid) == 1'b0) && ((((!fv_core.u_core.stall))) == 1'b1) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.warmup))) == 1'b1)",
+    "label": "U40_core_L823_10111"
+  },
+  {
+    "idx": 41,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 823,
+    "expression": "(id_mem_align_error && if_ex_valid && ((!stall)) && ((!pc_redirect)) && ((!warmup)))",
+    "terms": [
+      "id_mem_align_error",
+      "if_ex_valid",
+      "((!stall))",
+      "((!pc_redirect))",
+      "((!warmup))"
+    ],
+    "row": "1 1 1 1 0",
+    "sv_expr": "((fv_core.u_core.id_mem_align_error) == 1'b1) && ((fv_core.u_core.if_ex_valid) == 1'b1) && ((((!fv_core.u_core.stall))) == 1'b1) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.warmup))) == 1'b0)",
+    "label": "U41_core_L823_11110"
+  },
+  {
+    "idx": 42,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 843,
+    "expression": "((id_is_load || id_is_store || id_is_amo) && if_ex_valid && ((!stall)) && ((!pc_redirect)) && ((!warmup)) && ((!debug_mode)))",
+    "terms": [
+      "(id_is_load || id_is_store || id_is_amo)",
+      "if_ex_valid",
+      "((!stall))",
+      "((!pc_redirect))",
+      "((!warmup))",
+      "((!debug_mode))"
+    ],
+    "row": "1 0 1 1 1 1",
+    "sv_expr": "(((fv_core.u_core.id_is_load || fv_core.u_core.id_is_store || fv_core.u_core.id_is_amo)) == 1'b1) && ((fv_core.u_core.if_ex_valid) == 1'b0) && ((((!fv_core.u_core.stall))) == 1'b1) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.warmup))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b1)",
+    "label": "U42_core_L843_101111"
+  },
+  {
+    "idx": 43,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 843,
+    "expression": "((id_is_load || id_is_store || id_is_amo) && if_ex_valid && ((!stall)) && ((!pc_redirect)) && ((!warmup)) && ((!debug_mode)))",
+    "terms": [
+      "(id_is_load || id_is_store || id_is_amo)",
+      "if_ex_valid",
+      "((!stall))",
+      "((!pc_redirect))",
+      "((!warmup))",
+      "((!debug_mode))"
+    ],
+    "row": "1 1 1 1 0 1",
+    "sv_expr": "(((fv_core.u_core.id_is_load || fv_core.u_core.id_is_store || fv_core.u_core.id_is_amo)) == 1'b1) && ((fv_core.u_core.if_ex_valid) == 1'b1) && ((((!fv_core.u_core.stall))) == 1'b1) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.warmup))) == 1'b0) && ((((!fv_core.u_core.debug_mode))) == 1'b1)",
+    "label": "U43_core_L843_111101"
+  },
+  {
+    "idx": 44,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 843,
+    "expression": "((id_is_load || id_is_store || id_is_amo) && if_ex_valid && ((!stall)) && ((!pc_redirect)) && ((!warmup)) && ((!debug_mode)))",
+    "terms": [
+      "(id_is_load || id_is_store || id_is_amo)",
+      "if_ex_valid",
+      "((!stall))",
+      "((!pc_redirect))",
+      "((!warmup))",
+      "((!debug_mode))"
+    ],
+    "row": "1 1 1 1 1 0",
+    "sv_expr": "(((fv_core.u_core.id_is_load || fv_core.u_core.id_is_store || fv_core.u_core.id_is_amo)) == 1'b1) && ((fv_core.u_core.if_ex_valid) == 1'b1) && ((((!fv_core.u_core.stall))) == 1'b1) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.warmup))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b0)",
+    "label": "U44_core_L843_111110"
+  },
+  {
+    "idx": 45,
+    "module": "core",
+    "version": [
+      "0",
+      "2"
+    ],
+    "line": 849,
+    "expression": "Number  Term",
+    "terms": [
+      "(RV32A != 0)",
+      "ex_mem_valid_r",
+      "ex_mem_is_amo_r",
+      "((!ex_mem_is_misaligned_r))",
+      "((!ex_mem_sc_fail))",
+      "(amo_state == AMO_IDLE)",
+      "ex_mem_amo_needs_load"
+    ],
+    "row": "- 0 1 1 1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_mem_valid_r) == 1'b0) && ((fv_core.u_core.ex_mem_is_amo_r) == 1'b1) && ((((!fv_core.u_core.ex_mem_is_misaligned_r))) == 1'b1) && ((((!fv_core.u_core.ex_mem_sc_fail))) == 1'b1) && (((fv_core.u_core.amo_state == fv_core.u_core.AMO_IDLE)) == 1'b1) && ((fv_core.u_core.ex_mem_amo_needs_load) == 1'b1)",
+    "label": "U45_core_L849_d011111"
+  },
+  {
+    "idx": 46,
+    "module": "core",
+    "version": [
+      "0",
+      "2"
+    ],
+    "line": 849,
+    "expression": "Number  Term",
+    "terms": [
+      "(RV32A != 0)",
+      "ex_mem_valid_r",
+      "ex_mem_is_amo_r",
+      "((!ex_mem_is_misaligned_r))",
+      "((!ex_mem_sc_fail))",
+      "(amo_state == AMO_IDLE)",
+      "ex_mem_amo_needs_load"
+    ],
+    "row": "- 1 0 1 1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_mem_valid_r) == 1'b1) && ((fv_core.u_core.ex_mem_is_amo_r) == 1'b0) && ((((!fv_core.u_core.ex_mem_is_misaligned_r))) == 1'b1) && ((((!fv_core.u_core.ex_mem_sc_fail))) == 1'b1) && (((fv_core.u_core.amo_state == fv_core.u_core.AMO_IDLE)) == 1'b1) && ((fv_core.u_core.ex_mem_amo_needs_load) == 1'b1)",
+    "label": "U46_core_L849_d101111"
+  },
+  {
+    "idx": 47,
+    "module": "core",
+    "version": [
+      "0",
+      "2"
+    ],
+    "line": 849,
+    "expression": "Number  Term",
+    "terms": [
+      "(RV32A != 0)",
+      "ex_mem_valid_r",
+      "ex_mem_is_amo_r",
+      "((!ex_mem_is_misaligned_r))",
+      "((!ex_mem_sc_fail))",
+      "(amo_state == AMO_IDLE)",
+      "ex_mem_amo_needs_load"
+    ],
+    "row": "- 1 1 1 0 1 1",
+    "sv_expr": "((fv_core.u_core.ex_mem_valid_r) == 1'b1) && ((fv_core.u_core.ex_mem_is_amo_r) == 1'b1) && ((((!fv_core.u_core.ex_mem_is_misaligned_r))) == 1'b1) && ((((!fv_core.u_core.ex_mem_sc_fail))) == 1'b0) && (((fv_core.u_core.amo_state == fv_core.u_core.AMO_IDLE)) == 1'b1) && ((fv_core.u_core.ex_mem_amo_needs_load) == 1'b1)",
+    "label": "U47_core_L849_d111011"
+  },
+  {
+    "idx": 48,
+    "module": "core",
+    "version": [
+      "0",
+      "2"
+    ],
+    "line": 852,
+    "expression": "((amo_state == AMO_IDLE) && ex_mem_amo_is_sc_r && ex_mem_sc_success)",
+    "terms": [
+      "(amo_state == AMO_IDLE)",
+      "ex_mem_amo_is_sc_r",
+      "ex_mem_sc_success"
+    ],
+    "row": "1 0 1",
+    "sv_expr": "(((fv_core.u_core.amo_state == fv_core.u_core.AMO_IDLE)) == 1'b1) && ((fv_core.u_core.ex_mem_amo_is_sc_r) == 1'b0) && ((fv_core.u_core.ex_mem_sc_success) == 1'b1)",
+    "label": "U48_core_L852_101"
+  },
+  {
+    "idx": 49,
+    "module": "core",
+    "version": [
+      "0",
+      "2"
+    ],
+    "line": 852,
+    "expression": "Number  Term",
+    "terms": [
+      "(RV32A != 0)",
+      "ex_mem_valid_r",
+      "ex_mem_is_amo_r",
+      "((!ex_mem_is_misaligned_r))",
+      "((!ex_mem_sc_fail))",
+      "((amo_state == AMO_STORE) || ((amo_state == AMO_IDLE) && ex_mem_amo_is_sc_r && ex_mem_sc_success))"
+    ],
+    "row": "- 0 1 1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_mem_valid_r) == 1'b0) && ((fv_core.u_core.ex_mem_is_amo_r) == 1'b1) && ((((!fv_core.u_core.ex_mem_is_misaligned_r))) == 1'b1) && ((((!fv_core.u_core.ex_mem_sc_fail))) == 1'b1) && ((((fv_core.u_core.amo_state == fv_core.u_core.AMO_STORE) || ((fv_core.u_core.amo_state == fv_core.u_core.AMO_IDLE) && fv_core.u_core.ex_mem_amo_is_sc_r && fv_core.u_core.ex_mem_sc_success))) == 1'b1)",
+    "label": "U49_core_L852_d01111"
+  },
+  {
+    "idx": 50,
+    "module": "core",
+    "version": [
+      "0",
+      "2"
+    ],
+    "line": 852,
+    "expression": "Number  Term",
+    "terms": [
+      "(RV32A != 0)",
+      "ex_mem_valid_r",
+      "ex_mem_is_amo_r",
+      "((!ex_mem_is_misaligned_r))",
+      "((!ex_mem_sc_fail))",
+      "((amo_state == AMO_STORE) || ((amo_state == AMO_IDLE) && ex_mem_amo_is_sc_r && ex_mem_sc_success))"
+    ],
+    "row": "- 1 0 1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_mem_valid_r) == 1'b1) && ((fv_core.u_core.ex_mem_is_amo_r) == 1'b0) && ((((!fv_core.u_core.ex_mem_is_misaligned_r))) == 1'b1) && ((((!fv_core.u_core.ex_mem_sc_fail))) == 1'b1) && ((((fv_core.u_core.amo_state == fv_core.u_core.AMO_STORE) || ((fv_core.u_core.amo_state == fv_core.u_core.AMO_IDLE) && fv_core.u_core.ex_mem_amo_is_sc_r && fv_core.u_core.ex_mem_sc_success))) == 1'b1)",
+    "label": "U50_core_L852_d10111"
+  },
+  {
+    "idx": 51,
+    "module": "core",
+    "version": [
+      "0",
+      "2"
+    ],
+    "line": 852,
+    "expression": "Number  Term",
+    "terms": [
+      "(RV32A != 0)",
+      "ex_mem_valid_r",
+      "ex_mem_is_amo_r",
+      "((!ex_mem_is_misaligned_r))",
+      "((!ex_mem_sc_fail))",
+      "((amo_state == AMO_STORE) || ((amo_state == AMO_IDLE) && ex_mem_amo_is_sc_r && ex_mem_sc_success))"
+    ],
+    "row": "- 1 1 0 1 1",
+    "sv_expr": "((fv_core.u_core.ex_mem_valid_r) == 1'b1) && ((fv_core.u_core.ex_mem_is_amo_r) == 1'b1) && ((((!fv_core.u_core.ex_mem_is_misaligned_r))) == 1'b0) && ((((!fv_core.u_core.ex_mem_sc_fail))) == 1'b1) && ((((fv_core.u_core.amo_state == fv_core.u_core.AMO_STORE) || ((fv_core.u_core.amo_state == fv_core.u_core.AMO_IDLE) && fv_core.u_core.ex_mem_amo_is_sc_r && fv_core.u_core.ex_mem_sc_success))) == 1'b1)",
+    "label": "U51_core_L852_d11011"
+  },
+  {
+    "idx": 52,
+    "module": "core",
+    "version": [
+      "0",
+      "2"
+    ],
+    "line": 852,
+    "expression": "Number  Term",
+    "terms": [
+      "(RV32A != 0)",
+      "ex_mem_valid_r",
+      "ex_mem_is_amo_r",
+      "((!ex_mem_is_misaligned_r))",
+      "((!ex_mem_sc_fail))",
+      "((amo_state == AMO_STORE) || ((amo_state == AMO_IDLE) && ex_mem_amo_is_sc_r && ex_mem_sc_success))"
+    ],
+    "row": "- 1 1 1 0 1",
+    "sv_expr": "((fv_core.u_core.ex_mem_valid_r) == 1'b1) && ((fv_core.u_core.ex_mem_is_amo_r) == 1'b1) && ((((!fv_core.u_core.ex_mem_is_misaligned_r))) == 1'b1) && ((((!fv_core.u_core.ex_mem_sc_fail))) == 1'b0) && ((((fv_core.u_core.amo_state == fv_core.u_core.AMO_STORE) || ((fv_core.u_core.amo_state == fv_core.u_core.AMO_IDLE) && fv_core.u_core.ex_mem_amo_is_sc_r && fv_core.u_core.ex_mem_sc_success))) == 1'b1)",
+    "label": "U52_core_L852_d11101"
+  },
+  {
+    "idx": 53,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 856,
+    "expression": "(ex_mem_valid_r && (ex_mem_is_load_r || ex_mem_is_store_r) && ((!ex_mem_is_amo_r)))",
+    "terms": [
+      "ex_mem_valid_r",
+      "(ex_mem_is_load_r || ex_mem_is_store_r)",
+      "((!ex_mem_is_amo_r))"
+    ],
+    "row": "0 1 1",
+    "sv_expr": "((fv_core.u_core.ex_mem_valid_r) == 1'b0) && (((fv_core.u_core.ex_mem_is_load_r || fv_core.u_core.ex_mem_is_store_r)) == 1'b1) && ((((!fv_core.u_core.ex_mem_is_amo_r))) == 1'b1)",
+    "label": "U53_core_L856_011"
+  },
+  {
+    "idx": 54,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 857,
+    "expression": "Number  Term",
+    "terms": [
+      "(normal_mem_beat || amo_load_beat || amo_store_beat)",
+      "((!pc_redirect))",
+      "((!debug_mode))",
+      "((!ex_mem_is_misaligned_r))",
+      "((!ex_mem_trigger_hit_r))",
+      "((!ex_mem_pmp_if_fault_r))"
+    ],
+    "row": "1 1 0 1 1 1",
+    "sv_expr": "(((fv_core.u_core.normal_mem_beat || fv_core.u_core.amo_load_beat || fv_core.u_core.amo_store_beat)) == 1'b1) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b0) && ((((!fv_core.u_core.ex_mem_is_misaligned_r))) == 1'b1) && ((((!fv_core.u_core.ex_mem_trigger_hit_r))) == 1'b1) && ((((!fv_core.u_core.ex_mem_pmp_if_fault_r))) == 1'b1)",
+    "label": "U54_core_L857_110111"
+  },
+  {
+    "idx": 55,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 857,
+    "expression": "Number  Term",
+    "terms": [
+      "(normal_mem_beat || amo_load_beat || amo_store_beat)",
+      "((!pc_redirect))",
+      "((!debug_mode))",
+      "((!ex_mem_is_misaligned_r))",
+      "((!ex_mem_trigger_hit_r))",
+      "((!ex_mem_pmp_if_fault_r))"
+    ],
+    "row": "1 1 1 1 0 1",
+    "sv_expr": "(((fv_core.u_core.normal_mem_beat || fv_core.u_core.amo_load_beat || fv_core.u_core.amo_store_beat)) == 1'b1) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b1) && ((((!fv_core.u_core.ex_mem_is_misaligned_r))) == 1'b1) && ((((!fv_core.u_core.ex_mem_trigger_hit_r))) == 1'b0) && ((((!fv_core.u_core.ex_mem_pmp_if_fault_r))) == 1'b1)",
+    "label": "U55_core_L857_111101"
+  },
+  {
+    "idx": 56,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 857,
+    "expression": "Number  Term",
+    "terms": [
+      "(normal_mem_beat || amo_load_beat || amo_store_beat)",
+      "((!pc_redirect))",
+      "((!debug_mode))",
+      "((!ex_mem_is_misaligned_r))",
+      "((!ex_mem_trigger_hit_r))",
+      "((!ex_mem_pmp_if_fault_r))"
+    ],
+    "row": "1 1 1 1 1 0",
+    "sv_expr": "(((fv_core.u_core.normal_mem_beat || fv_core.u_core.amo_load_beat || fv_core.u_core.amo_store_beat)) == 1'b1) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b1) && ((((!fv_core.u_core.ex_mem_is_misaligned_r))) == 1'b1) && ((((!fv_core.u_core.ex_mem_trigger_hit_r))) == 1'b1) && ((((!fv_core.u_core.ex_mem_pmp_if_fault_r))) == 1'b0)",
+    "label": "U56_core_L857_111110"
+  },
+  {
+    "idx": 57,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 862,
+    "expression": "Number  Term",
+    "terms": [
+      "(normal_mem_beat || amo_load_beat || amo_store_beat)",
+      "((!pc_redirect))",
+      "((!debug_mode))",
+      "((!ex_mem_is_misaligned_r))",
+      "((!mem_side_effect_block))",
+      "((!pmp_data_fault))"
+    ],
+    "row": "1 1 0 1 1 1",
+    "sv_expr": "(((fv_core.u_core.normal_mem_beat || fv_core.u_core.amo_load_beat || fv_core.u_core.amo_store_beat)) == 1'b1) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b0) && ((((!fv_core.u_core.ex_mem_is_misaligned_r))) == 1'b1) && ((((!fv_core.u_core.mem_side_effect_block))) == 1'b1) && ((((!fv_core.u_core.pmp_data_fault))) == 1'b1)",
+    "label": "U57_core_L862_110111"
+  },
+  {
+    "idx": 58,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 870,
+    "expression": "(amo_store_beat && ((!pc_redirect)) && ((!debug_mode)) && ((!mem_side_effect_block)))",
+    "terms": [
+      "amo_store_beat",
+      "((!pc_redirect))",
+      "((!debug_mode))",
+      "((!mem_side_effect_block))"
+    ],
+    "row": "1 1 0 1",
+    "sv_expr": "((fv_core.u_core.amo_store_beat) == 1'b1) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b0) && ((((!fv_core.u_core.mem_side_effect_block))) == 1'b1)",
+    "label": "U58_core_L870_1101"
+  },
+  {
+    "idx": 59,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 870,
+    "expression": "(amo_store_beat && ((!pc_redirect)) && ((!debug_mode)) && ((!mem_side_effect_block)))",
+    "terms": [
+      "amo_store_beat",
+      "((!pc_redirect))",
+      "((!debug_mode))",
+      "((!mem_side_effect_block))"
+    ],
+    "row": "1 1 1 0",
+    "sv_expr": "((fv_core.u_core.amo_store_beat) == 1'b1) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b1) && ((((!fv_core.u_core.mem_side_effect_block))) == 1'b0)",
+    "label": "U59_core_L870_1110"
+  },
+  {
+    "idx": 60,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 870,
+    "expression": "(ex_mem_is_store_r && ex_mem_valid_r && ((!pc_redirect)) && ((!debug_mode)) && ((!mem_side_effect_block)))",
+    "terms": [
+      "ex_mem_is_store_r",
+      "ex_mem_valid_r",
+      "((!pc_redirect))",
+      "((!debug_mode))",
+      "((!mem_side_effect_block))"
+    ],
+    "row": "1 0 1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_mem_is_store_r) == 1'b1) && ((fv_core.u_core.ex_mem_valid_r) == 1'b0) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b1) && ((((!fv_core.u_core.mem_side_effect_block))) == 1'b1)",
+    "label": "U60_core_L870_10111"
+  },
+  {
+    "idx": 61,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 870,
+    "expression": "(ex_mem_is_store_r && ex_mem_valid_r && ((!pc_redirect)) && ((!debug_mode)) && ((!mem_side_effect_block)))",
+    "terms": [
+      "ex_mem_is_store_r",
+      "ex_mem_valid_r",
+      "((!pc_redirect))",
+      "((!debug_mode))",
+      "((!mem_side_effect_block))"
+    ],
+    "row": "1 1 1 0 1",
+    "sv_expr": "((fv_core.u_core.ex_mem_is_store_r) == 1'b1) && ((fv_core.u_core.ex_mem_valid_r) == 1'b1) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b0) && ((((!fv_core.u_core.mem_side_effect_block))) == 1'b1)",
+    "label": "U61_core_L870_11101"
+  },
+  {
+    "idx": 62,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 949,
+    "expression": "((ex_mem_ls_funct3_r == 3'b010) || (ex_mem_ls_funct3_r == 3'b010))",
+    "terms": [
+      "(ex_mem_ls_funct3_r == 3'b010)",
+      "(ex_mem_ls_funct3_r == 3'b010)"
+    ],
+    "row": "0 1",
+    "sv_expr": "(((fv_core.u_core.ex_mem_ls_funct3_r == 3'b010)) == 1'b0) && (((fv_core.u_core.ex_mem_ls_funct3_r == 3'b010)) == 1'b1)",
+    "label": "U62_core_L949_01"
+  },
+  {
+    "idx": 63,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 949,
+    "expression": "((ex_mem_ls_funct3_r == 3'b010) || (ex_mem_ls_funct3_r == 3'b010))",
+    "terms": [
+      "(ex_mem_ls_funct3_r == 3'b010)",
+      "(ex_mem_ls_funct3_r == 3'b010)"
+    ],
+    "row": "1 0",
+    "sv_expr": "(((fv_core.u_core.ex_mem_ls_funct3_r == 3'b010)) == 1'b1) && (((fv_core.u_core.ex_mem_ls_funct3_r == 3'b010)) == 1'b0)",
+    "label": "U63_core_L949_10"
+  },
+  {
+    "idx": 64,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 949,
+    "expression": "((ex_mem_ls_funct3_r == 3'b1) || (ex_mem_ls_funct3_r == 3'b1))",
+    "terms": [
+      "(ex_mem_ls_funct3_r == 3'b1)",
+      "(ex_mem_ls_funct3_r == 3'b1)"
+    ],
+    "row": "0 1",
+    "sv_expr": "(((fv_core.u_core.ex_mem_ls_funct3_r == 3'b1)) == 1'b0) && (((fv_core.u_core.ex_mem_ls_funct3_r == 3'b1)) == 1'b1)",
+    "label": "U64_core_L949_01"
+  },
+  {
+    "idx": 65,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 949,
+    "expression": "((ex_mem_ls_funct3_r == 3'b1) || (ex_mem_ls_funct3_r == 3'b1))",
+    "terms": [
+      "(ex_mem_ls_funct3_r == 3'b1)",
+      "(ex_mem_ls_funct3_r == 3'b1)"
+    ],
+    "row": "1 0",
+    "sv_expr": "(((fv_core.u_core.ex_mem_ls_funct3_r == 3'b1)) == 1'b1) && (((fv_core.u_core.ex_mem_ls_funct3_r == 3'b1)) == 1'b0)",
+    "label": "U65_core_L949_10"
+  },
+  {
+    "idx": 66,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 954,
+    "expression": "(debug_halt_enter && wb_take_trigger)",
+    "terms": [
+      "debug_halt_enter",
+      "wb_take_trigger"
+    ],
+    "row": "0 1",
+    "sv_expr": "((fv_core.u_core.debug_halt_enter) == 1'b0) && ((fv_core.u_core.wb_take_trigger) == 1'b1)",
+    "label": "U66_core_L954_01"
+  },
+  {
+    "idx": 67,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 954,
+    "expression": "(ex_mem_valid_r && ((!ex_mem_is_misaligned_r)) && ((!pc_redirect)) && ((!debug_mode)) && ((!ex_mem_pmp_if_fault_r)))",
+    "terms": [
+      "ex_mem_valid_r",
+      "((!ex_mem_is_misaligned_r))",
+      "((!pc_redirect))",
+      "((!debug_mode))",
+      "((!ex_mem_pmp_if_fault_r))"
+    ],
+    "row": "1 1 1 0 1",
+    "sv_expr": "((fv_core.u_core.ex_mem_valid_r) == 1'b1) && ((((!fv_core.u_core.ex_mem_is_misaligned_r))) == 1'b1) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b0) && ((((!fv_core.u_core.ex_mem_pmp_if_fault_r))) == 1'b1)",
+    "label": "U67_core_L954_11101"
+  },
+  {
+    "idx": 68,
+    "module": "core",
+    "version": [
+      "2",
+      "3"
+    ],
+    "line": 1010,
+    "expression": "((PMP_ENTRIES != 0) && ((!debug_mode)) && (pmp_if_fault_pc || (((!is_16bit_w)) && pmp_if_fault_pc2)))",
+    "terms": [
+      "(PMP_ENTRIES != 0)",
+      "((!debug_mode))",
+      "(pmp_if_fault_pc || (((!is_16bit_w)) && pmp_if_fault_pc2))"
+    ],
+    "row": "- 0 1",
+    "sv_expr": "((((!fv_core.u_core.debug_mode))) == 1'b0) && (((fv_core.u_core.pmp_if_fault_pc || (((!fv_core.u_core.is_16bit_w)) && fv_core.u_core.pmp_if_fault_pc2))) == 1'b1)",
+    "label": "U68_core_L1010_d01"
+  },
+  {
+    "idx": 69,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1012,
+    "expression": "(pmp_if_fault_pc || is_16bit_w)",
+    "terms": [
+      "pmp_if_fault_pc",
+      "is_16bit_w"
+    ],
+    "row": "1 0",
+    "sv_expr": "((fv_core.u_core.pmp_if_fault_pc) == 1'b1) && ((fv_core.u_core.is_16bit_w) == 1'b0)",
+    "label": "U69_core_L1012_10"
+  },
+  {
+    "idx": 70,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1075,
+    "expression": "(irq_pending_raw && ((!debug_mode)))",
+    "terms": [
+      "irq_pending_raw",
+      "((!debug_mode))"
+    ],
+    "row": "1 0",
+    "sv_expr": "((fv_core.u_core.irq_pending_raw) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b0)",
+    "label": "U70_core_L1075_10"
+  },
+  {
+    "idx": 71,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1079,
+    "expression": "(ex_mem_valid_r && ex_mem_csr_we_r && (ex_mem_csr_addr_r == id_csr_addr))",
+    "terms": [
+      "ex_mem_valid_r",
+      "ex_mem_csr_we_r",
+      "(ex_mem_csr_addr_r == id_csr_addr)"
+    ],
+    "row": "0 1 1",
+    "sv_expr": "((fv_core.u_core.ex_mem_valid_r) == 1'b0) && ((fv_core.u_core.ex_mem_csr_we_r) == 1'b1) && (((fv_core.u_core.ex_mem_csr_addr_r == fv_core.u_core.id_csr_addr)) == 1'b1)",
+    "label": "U71_core_L1079_011"
+  },
+  {
+    "idx": 72,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1132,
+    "expression": "(((!any_stall)) && if_ex_valid && ((!warmup)) && ((!pc_redirect)) && ((!debug_mode)))",
+    "terms": [
+      "((!any_stall))",
+      "if_ex_valid",
+      "((!warmup))",
+      "((!pc_redirect))",
+      "((!debug_mode))"
+    ],
+    "row": "1 1 0 1 1",
+    "sv_expr": "((((!fv_core.u_core.any_stall))) == 1'b1) && ((fv_core.u_core.if_ex_valid) == 1'b1) && ((((!fv_core.u_core.warmup))) == 1'b0) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b1)",
+    "label": "U72_core_L1132_11011"
+  },
+  {
+    "idx": 73,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1132,
+    "expression": "(((!any_stall)) && if_ex_valid && ((!warmup)) && ((!pc_redirect)) && ((!debug_mode)))",
+    "terms": [
+      "((!any_stall))",
+      "if_ex_valid",
+      "((!warmup))",
+      "((!pc_redirect))",
+      "((!debug_mode))"
+    ],
+    "row": "1 1 1 1 0",
+    "sv_expr": "((((!fv_core.u_core.any_stall))) == 1'b1) && ((fv_core.u_core.if_ex_valid) == 1'b1) && ((((!fv_core.u_core.warmup))) == 1'b1) && ((((!fv_core.u_core.pc_redirect))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b0)",
+    "label": "U73_core_L1132_11110"
+  },
+  {
+    "idx": 74,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1217,
+    "expression": "((id_is_store || id_is_amo) && id_mem_active)",
+    "terms": [
+      "(id_is_store || id_is_amo)",
+      "id_mem_active"
+    ],
+    "row": "1 0",
+    "sv_expr": "(((fv_core.u_core.id_is_store || fv_core.u_core.id_is_amo)) == 1'b1) && ((fv_core.u_core.id_mem_active) == 1'b0)",
+    "label": "U74_core_L1217_10"
+  },
+  {
+    "idx": 75,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1285,
+    "expression": "Number  Term",
+    "terms": [
+      "ex_mem_valid_r",
+      "ex_mem_pred_ras_r",
+      "((!ex_mem_trigger_hit_r))",
+      "((!ex_mem_pmp_if_fault_r))",
+      "(mem_ras_actual_target != ex_mem_pred_ras_target_r)"
+    ],
+    "row": "0 1 1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_mem_valid_r) == 1'b0) && ((fv_core.u_core.ex_mem_pred_ras_r) == 1'b1) && ((((!fv_core.u_core.ex_mem_trigger_hit_r))) == 1'b1) && ((((!fv_core.u_core.ex_mem_pmp_if_fault_r))) == 1'b1) && (((fv_core.u_core.mem_ras_actual_target != fv_core.u_core.ex_mem_pred_ras_target_r)) == 1'b1)",
+    "label": "U75_core_L1285_01111"
+  },
+  {
+    "idx": 76,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1285,
+    "expression": "Number  Term",
+    "terms": [
+      "ex_mem_valid_r",
+      "ex_mem_pred_ras_r",
+      "((!ex_mem_trigger_hit_r))",
+      "((!ex_mem_pmp_if_fault_r))",
+      "(mem_ras_actual_target != ex_mem_pred_ras_target_r)"
+    ],
+    "row": "1 1 0 1 1",
+    "sv_expr": "((fv_core.u_core.ex_mem_valid_r) == 1'b1) && ((fv_core.u_core.ex_mem_pred_ras_r) == 1'b1) && ((((!fv_core.u_core.ex_mem_trigger_hit_r))) == 1'b0) && ((((!fv_core.u_core.ex_mem_pmp_if_fault_r))) == 1'b1) && (((fv_core.u_core.mem_ras_actual_target != fv_core.u_core.ex_mem_pred_ras_target_r)) == 1'b1)",
+    "label": "U76_core_L1285_11011"
+  },
+  {
+    "idx": 77,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1285,
+    "expression": "Number  Term",
+    "terms": [
+      "ex_mem_valid_r",
+      "ex_mem_pred_ras_r",
+      "((!ex_mem_trigger_hit_r))",
+      "((!ex_mem_pmp_if_fault_r))",
+      "(mem_ras_actual_target != ex_mem_pred_ras_target_r)"
+    ],
+    "row": "1 1 1 0 1",
+    "sv_expr": "((fv_core.u_core.ex_mem_valid_r) == 1'b1) && ((fv_core.u_core.ex_mem_pred_ras_r) == 1'b1) && ((((!fv_core.u_core.ex_mem_trigger_hit_r))) == 1'b1) && ((((!fv_core.u_core.ex_mem_pmp_if_fault_r))) == 1'b0) && (((fv_core.u_core.mem_ras_actual_target != fv_core.u_core.ex_mem_pred_ras_target_r)) == 1'b1)",
+    "label": "U77_core_L1285_11101"
+  },
+  {
+    "idx": 78,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1290,
+    "expression": "(ex_mem_bp_upd_valid_r && ((!core_mem_stall)) && ((!ex_mem_trigger_hit_r)) && ((!ex_mem_pmp_if_fault_r)))",
+    "terms": [
+      "ex_mem_bp_upd_valid_r",
+      "((!core_mem_stall))",
+      "((!ex_mem_trigger_hit_r))",
+      "((!ex_mem_pmp_if_fault_r))"
+    ],
+    "row": "1 1 0 1",
+    "sv_expr": "((fv_core.u_core.ex_mem_bp_upd_valid_r) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1) && ((((!fv_core.u_core.ex_mem_trigger_hit_r))) == 1'b0) && ((((!fv_core.u_core.ex_mem_pmp_if_fault_r))) == 1'b1)",
+    "label": "U78_core_L1290_1101"
+  },
+  {
+    "idx": 79,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1290,
+    "expression": "(ex_mem_bp_upd_valid_r && ((!core_mem_stall)) && ((!ex_mem_trigger_hit_r)) && ((!ex_mem_pmp_if_fault_r)))",
+    "terms": [
+      "ex_mem_bp_upd_valid_r",
+      "((!core_mem_stall))",
+      "((!ex_mem_trigger_hit_r))",
+      "((!ex_mem_pmp_if_fault_r))"
+    ],
+    "row": "1 1 1 0",
+    "sv_expr": "((fv_core.u_core.ex_mem_bp_upd_valid_r) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1) && ((((!fv_core.u_core.ex_mem_trigger_hit_r))) == 1'b1) && ((((!fv_core.u_core.ex_mem_pmp_if_fault_r))) == 1'b0)",
+    "label": "U79_core_L1290_1110"
+  },
+  {
+    "idx": 80,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1304,
+    "expression": "(ex_wb_valid_r && (ex_wb_is_misaligned_r || ex_wb_pmp_data_fault_r))",
+    "terms": [
+      "ex_wb_valid_r",
+      "(ex_wb_is_misaligned_r || ex_wb_pmp_data_fault_r)"
+    ],
+    "row": "0 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b0) && (((fv_core.u_core.ex_wb_is_misaligned_r || fv_core.u_core.ex_wb_pmp_data_fault_r)) == 1'b1)",
+    "label": "U80_core_L1304_01"
+  },
+  {
+    "idx": 81,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1305,
+    "expression": "(ex_wb_valid_r && ex_wb_trigger_hit_r && ((!debug_mode)) && ((!core_mem_stall)))",
+    "terms": [
+      "ex_wb_valid_r",
+      "ex_wb_trigger_hit_r",
+      "((!debug_mode))",
+      "((!core_mem_stall))"
+    ],
+    "row": "0 1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b0) && ((fv_core.u_core.ex_wb_trigger_hit_r) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1)",
+    "label": "U81_core_L1305_0111"
+  },
+  {
+    "idx": 82,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1305,
+    "expression": "(ex_wb_valid_r && ex_wb_trigger_hit_r && ((!debug_mode)) && ((!core_mem_stall)))",
+    "terms": [
+      "ex_wb_valid_r",
+      "ex_wb_trigger_hit_r",
+      "((!debug_mode))",
+      "((!core_mem_stall))"
+    ],
+    "row": "1 1 0 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((fv_core.u_core.ex_wb_trigger_hit_r) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b0) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1)",
+    "label": "U82_core_L1305_1101"
+  },
+  {
+    "idx": 83,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1305,
+    "expression": "(ex_wb_valid_r && ex_wb_trigger_hit_r && ((!debug_mode)) && ((!core_mem_stall)))",
+    "terms": [
+      "ex_wb_valid_r",
+      "ex_wb_trigger_hit_r",
+      "((!debug_mode))",
+      "((!core_mem_stall))"
+    ],
+    "row": "1 1 1 0",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((fv_core.u_core.ex_wb_trigger_hit_r) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b0)",
+    "label": "U83_core_L1305_1110"
+  },
+  {
+    "idx": 84,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1306,
+    "expression": "(wb_trigger_pending && ((!wb_take_data_trap)))",
+    "terms": [
+      "wb_trigger_pending",
+      "((!wb_take_data_trap))"
+    ],
+    "row": "1 0",
+    "sv_expr": "((fv_core.u_core.wb_trigger_pending) == 1'b1) && ((((!fv_core.u_core.wb_take_data_trap))) == 1'b0)",
+    "label": "U84_core_L1306_10"
+  },
+  {
+    "idx": 85,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1307,
+    "expression": "(ex_wb_valid_r && ex_wb_is_ebreak_r && dcsr_ebreakm && ((!debug_mode)))",
+    "terms": [
+      "ex_wb_valid_r",
+      "ex_wb_is_ebreak_r",
+      "dcsr_ebreakm",
+      "((!debug_mode))"
+    ],
+    "row": "0 1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b0) && ((fv_core.u_core.ex_wb_is_ebreak_r) == 1'b1) && ((fv_core.u_core.dcsr_ebreakm) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b1)",
+    "label": "U85_core_L1307_0111"
+  },
+  {
+    "idx": 86,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1307,
+    "expression": "(ex_wb_valid_r && ex_wb_is_ebreak_r && dcsr_ebreakm && ((!debug_mode)))",
+    "terms": [
+      "ex_wb_valid_r",
+      "ex_wb_is_ebreak_r",
+      "dcsr_ebreakm",
+      "((!debug_mode))"
+    ],
+    "row": "1 1 1 0",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((fv_core.u_core.ex_wb_is_ebreak_r) == 1'b1) && ((fv_core.u_core.dcsr_ebreakm) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b0)",
+    "label": "U86_core_L1307_1110"
+  },
+  {
+    "idx": 87,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1308,
+    "expression": "(ex_wb_valid_r && ex_wb_is_dret_r && ((!debug_mode)))",
+    "terms": [
+      "ex_wb_valid_r",
+      "ex_wb_is_dret_r",
+      "((!debug_mode))"
+    ],
+    "row": "0 1 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b0) && ((fv_core.u_core.ex_wb_is_dret_r) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b1)",
+    "label": "U87_core_L1308_011"
+  },
+  {
+    "idx": 88,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1308,
+    "expression": "(ex_wb_valid_r && ex_wb_is_dret_r && ((!debug_mode)))",
+    "terms": [
+      "ex_wb_valid_r",
+      "ex_wb_is_dret_r",
+      "((!debug_mode))"
+    ],
+    "row": "1 1 0",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((fv_core.u_core.ex_wb_is_dret_r) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b0)",
+    "label": "U88_core_L1308_110"
+  },
+  {
+    "idx": 89,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1308,
+    "expression": "(ex_wb_valid_r && ex_wb_is_dret_r && ((!debug_mode)))",
+    "terms": [
+      "ex_wb_valid_r",
+      "ex_wb_is_dret_r",
+      "((!debug_mode))"
+    ],
+    "row": "1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((fv_core.u_core.ex_wb_is_dret_r) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b1)",
+    "label": "U89_core_L1308_111"
+  },
+  {
+    "idx": 90,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1309,
+    "expression": "(ex_wb_illegal_r || wb_dret_illegal || ex_wb_pmp_if_fault_r)",
+    "terms": [
+      "ex_wb_illegal_r",
+      "wb_dret_illegal",
+      "ex_wb_pmp_if_fault_r"
+    ],
+    "row": "0 1 0",
+    "sv_expr": "((fv_core.u_core.ex_wb_illegal_r) == 1'b0) && ((fv_core.u_core.wb_dret_illegal) == 1'b1) && ((fv_core.u_core.ex_wb_pmp_if_fault_r) == 1'b0)",
+    "label": "U90_core_L1309_010"
+  },
+  {
+    "idx": 91,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1309,
+    "expression": "(ex_wb_valid_r && (ex_wb_illegal_r || wb_dret_illegal || ex_wb_pmp_if_fault_r) && ((!wb_ebreak_debug_entry)) && ((!wb_take_trigger)))",
+    "terms": [
+      "ex_wb_valid_r",
+      "(ex_wb_illegal_r || wb_dret_illegal || ex_wb_pmp_if_fault_r)",
+      "((!wb_ebreak_debug_entry))",
+      "((!wb_take_trigger))"
+    ],
+    "row": "0 1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b0) && (((fv_core.u_core.ex_wb_illegal_r || fv_core.u_core.wb_dret_illegal || fv_core.u_core.ex_wb_pmp_if_fault_r)) == 1'b1) && ((((!fv_core.u_core.wb_ebreak_debug_entry))) == 1'b1) && ((((!fv_core.u_core.wb_take_trigger))) == 1'b1)",
+    "label": "U91_core_L1309_0111"
+  },
+  {
+    "idx": 92,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1309,
+    "expression": "(ex_wb_valid_r && (ex_wb_illegal_r || wb_dret_illegal || ex_wb_pmp_if_fault_r) && ((!wb_ebreak_debug_entry)) && ((!wb_take_trigger)))",
+    "terms": [
+      "ex_wb_valid_r",
+      "(ex_wb_illegal_r || wb_dret_illegal || ex_wb_pmp_if_fault_r)",
+      "((!wb_ebreak_debug_entry))",
+      "((!wb_take_trigger))"
+    ],
+    "row": "1 1 1 0",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && (((fv_core.u_core.ex_wb_illegal_r || fv_core.u_core.wb_dret_illegal || fv_core.u_core.ex_wb_pmp_if_fault_r)) == 1'b1) && ((((!fv_core.u_core.wb_ebreak_debug_entry))) == 1'b1) && ((((!fv_core.u_core.wb_take_trigger))) == 1'b0)",
+    "label": "U92_core_L1309_1110"
+  },
+  {
+    "idx": 93,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1312,
+    "expression": "(ex_wb_valid_r && ex_wb_is_dret_r && debug_mode)",
+    "terms": [
+      "ex_wb_valid_r",
+      "ex_wb_is_dret_r",
+      "debug_mode"
+    ],
+    "row": "0 1 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b0) && ((fv_core.u_core.ex_wb_is_dret_r) == 1'b1) && ((fv_core.u_core.debug_mode) == 1'b1)",
+    "label": "U93_core_L1312_011"
+  },
+  {
+    "idx": 94,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1312,
+    "expression": "(ex_wb_valid_r && ex_wb_is_dret_r && debug_mode)",
+    "terms": [
+      "ex_wb_valid_r",
+      "ex_wb_is_dret_r",
+      "debug_mode"
+    ],
+    "row": "1 0 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((fv_core.u_core.ex_wb_is_dret_r) == 1'b0) && ((fv_core.u_core.debug_mode) == 1'b1)",
+    "label": "U94_core_L1312_101"
+  },
+  {
+    "idx": 95,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1312,
+    "expression": "(ex_wb_valid_r && ex_wb_is_dret_r && debug_mode)",
+    "terms": [
+      "ex_wb_valid_r",
+      "ex_wb_is_dret_r",
+      "debug_mode"
+    ],
+    "row": "1 1 0",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((fv_core.u_core.ex_wb_is_dret_r) == 1'b1) && ((fv_core.u_core.debug_mode) == 1'b0)",
+    "label": "U95_core_L1312_110"
+  },
+  {
+    "idx": 96,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1312,
+    "expression": "(ex_wb_valid_r && ex_wb_is_dret_r && debug_mode)",
+    "terms": [
+      "ex_wb_valid_r",
+      "ex_wb_is_dret_r",
+      "debug_mode"
+    ],
+    "row": "1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((fv_core.u_core.ex_wb_is_dret_r) == 1'b1) && ((fv_core.u_core.debug_mode) == 1'b1)",
+    "label": "U96_core_L1312_111"
+  },
+  {
+    "idx": 97,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1312,
+    "expression": "(ex_wb_valid_r && ex_wb_is_mret_r)",
+    "terms": [
+      "ex_wb_valid_r",
+      "ex_wb_is_mret_r"
+    ],
+    "row": "0 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b0) && ((fv_core.u_core.ex_wb_is_mret_r) == 1'b1)",
+    "label": "U97_core_L1312_01"
+  },
+  {
+    "idx": 98,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1312,
+    "expression": "Number  Term",
+    "terms": [
+      "wb_take_irq",
+      "wb_take_data_trap",
+      "wb_take_sync_trap",
+      "wb_take_trigger",
+      "(ex_wb_valid_r && ex_wb_is_mret_r)",
+      "(ex_wb_valid_r && ex_wb_is_dret_r && debug_mode)",
+      "debug_halt_enter",
+      "debug_resume_redirect"
+    ],
+    "row": "0 0 0 0 0 1 0 0",
+    "sv_expr": "((fv_core.u_core.wb_take_irq) == 1'b0) && ((fv_core.u_core.wb_take_data_trap) == 1'b0) && ((fv_core.u_core.wb_take_sync_trap) == 1'b0) && ((fv_core.u_core.wb_take_trigger) == 1'b0) && (((fv_core.u_core.ex_wb_valid_r && fv_core.u_core.ex_wb_is_mret_r)) == 1'b0) && (((fv_core.u_core.ex_wb_valid_r && fv_core.u_core.ex_wb_is_dret_r && fv_core.u_core.debug_mode)) == 1'b1) && ((fv_core.u_core.debug_halt_enter) == 1'b0) && ((fv_core.u_core.debug_resume_redirect) == 1'b0)",
+    "label": "U98_core_L1312_00000100"
+  },
+  {
+    "idx": 99,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1326,
+    "expression": "(wb_trap_enter || debug_halt_enter || pc_redirect)",
+    "terms": [
+      "wb_trap_enter",
+      "debug_halt_enter",
+      "pc_redirect"
+    ],
+    "row": "0 1 0",
+    "sv_expr": "((fv_core.u_core.wb_trap_enter) == 1'b0) && ((fv_core.u_core.debug_halt_enter) == 1'b1) && ((fv_core.u_core.pc_redirect) == 1'b0)",
+    "label": "U99_core_L1326_010"
+  },
+  {
+    "idx": 100,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1326,
+    "expression": "(wb_trap_enter || debug_halt_enter || pc_redirect)",
+    "terms": [
+      "wb_trap_enter",
+      "debug_halt_enter",
+      "pc_redirect"
+    ],
+    "row": "1 0 0",
+    "sv_expr": "((fv_core.u_core.wb_trap_enter) == 1'b1) && ((fv_core.u_core.debug_halt_enter) == 1'b0) && ((fv_core.u_core.pc_redirect) == 1'b0)",
+    "label": "U100_core_L1326_100"
+  },
+  {
+    "idx": 101,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1330,
+    "expression": "(ex_mem_valid_r && ex_mem_is_amo_r && pmp_data_fault)",
+    "terms": [
+      "ex_mem_valid_r",
+      "ex_mem_is_amo_r",
+      "pmp_data_fault"
+    ],
+    "row": "0 1 1",
+    "sv_expr": "((fv_core.u_core.ex_mem_valid_r) == 1'b0) && ((fv_core.u_core.ex_mem_is_amo_r) == 1'b1) && ((fv_core.u_core.pmp_data_fault) == 1'b1)",
+    "label": "U101_core_L1330_011"
+  },
+  {
+    "idx": 102,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1332,
+    "expression": "(ex_mem_valid_r && ex_mem_is_amo_r && ((!ex_mem_is_misaligned_r)) && ((!debug_mode)) && ((!mem_side_effect_block)))",
+    "terms": [
+      "ex_mem_valid_r",
+      "ex_mem_is_amo_r",
+      "((!ex_mem_is_misaligned_r))",
+      "((!debug_mode))",
+      "((!mem_side_effect_block))"
+    ],
+    "row": "0 1 1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_mem_valid_r) == 1'b0) && ((fv_core.u_core.ex_mem_is_amo_r) == 1'b1) && ((((!fv_core.u_core.ex_mem_is_misaligned_r))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b1) && ((((!fv_core.u_core.mem_side_effect_block))) == 1'b1)",
+    "label": "U102_core_L1332_01111"
+  },
+  {
+    "idx": 103,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1332,
+    "expression": "(ex_mem_valid_r && ex_mem_is_amo_r && ((!ex_mem_is_misaligned_r)) && ((!debug_mode)) && ((!mem_side_effect_block)))",
+    "terms": [
+      "ex_mem_valid_r",
+      "ex_mem_is_amo_r",
+      "((!ex_mem_is_misaligned_r))",
+      "((!debug_mode))",
+      "((!mem_side_effect_block))"
+    ],
+    "row": "1 1 1 0 1",
+    "sv_expr": "((fv_core.u_core.ex_mem_valid_r) == 1'b1) && ((fv_core.u_core.ex_mem_is_amo_r) == 1'b1) && ((((!fv_core.u_core.ex_mem_is_misaligned_r))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b0) && ((((!fv_core.u_core.mem_side_effect_block))) == 1'b1)",
+    "label": "U103_core_L1332_11101"
+  },
+  {
+    "idx": 104,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1332,
+    "expression": "(ex_mem_valid_r && ex_mem_is_amo_r && ((!ex_mem_is_misaligned_r)) && ((!debug_mode)) && ((!mem_side_effect_block)))",
+    "terms": [
+      "ex_mem_valid_r",
+      "ex_mem_is_amo_r",
+      "((!ex_mem_is_misaligned_r))",
+      "((!debug_mode))",
+      "((!mem_side_effect_block))"
+    ],
+    "row": "1 1 1 1 0",
+    "sv_expr": "((fv_core.u_core.ex_mem_valid_r) == 1'b1) && ((fv_core.u_core.ex_mem_is_amo_r) == 1'b1) && ((((!fv_core.u_core.ex_mem_is_misaligned_r))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b1) && ((((!fv_core.u_core.mem_side_effect_block))) == 1'b0)",
+    "label": "U104_core_L1332_11110"
+  },
+  {
+    "idx": 105,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1341,
+    "expression": "(ex_mem_amo_is_sc_r && ex_mem_sc_success)",
+    "terms": [
+      "ex_mem_amo_is_sc_r",
+      "ex_mem_sc_success"
+    ],
+    "row": "0 1",
+    "sv_expr": "((fv_core.u_core.ex_mem_amo_is_sc_r) == 1'b0) && ((fv_core.u_core.ex_mem_sc_success) == 1'b1)",
+    "label": "U105_core_L1341_01"
+  },
+  {
+    "idx": 106,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1341,
+    "expression": "(ex_mem_amo_is_sc_r && ex_mem_sc_success)",
+    "terms": [
+      "ex_mem_amo_is_sc_r",
+      "ex_mem_sc_success"
+    ],
+    "row": "1 0",
+    "sv_expr": "((fv_core.u_core.ex_mem_amo_is_sc_r) == 1'b1) && ((fv_core.u_core.ex_mem_sc_success) == 1'b0)",
+    "label": "U106_core_L1341_10"
+  },
+  {
+    "idx": 107,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1375,
+    "expression": "(normal_mem_beat && ((|d_mem_wstrb)) && amo_res_valid && (d_mem_addr[31:2] == amo_res_addr))",
+    "terms": [
+      "normal_mem_beat",
+      "((|d_mem_wstrb))",
+      "amo_res_valid",
+      "(d_mem_addr[31:2] == amo_res_addr)"
+    ],
+    "row": "1 0 1 1",
+    "sv_expr": "((fv_core.u_core.normal_mem_beat) == 1'b1) && ((((|fv_core.u_core.d_mem_wstrb))) == 1'b0) && ((fv_core.u_core.amo_res_valid) == 1'b1) && (((fv_core.u_core.d_mem_addr[31:2] == fv_core.u_core.amo_res_addr)) == 1'b1)",
+    "label": "U107_core_L1375_1011"
+  },
+  {
+    "idx": 108,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1375,
+    "expression": "(normal_mem_beat && ((|d_mem_wstrb)) && amo_res_valid && (d_mem_addr[31:2] == amo_res_addr))",
+    "terms": [
+      "normal_mem_beat",
+      "((|d_mem_wstrb))",
+      "amo_res_valid",
+      "(d_mem_addr[31:2] == amo_res_addr)"
+    ],
+    "row": "1 1 1 0",
+    "sv_expr": "((fv_core.u_core.normal_mem_beat) == 1'b1) && ((((|fv_core.u_core.d_mem_wstrb))) == 1'b1) && ((fv_core.u_core.amo_res_valid) == 1'b1) && (((fv_core.u_core.d_mem_addr[31:2] == fv_core.u_core.amo_res_addr)) == 1'b0)",
+    "label": "U108_core_L1375_1110"
+  },
+  {
+    "idx": 109,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1493,
+    "expression": "(((!ex_mem_trigger_hit_r)) && mem_trigger_hit && mem_trigger_is_load)",
+    "terms": [
+      "((!ex_mem_trigger_hit_r))",
+      "mem_trigger_hit",
+      "mem_trigger_is_load"
+    ],
+    "row": "0 1 1",
+    "sv_expr": "((((!fv_core.u_core.ex_mem_trigger_hit_r))) == 1'b0) && ((fv_core.u_core.mem_trigger_hit) == 1'b1) && ((fv_core.u_core.mem_trigger_is_load) == 1'b1)",
+    "label": "U109_core_L1493_011"
+  },
+  {
+    "idx": 110,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1493,
+    "expression": "(((!ex_mem_trigger_hit_r)) && mem_trigger_hit && mem_trigger_is_load)",
+    "terms": [
+      "((!ex_mem_trigger_hit_r))",
+      "mem_trigger_hit",
+      "mem_trigger_is_load"
+    ],
+    "row": "1 0 1",
+    "sv_expr": "((((!fv_core.u_core.ex_mem_trigger_hit_r))) == 1'b1) && ((fv_core.u_core.mem_trigger_hit) == 1'b0) && ((fv_core.u_core.mem_trigger_is_load) == 1'b1)",
+    "label": "U110_core_L1493_101"
+  },
+  {
+    "idx": 111,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1494,
+    "expression": "(((!ex_mem_trigger_hit_r)) && mem_trigger_hit && mem_trigger_is_store)",
+    "terms": [
+      "((!ex_mem_trigger_hit_r))",
+      "mem_trigger_hit",
+      "mem_trigger_is_store"
+    ],
+    "row": "0 1 1",
+    "sv_expr": "((((!fv_core.u_core.ex_mem_trigger_hit_r))) == 1'b0) && ((fv_core.u_core.mem_trigger_hit) == 1'b1) && ((fv_core.u_core.mem_trigger_is_store) == 1'b1)",
+    "label": "U111_core_L1494_011"
+  },
+  {
+    "idx": 112,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1494,
+    "expression": "(((!ex_mem_trigger_hit_r)) && mem_trigger_hit && mem_trigger_is_store)",
+    "terms": [
+      "((!ex_mem_trigger_hit_r))",
+      "mem_trigger_hit",
+      "mem_trigger_is_store"
+    ],
+    "row": "1 0 1",
+    "sv_expr": "((((!fv_core.u_core.ex_mem_trigger_hit_r))) == 1'b1) && ((fv_core.u_core.mem_trigger_hit) == 1'b0) && ((fv_core.u_core.mem_trigger_is_store) == 1'b1)",
+    "label": "U112_core_L1494_101"
+  },
+  {
+    "idx": 113,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1538,
+    "expression": "(ex_wb_csr_we_r && ex_wb_valid_r && ((!wb_take_sync_trap)) && ((!wb_take_data_trap)) && ((!wb_take_trigger)) && ((!core_mem_stall)))",
+    "terms": [
+      "ex_wb_csr_we_r",
+      "ex_wb_valid_r",
+      "((!wb_take_sync_trap))",
+      "((!wb_take_data_trap))",
+      "((!wb_take_trigger))",
+      "((!core_mem_stall))"
+    ],
+    "row": "1 0 1 1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_csr_we_r) == 1'b1) && ((fv_core.u_core.ex_wb_valid_r) == 1'b0) && ((((!fv_core.u_core.wb_take_sync_trap))) == 1'b1) && ((((!fv_core.u_core.wb_take_data_trap))) == 1'b1) && ((((!fv_core.u_core.wb_take_trigger))) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1)",
+    "label": "U113_core_L1538_101111"
+  },
+  {
+    "idx": 114,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1538,
+    "expression": "(ex_wb_csr_we_r && ex_wb_valid_r && ((!wb_take_sync_trap)) && ((!wb_take_data_trap)) && ((!wb_take_trigger)) && ((!core_mem_stall)))",
+    "terms": [
+      "ex_wb_csr_we_r",
+      "ex_wb_valid_r",
+      "((!wb_take_sync_trap))",
+      "((!wb_take_data_trap))",
+      "((!wb_take_trigger))",
+      "((!core_mem_stall))"
+    ],
+    "row": "1 1 0 1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_csr_we_r) == 1'b1) && ((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((((!fv_core.u_core.wb_take_sync_trap))) == 1'b0) && ((((!fv_core.u_core.wb_take_data_trap))) == 1'b1) && ((((!fv_core.u_core.wb_take_trigger))) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1)",
+    "label": "U114_core_L1538_110111"
+  },
+  {
+    "idx": 115,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1538,
+    "expression": "(ex_wb_csr_we_r && ex_wb_valid_r && ((!wb_take_sync_trap)) && ((!wb_take_data_trap)) && ((!wb_take_trigger)) && ((!core_mem_stall)))",
+    "terms": [
+      "ex_wb_csr_we_r",
+      "ex_wb_valid_r",
+      "((!wb_take_sync_trap))",
+      "((!wb_take_data_trap))",
+      "((!wb_take_trigger))",
+      "((!core_mem_stall))"
+    ],
+    "row": "1 1 1 0 1 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_csr_we_r) == 1'b1) && ((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((((!fv_core.u_core.wb_take_sync_trap))) == 1'b1) && ((((!fv_core.u_core.wb_take_data_trap))) == 1'b0) && ((((!fv_core.u_core.wb_take_trigger))) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1)",
+    "label": "U115_core_L1538_111011"
+  },
+  {
+    "idx": 116,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1538,
+    "expression": "(ex_wb_csr_we_r && ex_wb_valid_r && ((!wb_take_sync_trap)) && ((!wb_take_data_trap)) && ((!wb_take_trigger)) && ((!core_mem_stall)))",
+    "terms": [
+      "ex_wb_csr_we_r",
+      "ex_wb_valid_r",
+      "((!wb_take_sync_trap))",
+      "((!wb_take_data_trap))",
+      "((!wb_take_trigger))",
+      "((!core_mem_stall))"
+    ],
+    "row": "1 1 1 1 0 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_csr_we_r) == 1'b1) && ((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((((!fv_core.u_core.wb_take_sync_trap))) == 1'b1) && ((((!fv_core.u_core.wb_take_data_trap))) == 1'b1) && ((((!fv_core.u_core.wb_take_trigger))) == 1'b0) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1)",
+    "label": "U116_core_L1538_111101"
+  },
+  {
+    "idx": 117,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1579,
+    "expression": "Number  Term",
+    "terms": [
+      "ex_wb_valid_r",
+      "irq_pending",
+      "((!ex_wb_illegal_r))",
+      "((!wb_dret_illegal))",
+      "((!ex_wb_pmp_if_fault_r))",
+      "((!wb_take_data_trap))",
+      "((!wb_trigger_pending))",
+      "((!core_mem_stall))",
+      "((!ex_wb_csr_we_r))",
+      "((!ex_wb_is_mret_r))",
+      "((!ex_wb_is_dret_r))"
+    ],
+    "row": "1 1 1 0 1 1 1 1 1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((fv_core.u_core.irq_pending) == 1'b1) && ((((!fv_core.u_core.ex_wb_illegal_r))) == 1'b1) && ((((!fv_core.u_core.wb_dret_illegal))) == 1'b0) && ((((!fv_core.u_core.ex_wb_pmp_if_fault_r))) == 1'b1) && ((((!fv_core.u_core.wb_take_data_trap))) == 1'b1) && ((((!fv_core.u_core.wb_trigger_pending))) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1) && ((((!fv_core.u_core.ex_wb_csr_we_r))) == 1'b1) && ((((!fv_core.u_core.ex_wb_is_mret_r))) == 1'b1) && ((((!fv_core.u_core.ex_wb_is_dret_r))) == 1'b1)",
+    "label": "U117_core_L1579_11101111111"
+  },
+  {
+    "idx": 118,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1579,
+    "expression": "Number  Term",
+    "terms": [
+      "ex_wb_valid_r",
+      "irq_pending",
+      "((!ex_wb_illegal_r))",
+      "((!wb_dret_illegal))",
+      "((!ex_wb_pmp_if_fault_r))",
+      "((!wb_take_data_trap))",
+      "((!wb_trigger_pending))",
+      "((!core_mem_stall))",
+      "((!ex_wb_csr_we_r))",
+      "((!ex_wb_is_mret_r))",
+      "((!ex_wb_is_dret_r))"
+    ],
+    "row": "1 1 1 1 0 1 1 1 1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((fv_core.u_core.irq_pending) == 1'b1) && ((((!fv_core.u_core.ex_wb_illegal_r))) == 1'b1) && ((((!fv_core.u_core.wb_dret_illegal))) == 1'b1) && ((((!fv_core.u_core.ex_wb_pmp_if_fault_r))) == 1'b0) && ((((!fv_core.u_core.wb_take_data_trap))) == 1'b1) && ((((!fv_core.u_core.wb_trigger_pending))) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1) && ((((!fv_core.u_core.ex_wb_csr_we_r))) == 1'b1) && ((((!fv_core.u_core.ex_wb_is_mret_r))) == 1'b1) && ((((!fv_core.u_core.ex_wb_is_dret_r))) == 1'b1)",
+    "label": "U118_core_L1579_11110111111"
+  },
+  {
+    "idx": 119,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1579,
+    "expression": "Number  Term",
+    "terms": [
+      "ex_wb_valid_r",
+      "irq_pending",
+      "((!ex_wb_illegal_r))",
+      "((!wb_dret_illegal))",
+      "((!ex_wb_pmp_if_fault_r))",
+      "((!wb_take_data_trap))",
+      "((!wb_trigger_pending))",
+      "((!core_mem_stall))",
+      "((!ex_wb_csr_we_r))",
+      "((!ex_wb_is_mret_r))",
+      "((!ex_wb_is_dret_r))"
+    ],
+    "row": "1 1 1 1 1 0 1 1 1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((fv_core.u_core.irq_pending) == 1'b1) && ((((!fv_core.u_core.ex_wb_illegal_r))) == 1'b1) && ((((!fv_core.u_core.wb_dret_illegal))) == 1'b1) && ((((!fv_core.u_core.ex_wb_pmp_if_fault_r))) == 1'b1) && ((((!fv_core.u_core.wb_take_data_trap))) == 1'b0) && ((((!fv_core.u_core.wb_trigger_pending))) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1) && ((((!fv_core.u_core.ex_wb_csr_we_r))) == 1'b1) && ((((!fv_core.u_core.ex_wb_is_mret_r))) == 1'b1) && ((((!fv_core.u_core.ex_wb_is_dret_r))) == 1'b1)",
+    "label": "U119_core_L1579_11111011111"
+  },
+  {
+    "idx": 120,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1579,
+    "expression": "Number  Term",
+    "terms": [
+      "ex_wb_valid_r",
+      "irq_pending",
+      "((!ex_wb_illegal_r))",
+      "((!wb_dret_illegal))",
+      "((!ex_wb_pmp_if_fault_r))",
+      "((!wb_take_data_trap))",
+      "((!wb_trigger_pending))",
+      "((!core_mem_stall))",
+      "((!ex_wb_csr_we_r))",
+      "((!ex_wb_is_mret_r))",
+      "((!ex_wb_is_dret_r))"
+    ],
+    "row": "1 1 1 1 1 1 0 1 1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((fv_core.u_core.irq_pending) == 1'b1) && ((((!fv_core.u_core.ex_wb_illegal_r))) == 1'b1) && ((((!fv_core.u_core.wb_dret_illegal))) == 1'b1) && ((((!fv_core.u_core.ex_wb_pmp_if_fault_r))) == 1'b1) && ((((!fv_core.u_core.wb_take_data_trap))) == 1'b1) && ((((!fv_core.u_core.wb_trigger_pending))) == 1'b0) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1) && ((((!fv_core.u_core.ex_wb_csr_we_r))) == 1'b1) && ((((!fv_core.u_core.ex_wb_is_mret_r))) == 1'b1) && ((((!fv_core.u_core.ex_wb_is_dret_r))) == 1'b1)",
+    "label": "U120_core_L1579_11111101111"
+  },
+  {
+    "idx": 121,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1579,
+    "expression": "Number  Term",
+    "terms": [
+      "ex_wb_valid_r",
+      "irq_pending",
+      "((!ex_wb_illegal_r))",
+      "((!wb_dret_illegal))",
+      "((!ex_wb_pmp_if_fault_r))",
+      "((!wb_take_data_trap))",
+      "((!wb_trigger_pending))",
+      "((!core_mem_stall))",
+      "((!ex_wb_csr_we_r))",
+      "((!ex_wb_is_mret_r))",
+      "((!ex_wb_is_dret_r))"
+    ],
+    "row": "1 1 1 1 1 1 1 1 1 0 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((fv_core.u_core.irq_pending) == 1'b1) && ((((!fv_core.u_core.ex_wb_illegal_r))) == 1'b1) && ((((!fv_core.u_core.wb_dret_illegal))) == 1'b1) && ((((!fv_core.u_core.ex_wb_pmp_if_fault_r))) == 1'b1) && ((((!fv_core.u_core.wb_take_data_trap))) == 1'b1) && ((((!fv_core.u_core.wb_trigger_pending))) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1) && ((((!fv_core.u_core.ex_wb_csr_we_r))) == 1'b1) && ((((!fv_core.u_core.ex_wb_is_mret_r))) == 1'b0) && ((((!fv_core.u_core.ex_wb_is_dret_r))) == 1'b1)",
+    "label": "U121_core_L1579_11111111101"
+  },
+  {
+    "idx": 122,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1579,
+    "expression": "Number  Term",
+    "terms": [
+      "ex_wb_valid_r",
+      "irq_pending",
+      "((!ex_wb_illegal_r))",
+      "((!wb_dret_illegal))",
+      "((!ex_wb_pmp_if_fault_r))",
+      "((!wb_take_data_trap))",
+      "((!wb_trigger_pending))",
+      "((!core_mem_stall))",
+      "((!ex_wb_csr_we_r))",
+      "((!ex_wb_is_mret_r))",
+      "((!ex_wb_is_dret_r))"
+    ],
+    "row": "1 1 1 1 1 1 1 1 1 1 0",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((fv_core.u_core.irq_pending) == 1'b1) && ((((!fv_core.u_core.ex_wb_illegal_r))) == 1'b1) && ((((!fv_core.u_core.wb_dret_illegal))) == 1'b1) && ((((!fv_core.u_core.ex_wb_pmp_if_fault_r))) == 1'b1) && ((((!fv_core.u_core.wb_take_data_trap))) == 1'b1) && ((((!fv_core.u_core.wb_trigger_pending))) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1) && ((((!fv_core.u_core.ex_wb_csr_we_r))) == 1'b1) && ((((!fv_core.u_core.ex_wb_is_mret_r))) == 1'b1) && ((((!fv_core.u_core.ex_wb_is_dret_r))) == 1'b0)",
+    "label": "U122_core_L1579_11111111110"
+  },
+  {
+    "idx": 123,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1603,
+    "expression": "(ex_wb_valid_r && ex_wb_rd_we_r && ((!wb_take_sync_trap)) && ((!wb_take_data_trap)) && ((!wb_take_trigger)) && ((!core_mem_stall)))",
+    "terms": [
+      "ex_wb_valid_r",
+      "ex_wb_rd_we_r",
+      "((!wb_take_sync_trap))",
+      "((!wb_take_data_trap))",
+      "((!wb_take_trigger))",
+      "((!core_mem_stall))"
+    ],
+    "row": "0 1 1 1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b0) && ((fv_core.u_core.ex_wb_rd_we_r) == 1'b1) && ((((!fv_core.u_core.wb_take_sync_trap))) == 1'b1) && ((((!fv_core.u_core.wb_take_data_trap))) == 1'b1) && ((((!fv_core.u_core.wb_take_trigger))) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1)",
+    "label": "U123_core_L1603_011111"
+  },
+  {
+    "idx": 124,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1630,
+    "expression": "(ex_wb_valid_r && ex_wb_is_mret_r)",
+    "terms": [
+      "ex_wb_valid_r",
+      "ex_wb_is_mret_r"
+    ],
+    "row": "0 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b0) && ((fv_core.u_core.ex_wb_is_mret_r) == 1'b1)",
+    "label": "U124_core_L1630_01"
+  },
+  {
+    "idx": 125,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1633,
+    "expression": "(ex_wb_valid_r && ex_wb_is_dret_r && debug_mode)",
+    "terms": [
+      "ex_wb_valid_r",
+      "ex_wb_is_dret_r",
+      "debug_mode"
+    ],
+    "row": "0 1 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b0) && ((fv_core.u_core.ex_wb_is_dret_r) == 1'b1) && ((fv_core.u_core.debug_mode) == 1'b1)",
+    "label": "U125_core_L1633_011"
+  },
+  {
+    "idx": 126,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1633,
+    "expression": "(ex_wb_valid_r && ex_wb_is_dret_r && debug_mode)",
+    "terms": [
+      "ex_wb_valid_r",
+      "ex_wb_is_dret_r",
+      "debug_mode"
+    ],
+    "row": "1 0 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((fv_core.u_core.ex_wb_is_dret_r) == 1'b0) && ((fv_core.u_core.debug_mode) == 1'b1)",
+    "label": "U126_core_L1633_101"
+  },
+  {
+    "idx": 127,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1633,
+    "expression": "(ex_wb_valid_r && ex_wb_is_dret_r && debug_mode)",
+    "terms": [
+      "ex_wb_valid_r",
+      "ex_wb_is_dret_r",
+      "debug_mode"
+    ],
+    "row": "1 1 0",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((fv_core.u_core.ex_wb_is_dret_r) == 1'b1) && ((fv_core.u_core.debug_mode) == 1'b0)",
+    "label": "U127_core_L1633_110"
+  },
+  {
+    "idx": 128,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1633,
+    "expression": "(ex_wb_valid_r && ex_wb_is_dret_r && debug_mode)",
+    "terms": [
+      "ex_wb_valid_r",
+      "ex_wb_is_dret_r",
+      "debug_mode"
+    ],
+    "row": "1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((fv_core.u_core.ex_wb_is_dret_r) == 1'b1) && ((fv_core.u_core.debug_mode) == 1'b1)",
+    "label": "U128_core_L1633_111"
+  },
+  {
+    "idx": 129,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1643,
+    "expression": "(ex_mem_valid_r && ex_mem_mispredict_r && ((!ex_mem_trigger_hit_r)) && ((!ex_mem_pmp_if_fault_r)))",
+    "terms": [
+      "ex_mem_valid_r",
+      "ex_mem_mispredict_r",
+      "((!ex_mem_trigger_hit_r))",
+      "((!ex_mem_pmp_if_fault_r))"
+    ],
+    "row": "0 1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_mem_valid_r) == 1'b0) && ((fv_core.u_core.ex_mem_mispredict_r) == 1'b1) && ((((!fv_core.u_core.ex_mem_trigger_hit_r))) == 1'b1) && ((((!fv_core.u_core.ex_mem_pmp_if_fault_r))) == 1'b1)",
+    "label": "U129_core_L1643_0111"
+  },
+  {
+    "idx": 130,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1643,
+    "expression": "(ex_mem_valid_r && ex_mem_mispredict_r && ((!ex_mem_trigger_hit_r)) && ((!ex_mem_pmp_if_fault_r)))",
+    "terms": [
+      "ex_mem_valid_r",
+      "ex_mem_mispredict_r",
+      "((!ex_mem_trigger_hit_r))",
+      "((!ex_mem_pmp_if_fault_r))"
+    ],
+    "row": "1 1 0 1",
+    "sv_expr": "((fv_core.u_core.ex_mem_valid_r) == 1'b1) && ((fv_core.u_core.ex_mem_mispredict_r) == 1'b1) && ((((!fv_core.u_core.ex_mem_trigger_hit_r))) == 1'b0) && ((((!fv_core.u_core.ex_mem_pmp_if_fault_r))) == 1'b1)",
+    "label": "U130_core_L1643_1101"
+  },
+  {
+    "idx": 131,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1643,
+    "expression": "(ex_mem_valid_r && ex_mem_mispredict_r && ((!ex_mem_trigger_hit_r)) && ((!ex_mem_pmp_if_fault_r)))",
+    "terms": [
+      "ex_mem_valid_r",
+      "ex_mem_mispredict_r",
+      "((!ex_mem_trigger_hit_r))",
+      "((!ex_mem_pmp_if_fault_r))"
+    ],
+    "row": "1 1 1 0",
+    "sv_expr": "((fv_core.u_core.ex_mem_valid_r) == 1'b1) && ((fv_core.u_core.ex_mem_mispredict_r) == 1'b1) && ((((!fv_core.u_core.ex_mem_trigger_hit_r))) == 1'b1) && ((((!fv_core.u_core.ex_mem_pmp_if_fault_r))) == 1'b0)",
+    "label": "U131_core_L1643_1110"
+  },
+  {
+    "idx": 132,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1660,
+    "expression": "(ex_wb_valid_r && ex_wb_is_mret_r && ((!core_mem_stall)))",
+    "terms": [
+      "ex_wb_valid_r",
+      "ex_wb_is_mret_r",
+      "((!core_mem_stall))"
+    ],
+    "row": "0 1 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b0) && ((fv_core.u_core.ex_wb_is_mret_r) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1)",
+    "label": "U132_core_L1660_011"
+  },
+  {
+    "idx": 133,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1673,
+    "expression": "(ex_wb_valid_r && ex_wb_is_dret_r && debug_mode && ((!core_mem_stall)))",
+    "terms": [
+      "ex_wb_valid_r",
+      "ex_wb_is_dret_r",
+      "debug_mode",
+      "((!core_mem_stall))"
+    ],
+    "row": "0 1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b0) && ((fv_core.u_core.ex_wb_is_dret_r) == 1'b1) && ((fv_core.u_core.debug_mode) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1)",
+    "label": "U133_core_L1673_0111"
+  },
+  {
+    "idx": 134,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1673,
+    "expression": "(ex_wb_valid_r && ex_wb_is_dret_r && debug_mode && ((!core_mem_stall)))",
+    "terms": [
+      "ex_wb_valid_r",
+      "ex_wb_is_dret_r",
+      "debug_mode",
+      "((!core_mem_stall))"
+    ],
+    "row": "1 0 1 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((fv_core.u_core.ex_wb_is_dret_r) == 1'b0) && ((fv_core.u_core.debug_mode) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1)",
+    "label": "U134_core_L1673_1011"
+  },
+  {
+    "idx": 135,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1673,
+    "expression": "(ex_wb_valid_r && ex_wb_is_dret_r && debug_mode && ((!core_mem_stall)))",
+    "terms": [
+      "ex_wb_valid_r",
+      "ex_wb_is_dret_r",
+      "debug_mode",
+      "((!core_mem_stall))"
+    ],
+    "row": "1 1 0 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((fv_core.u_core.ex_wb_is_dret_r) == 1'b1) && ((fv_core.u_core.debug_mode) == 1'b0) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1)",
+    "label": "U135_core_L1673_1101"
+  },
+  {
+    "idx": 136,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1673,
+    "expression": "(ex_wb_valid_r && ex_wb_is_dret_r && debug_mode && ((!core_mem_stall)))",
+    "terms": [
+      "ex_wb_valid_r",
+      "ex_wb_is_dret_r",
+      "debug_mode",
+      "((!core_mem_stall))"
+    ],
+    "row": "1 1 1 0",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((fv_core.u_core.ex_wb_is_dret_r) == 1'b1) && ((fv_core.u_core.debug_mode) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b0)",
+    "label": "U136_core_L1673_1110"
+  },
+  {
+    "idx": 137,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1673,
+    "expression": "(ex_wb_valid_r && ex_wb_is_dret_r && debug_mode && ((!core_mem_stall)))",
+    "terms": [
+      "ex_wb_valid_r",
+      "ex_wb_is_dret_r",
+      "debug_mode",
+      "((!core_mem_stall))"
+    ],
+    "row": "1 1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((fv_core.u_core.ex_wb_is_dret_r) == 1'b1) && ((fv_core.u_core.debug_mode) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1)",
+    "label": "U137_core_L1673_1111"
+  },
+  {
+    "idx": 138,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1674,
+    "expression": "Number  Term",
+    "terms": [
+      "ex_wb_valid_r",
+      "((!wb_take_irq))",
+      "((!wb_take_data_trap))",
+      "((!wb_take_sync_trap))",
+      "((!debug_mode))",
+      "((!core_mem_stall))",
+      "(debug_halt_pending || debug_step_pending || wb_ebreak_debug_entry || wb_take_trigger)"
+    ],
+    "row": "1 0 1 1 1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((((!fv_core.u_core.wb_take_irq))) == 1'b0) && ((((!fv_core.u_core.wb_take_data_trap))) == 1'b1) && ((((!fv_core.u_core.wb_take_sync_trap))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1) && (((fv_core.u_core.debug_halt_pending || fv_core.u_core.debug_step_pending || fv_core.u_core.wb_ebreak_debug_entry || fv_core.u_core.wb_take_trigger)) == 1'b1)",
+    "label": "U138_core_L1674_1011111"
+  },
+  {
+    "idx": 139,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1674,
+    "expression": "Number  Term",
+    "terms": [
+      "ex_wb_valid_r",
+      "((!wb_take_irq))",
+      "((!wb_take_data_trap))",
+      "((!wb_take_sync_trap))",
+      "((!debug_mode))",
+      "((!core_mem_stall))",
+      "(debug_halt_pending || debug_step_pending || wb_ebreak_debug_entry || wb_take_trigger)"
+    ],
+    "row": "1 1 0 1 1 1 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((((!fv_core.u_core.wb_take_irq))) == 1'b1) && ((((!fv_core.u_core.wb_take_data_trap))) == 1'b0) && ((((!fv_core.u_core.wb_take_sync_trap))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1) && (((fv_core.u_core.debug_halt_pending || fv_core.u_core.debug_step_pending || fv_core.u_core.wb_ebreak_debug_entry || fv_core.u_core.wb_take_trigger)) == 1'b1)",
+    "label": "U139_core_L1674_1101111"
+  },
+  {
+    "idx": 140,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1674,
+    "expression": "Number  Term",
+    "terms": [
+      "ex_wb_valid_r",
+      "((!wb_take_irq))",
+      "((!wb_take_data_trap))",
+      "((!wb_take_sync_trap))",
+      "((!debug_mode))",
+      "((!core_mem_stall))",
+      "(debug_halt_pending || debug_step_pending || wb_ebreak_debug_entry || wb_take_trigger)"
+    ],
+    "row": "1 1 1 1 0 1 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((((!fv_core.u_core.wb_take_irq))) == 1'b1) && ((((!fv_core.u_core.wb_take_data_trap))) == 1'b1) && ((((!fv_core.u_core.wb_take_sync_trap))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b0) && ((((!fv_core.u_core.core_mem_stall))) == 1'b1) && (((fv_core.u_core.debug_halt_pending || fv_core.u_core.debug_step_pending || fv_core.u_core.wb_ebreak_debug_entry || fv_core.u_core.wb_take_trigger)) == 1'b1)",
+    "label": "U140_core_L1674_1111011"
+  },
+  {
+    "idx": 141,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1674,
+    "expression": "Number  Term",
+    "terms": [
+      "ex_wb_valid_r",
+      "((!wb_take_irq))",
+      "((!wb_take_data_trap))",
+      "((!wb_take_sync_trap))",
+      "((!debug_mode))",
+      "((!core_mem_stall))",
+      "(debug_halt_pending || debug_step_pending || wb_ebreak_debug_entry || wb_take_trigger)"
+    ],
+    "row": "1 1 1 1 1 0 1",
+    "sv_expr": "((fv_core.u_core.ex_wb_valid_r) == 1'b1) && ((((!fv_core.u_core.wb_take_irq))) == 1'b1) && ((((!fv_core.u_core.wb_take_data_trap))) == 1'b1) && ((((!fv_core.u_core.wb_take_sync_trap))) == 1'b1) && ((((!fv_core.u_core.debug_mode))) == 1'b1) && ((((!fv_core.u_core.core_mem_stall))) == 1'b0) && (((fv_core.u_core.debug_halt_pending || fv_core.u_core.debug_step_pending || fv_core.u_core.wb_ebreak_debug_entry || fv_core.u_core.wb_take_trigger)) == 1'b1)",
+    "label": "U141_core_L1674_1111101"
+  },
+  {
+    "idx": 142,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1686,
+    "expression": "(debug_mode && dm_resume_req)",
+    "terms": [
+      "debug_mode",
+      "dm_resume_req"
+    ],
+    "row": "0 1",
+    "sv_expr": "((fv_core.u_core.debug_mode) == 1'b0) && ((fv_core.u_core.dm_resume_req) == 1'b1)",
+    "label": "U142_core_L1686_01"
+  },
+  {
+    "idx": 143,
+    "module": "core",
+    "version": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "line": 1702,
+    "expression": "(debug_dret_exit || debug_resume_exit)",
+    "terms": [
+      "debug_dret_exit",
+      "debug_resume_exit"
+    ],
+    "row": "1 0",
+    "sv_expr": "((fv_core.u_core.debug_dret_exit) == 1'b1) && ((fv_core.u_core.debug_resume_exit) == 1'b0)",
+    "label": "U143_core_L1702_10"
+  },
+  {
+    "idx": 144,
+    "module": "csr",
+    "version": [
+      "1"
+    ],
+    "line": 148,
+    "expression": "((PMP_ENTRIES != 0) && ((addr == 12'h3a0) || ((PMP_ENTRIES > 4) && (addr == 12'h3a1))))",
+    "terms": [
+      "(PMP_ENTRIES != 0)",
+      "((addr == 12'h3a0) || ((PMP_ENTRIES > 4) && (addr == 12'h3a1)))"
+    ],
+    "row": "- 0",
+    "sv_expr": null,
+    "reason": "function or procedural local: addr",
+    "label": "U144_csr_L148_d0"
+  },
+  {
+    "idx": 145,
+    "module": "csr",
+    "version": [
+      "1"
+    ],
+    "line": 148,
+    "expression": "((addr == 12'h3a0) || ((PMP_ENTRIES > 4) && (addr == 12'h3a1)))",
+    "terms": [
+      "(addr == 12'h3a0)",
+      "((PMP_ENTRIES > 4) && (addr == 12'h3a1))"
+    ],
+    "row": "0 0",
+    "sv_expr": null,
+    "reason": "function or procedural local: addr",
+    "label": "U145_csr_L148_00"
+  },
+  {
+    "idx": 146,
+    "module": "csr",
+    "version": [
+      "1"
+    ],
+    "line": 148,
+    "expression": "(PMP_ENTRIES != 0)",
+    "terms": [
+      "(PMP_ENTRIES != 0)"
+    ],
+    "row": "0",
+    "sv_expr": "(((fv_core.u_core.u_csr.PMP_ENTRIES != 0)) == 1'b0)",
+    "label": "U146_csr_L148_0"
+  },
+  {
+    "idx": 147,
+    "module": "csr",
+    "version": [
+      "1"
+    ],
+    "line": 157,
+    "expression": "((PMP_ENTRIES != 0) && (addr >= 12'h3b0) && (addr < (12'h3b0 + PMP_ENTRIES)))",
+    "terms": [
+      "(PMP_ENTRIES != 0)",
+      "(addr >= 12'h3b0)",
+      "(addr < (12'h3b0 + PMP_ENTRIES))"
+    ],
+    "row": "- 0 1",
+    "sv_expr": null,
+    "reason": "function or procedural local: addr",
+    "label": "U147_csr_L157_d01"
+  },
+  {
+    "idx": 148,
+    "module": "csr",
+    "version": [
+      "1"
+    ],
+    "line": 157,
+    "expression": "((PMP_ENTRIES != 0) && (addr >= 12'h3b0) && (addr < (12'h3b0 + PMP_ENTRIES)))",
+    "terms": [
+      "(PMP_ENTRIES != 0)",
+      "(addr >= 12'h3b0)",
+      "(addr < (12'h3b0 + PMP_ENTRIES))"
+    ],
+    "row": "- 1 0",
+    "sv_expr": null,
+    "reason": "function or procedural local: addr",
+    "label": "U148_csr_L157_d10"
+  },
+  {
+    "idx": 149,
+    "module": "csr",
+    "version": [
+      "1"
+    ],
+    "line": 157,
+    "expression": "(PMP_ENTRIES != 0)",
+    "terms": [
+      "(PMP_ENTRIES != 0)"
+    ],
+    "row": "0",
+    "sv_expr": "(((fv_core.u_core.u_csr.PMP_ENTRIES != 0)) == 1'b0)",
+    "label": "U149_csr_L157_0"
+  },
+  {
+    "idx": 150,
+    "module": "csr",
+    "version": [
+      "0",
+      "1"
+    ],
+    "line": 525,
+    "expression": "(msip & mie_msie)",
+    "terms": [
+      "msip",
+      "mie_msie"
+    ],
+    "row": "1 0",
+    "sv_expr": "((fv_core.u_core.u_csr.msip) == 1'b1) && ((fv_core.u_core.u_csr.mie_msie) == 1'b0)",
+    "label": "U150_csr_L525_10"
+  },
+  {
+    "idx": 151,
+    "module": "csr",
+    "version": [
+      "0",
+      "1"
+    ],
+    "line": 526,
+    "expression": "(mtip & mie_mtie)",
+    "terms": [
+      "mtip",
+      "mie_mtie"
+    ],
+    "row": "1 0",
+    "sv_expr": "((fv_core.u_core.u_csr.mtip) == 1'b1) && ((fv_core.u_core.u_csr.mie_mtie) == 1'b0)",
+    "label": "U151_csr_L526_10"
+  },
+  {
+    "idx": 152,
+    "module": "idu",
+    "version": [
+      "0",
+      "1"
+    ],
+    "line": 309,
+    "expression": "((funct3 == 3'b100) && (zbb_sel == 5'b0))",
+    "terms": [
+      "(funct3 == 3'b100)",
+      "(zbb_sel == 5'b0)"
+    ],
+    "row": "0 1",
+    "sv_expr": "(((fv_core.u_core.u_idu.funct3 == 3'b100)) == 1'b0) && (((fv_core.u_core.u_idu.zbb_sel == 5'b0)) == 1'b1)",
+    "label": "U152_idu_L309_01"
+  },
+  {
+    "idx": 153,
+    "module": "idu",
+    "version": [
+      "0",
+      "1"
+    ],
+    "line": 309,
+    "expression": "((funct3 == 3'b100) && (zbb_sel == 5'b0))",
+    "terms": [
+      "(funct3 == 3'b100)",
+      "(zbb_sel == 5'b0)"
+    ],
+    "row": "1 0",
+    "sv_expr": "(((fv_core.u_core.u_idu.funct3 == 3'b100)) == 1'b1) && (((fv_core.u_core.u_idu.zbb_sel == 5'b0)) == 1'b0)",
+    "label": "U153_idu_L309_10"
+  },
+  {
+    "idx": 154,
+    "module": "trigger",
+    "version": [
+      null
+    ],
+    "line": 63,
+    "expression": "((addr == 12'h7a0) || (addr == 12'h7a1) || (addr == 12'h7a2) || (addr == 12'h7a4))",
+    "terms": [
+      "(addr == 12'h7a0)",
+      "(addr == 12'h7a1)",
+      "(addr == 12'h7a2)",
+      "(addr == 12'h7a4)"
+    ],
+    "row": "0 0 0 0",
+    "sv_expr": null,
+    "reason": "function or procedural local: addr",
+    "label": "U154_trigger_L63_0000"
+  },
+  {
+    "idx": 155,
+    "module": "trigger",
+    "version": [
+      null
+    ],
+    "line": 88,
+    "expression": "(exec_slot && wdata[2])",
+    "terms": [
+      "exec_slot",
+      "wdata[2]"
+    ],
+    "row": "1 0",
+    "sv_expr": null,
+    "reason": "function or procedural local: exec_slot",
+    "label": "U155_trigger_L88_10"
+  },
+  {
+    "idx": 156,
+    "module": "trigger",
+    "version": [
+      null
+    ],
+    "line": 89,
+    "expression": "(data_slot && wdata[0])",
+    "terms": [
+      "data_slot",
+      "wdata[0]"
+    ],
+    "row": "0 1",
+    "sv_expr": null,
+    "reason": "function or procedural local: data_slot",
+    "label": "U156_trigger_L89_01"
+  },
+  {
+    "idx": 157,
+    "module": "trigger",
+    "version": [
+      null
+    ],
+    "line": 90,
+    "expression": "(data_slot && wdata[1])",
+    "terms": [
+      "data_slot",
+      "wdata[1]"
+    ],
+    "row": "0 1",
+    "sv_expr": null,
+    "reason": "function or procedural local: data_slot",
+    "label": "U157_trigger_L90_01"
+  },
+  {
+    "idx": 158,
+    "module": "trigger",
+    "version": [
+      null
+    ],
+    "line": 97,
+    "expression": "(wdata[22] | cur_hit0)",
+    "terms": [
+      "wdata[22]",
+      "cur_hit0"
+    ],
+    "row": "0 1",
+    "sv_expr": null,
+    "reason": "function or procedural local: wdata",
+    "label": "U158_trigger_L97_01"
+  },
+  {
+    "idx": 159,
+    "module": "trigger",
+    "version": [
+      null
+    ],
+    "line": 97,
+    "expression": "(wdata[22] | cur_hit0)",
+    "terms": [
+      "wdata[22]",
+      "cur_hit0"
+    ],
+    "row": "1 0",
+    "sv_expr": null,
+    "reason": "function or procedural local: wdata",
+    "label": "U159_trigger_L97_10"
+  },
+  {
+    "idx": 160,
+    "module": "trigger",
+    "version": [
+      null
+    ],
+    "line": 112,
+    "expression": "((tdata1_r[idx][31:28] == 4'h6) && (tdata1_r[idx][15:12] == 4'b1) && (tdata1_r[idx][10:7] == 4'b0) && tdata1_r[idx][6])",
+    "terms": [
+      "(tdata1_r[idx][31:28] == 4'h6)",
+      "(tdata1_r[idx][15:12] == 4'b1)",
+      "(tdata1_r[idx][10:7] == 4'b0)",
+      "tdata1_r[idx][6]"
+    ],
+    "row": "0 1 1 1",
+    "sv_expr": null,
+    "reason": "function or procedural local: idx",
+    "label": "U160_trigger_L112_0111"
+  },
+  {
+    "idx": 161,
+    "module": "trigger",
+    "version": [
+      null
+    ],
+    "line": 112,
+    "expression": "((tdata1_r[idx][31:28] == 4'h6) && (tdata1_r[idx][15:12] == 4'b1) && (tdata1_r[idx][10:7] == 4'b0) && tdata1_r[idx][6])",
+    "terms": [
+      "(tdata1_r[idx][31:28] == 4'h6)",
+      "(tdata1_r[idx][15:12] == 4'b1)",
+      "(tdata1_r[idx][10:7] == 4'b0)",
+      "tdata1_r[idx][6]"
+    ],
+    "row": "1 1 0 1",
+    "sv_expr": null,
+    "reason": "function or procedural local: idx",
+    "label": "U161_trigger_L112_1101"
+  },
+  {
+    "idx": 162,
+    "module": "trigger",
+    "version": [
+      null
+    ],
+    "line": 112,
+    "expression": "((tdata1_r[idx][31:28] == 4'h6) && (tdata1_r[idx][15:12] == 4'b1) && (tdata1_r[idx][10:7] == 4'b0) && tdata1_r[idx][6])",
+    "terms": [
+      "(tdata1_r[idx][31:28] == 4'h6)",
+      "(tdata1_r[idx][15:12] == 4'b1)",
+      "(tdata1_r[idx][10:7] == 4'b0)",
+      "tdata1_r[idx][6]"
+    ],
+    "row": "1 1 1 0",
+    "sv_expr": null,
+    "reason": "function or procedural local: idx",
+    "label": "U162_trigger_L112_1110"
+  },
+  {
+    "idx": 163,
+    "module": "trigger",
+    "version": [
+      null
+    ],
+    "line": 180,
+    "expression": "(csr_waddr == 12'h7a0)",
+    "terms": [
+      "(csr_waddr == 12'h7a0)"
+    ],
+    "row": "0",
+    "sv_expr": "(((fv_core.u_core.u_trigger.csr_waddr == 12'h7a0)) == 1'b0)",
+    "label": "U163_trigger_L180_0"
+  },
+  {
+    "idx": 164,
+    "module": "trigger",
+    "version": [
+      null
+    ],
+    "line": 180,
+    "expression": "(csr_waddr == 12'h7a0)",
+    "terms": [
+      "(csr_waddr == 12'h7a0)"
+    ],
+    "row": "1",
+    "sv_expr": "(((fv_core.u_core.u_trigger.csr_waddr == 12'h7a0)) == 1'b1)",
+    "label": "U164_trigger_L180_1"
+  },
+  {
+    "idx": 165,
+    "module": "trigger",
+    "version": [
+      null
+    ],
+    "line": 181,
+    "expression": "((csr_wdata[31:2] == 30'b0) ? ({30'b0, csr_wdata[1:0]}) : ({30'b0, tselect_r}))",
+    "terms": [
+      "(csr_wdata[31:2] == 30'b0)"
+    ],
+    "row": "0",
+    "sv_expr": "(((fv_core.u_core.u_trigger.csr_wdata[31:2] == 30'b0)) == 1'b0)",
+    "label": "U165_trigger_L181_0"
+  },
+  {
+    "idx": 166,
+    "module": "trigger",
+    "version": [
+      null
+    ],
+    "line": 181,
+    "expression": "((csr_wdata[31:2] == 30'b0) ? ({30'b0, csr_wdata[1:0]}) : ({30'b0, tselect_r}))",
+    "terms": [
+      "(csr_wdata[31:2] == 30'b0)"
+    ],
+    "row": "1",
+    "sv_expr": "(((fv_core.u_core.u_trigger.csr_wdata[31:2] == 30'b0)) == 1'b1)",
+    "label": "U166_trigger_L181_1"
+  },
+  {
+    "idx": 167,
+    "module": "trigger",
+    "version": [
+      null
+    ],
+    "line": 181,
+    "expression": "(csr_wdata[31:2] == 30'b0)",
+    "terms": [
+      "(csr_wdata[31:2] == 30'b0)"
+    ],
+    "row": "0",
+    "sv_expr": "(((fv_core.u_core.u_trigger.csr_wdata[31:2] == 30'b0)) == 1'b0)",
+    "label": "U167_trigger_L181_0"
+  },
+  {
+    "idx": 168,
+    "module": "trigger",
+    "version": [
+      null
+    ],
+    "line": 181,
+    "expression": "(csr_wdata[31:2] == 30'b0)",
+    "terms": [
+      "(csr_wdata[31:2] == 30'b0)"
+    ],
+    "row": "1",
+    "sv_expr": "(((fv_core.u_core.u_trigger.csr_wdata[31:2] == 30'b0)) == 1'b1)",
+    "label": "U168_trigger_L181_1"
+  },
+  {
+    "idx": 169,
+    "module": "trigger",
+    "version": [
+      null
+    ],
+    "line": 182,
+    "expression": "(csr_waddr == 12'h7a1)",
+    "terms": [
+      "(csr_waddr == 12'h7a1)"
+    ],
+    "row": "0",
+    "sv_expr": "(((fv_core.u_core.u_trigger.csr_waddr == 12'h7a1)) == 1'b0)",
+    "label": "U169_trigger_L182_0"
+  },
+  {
+    "idx": 170,
+    "module": "trigger",
+    "version": [
+      null
+    ],
+    "line": 182,
+    "expression": "(csr_waddr == 12'h7a1)",
+    "terms": [
+      "(csr_waddr == 12'h7a1)"
+    ],
+    "row": "1",
+    "sv_expr": "(((fv_core.u_core.u_trigger.csr_waddr == 12'h7a1)) == 1'b1)",
+    "label": "U170_trigger_L182_1"
+  },
+  {
+    "idx": 171,
+    "module": "trigger",
+    "version": [
+      null
+    ],
+    "line": 184,
+    "expression": "(csr_waddr == 12'h7a2)",
+    "terms": [
+      "(csr_waddr == 12'h7a2)"
+    ],
+    "row": "0",
+    "sv_expr": "(((fv_core.u_core.u_trigger.csr_waddr == 12'h7a2)) == 1'b0)",
+    "label": "U171_trigger_L184_0"
+  },
+  {
+    "idx": 172,
+    "module": "trigger",
+    "version": [
+      null
+    ],
+    "line": 184,
+    "expression": "(csr_waddr == 12'h7a2)",
+    "terms": [
+      "(csr_waddr == 12'h7a2)"
+    ],
+    "row": "1",
+    "sv_expr": "(((fv_core.u_core.u_trigger.csr_waddr == 12'h7a2)) == 1'b1)",
+    "label": "U172_trigger_L184_1"
+  },
+  {
+    "idx": 173,
+    "module": "trigger",
+    "version": [
+      null
+    ],
+    "line": 193,
+    "expression": "((debug_csr_wdata[31:2] == 30'b0) ? ({30'b0, debug_csr_wdata[1:0]}) : ({30'b0, tselect_r}))",
+    "terms": [
+      "(debug_csr_wdata[31:2] == 30'b0)"
+    ],
+    "row": "0",
+    "sv_expr": "(((fv_core.u_core.u_trigger.debug_csr_wdata[31:2] == 30'b0)) == 1'b0)",
+    "label": "U173_trigger_L193_0"
+  },
+  {
+    "idx": 174,
+    "module": "trigger",
+    "version": [
+      null
+    ],
+    "line": 193,
+    "expression": "(debug_csr_wdata[31:2] == 30'b0)",
+    "terms": [
+      "(debug_csr_wdata[31:2] == 30'b0)"
+    ],
+    "row": "0",
+    "sv_expr": "(((fv_core.u_core.u_trigger.debug_csr_wdata[31:2] == 30'b0)) == 1'b0)",
+    "label": "U174_trigger_L193_0"
+  },
+  {
+    "idx": 175,
+    "module": "trigger",
+    "version": [
+      null
+    ],
+    "line": 196,
+    "expression": "(debug_csr_waddr == 12'h7a2)",
+    "terms": [
+      "(debug_csr_waddr == 12'h7a2)"
+    ],
+    "row": "0",
+    "sv_expr": "(((fv_core.u_core.u_trigger.debug_csr_waddr == 12'h7a2)) == 1'b0)",
+    "label": "U175_trigger_L196_0"
+  },
+  {
+    "idx": 176,
+    "module": "trigger",
+    "version": [
+      null
+    ],
+    "line": 242,
+    "expression": "(debug_csr_wdata[31:2] == 30'b0)",
+    "terms": [
+      "(debug_csr_wdata[31:2] == 30'b0)"
+    ],
+    "row": "0",
+    "sv_expr": "(((fv_core.u_core.u_trigger.debug_csr_wdata[31:2] == 30'b0)) == 1'b0)",
+    "label": "U176_trigger_L242_0"
+  },
+  {
+    "idx": 177,
+    "module": "trigger",
+    "version": [
+      null
+    ],
+    "line": 245,
+    "expression": "(debug_csr_wdata[31:28] != 4'h6)",
+    "terms": [
+      "(debug_csr_wdata[31:28] != 4'h6)"
+    ],
+    "row": "1",
+    "sv_expr": "(((fv_core.u_core.u_trigger.debug_csr_wdata[31:28] != 4'h6)) == 1'b1)",
+    "label": "U177_trigger_L245_1"
+  }
+]

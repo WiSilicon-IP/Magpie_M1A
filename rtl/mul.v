@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
 // =============================================================================
 // mul.v — RV32M MUL / MULH / MULHSU / MULHU (M1A pipelined, ADR-0026 A1)
 // -----------------------------------------------------------------------------

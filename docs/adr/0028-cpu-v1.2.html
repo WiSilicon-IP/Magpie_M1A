@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+     Copyright (c) 2026 WiSilicon. All rights reserved. Magpie_M1A — see LICENSE for terms. -->
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADR-0028 CPU v1.2</title>
+<style>
+:root{--bg:#fff;--fg:#1b2026;--muted:#5b6672;--line:#d6dbe0;--panel:#f5f7f8}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--fg:#e4e8ec;--muted:#9aa5b0;--line:#2e3740;--panel:#1b2127}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.7 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:28px 16px 64px}h1{font-size:23px}h2{font-size:17px;margin-top:26px;border-top:1px solid var(--line);padding-top:8px}
+code{font-family:Consolas,monospace;font-size:.9em}table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left}th{background:var(--panel);color:var(--muted)}
+.meta{color:var(--muted);font-size:13px}
+</style></head><body><main>
+<h1>ADR-0028 CPU v1.2：中斷 commit 語意、CSR 寫後讀、debug CSR 寫法、中斷 mtval</h1>
+<p class="meta">狀態：Accepted · 2026-11-26 · 決策者：Hans（CPU 解凍與重新驗證計畫；v1.2 內容「同意」）· 前一版 ADR-0027（v1.1）</p>
+
+<h2>內容</h2>
+<table>
+<tr><th>項目</th><th>檔案</th><th>修改</th></tr>
+<tr><td>ERRATA-0004</td><td><code>rtl/core.v</code></td><td><code>rfu_we</code>、<code>wb_csr_we</code>、<code>wb_instr_retired</code> 不再以 <code>wb_take_irq</code> 擋下：被中斷時 WB 指令照常 commit，mepc 維持下一條 PC。<code>wb_take_irq</code> 在 WB 為 CSR 寫入、mret、dret 時延後，避免與 trap 寫 mstatus/mepc 及 trap_exit 同拍衝突。</td></tr>
+<tr><td>ERRATA-0005</td><td><code>rtl/core.v</code></td><td>移除 EX/MEM→ID 的 CSR 原始寫入值轉送；ID 讀取某 CSR 而 EX/MEM 或 EX/WB 有同位址寫入時，經既有 load-use stall 路徑 stall，讓寫入在 csr.v 合法化落地後再讀。</td></tr>
+<tr><td>Debug CSR 寫法</td><td><code>rtl/csr.v</code></td><td>debug CSR 讀取由 function 改為 <code>always @*</code>；pmpcfg 讀取改為連續 assign（function 讀取非引數狀態，模擬會讀到舊值）。</td></tr>
+<tr><td>Trigger 合法化</td><td><code>rtl/trigger.v</code></td><td>原列入 v1.2，因 debug 測試（dbg_trigger_slots、dbg_ebreak、debug_trigger、trigger_mmode）的期望值需一併更新，移到 v1.3（patch 保存在 <code>flow/jobs/cpu-v1.2-final/trigger_legalisation_v13.diff</code>）。v1.2 的 <code>trigger.v</code> 只加 license header。</td></tr>
+<tr><td>ERRATA-0010</td><td><code>rtl/core.v</code></td><td>中斷進入時 mtval = 0；只有 data trap（非對齊、PMP access fault）寫入位址。</td></tr>
+<tr><td>License header</td><td><code>rtl/*.v</code></td><td>加上 WiSilicon header；<code>rtl/pmp.v</code> 保留 lowRISC Apache-2.0 聲明並加 WiSilicon 修改聲明（只改註解）。</td></tr>
+<tr><td>SoC 中斷打一拍</td><td><code>soc/rtl/magpie_soc_top.v</code></td><td>mtip/msip/meip 進核心前打一拍，切掉 irq→ibus_addr 組合路徑（多 1 拍中斷延遲）。必須與 ERRATA-0004 一起進。</td></tr>
+</table>
+
+<h2>驗證</h2>
+<p>合併門檻 <code>tools/run_merge_gate.sh</code>（完整模式）於副本通過後才套用；另有 cpuv 線非同步中斷 riscv-dv lockstep 406k 條指令、2,044 次中斷 0 分歧，V1 線長跑 107/107 seeds（預設組態）。結果記錄於 <code>flow/jobs/cpu-v1.2-final/</code>。套用到 develop 後 quick gate 9/9 PASS（unit、regress、irq_latency、irq_starve、legacy、soc_beh、soc_t28、sw_beh、sw_t28；<code>flow/jobs/cpu-v1.2-final/gate_develop_summary.txt</code>）。</p>
+
+<h2>後果</h2>
+<ul>
+<li>連續 CSR 寫入會延後中斷（實測 120 條 <code>csrw</code> 約 107 拍）；v1.3 將縮小為只對 trap 相關 CSR 延後。</li>
+<li>CSR 寫後立刻讀同一 CSR 多 1–2 拍。</li>
+<li>RV32A=1 組態仍有 ERRATA-0006/0007，排 v1.3。</li>
+</ul>
+</main></body></html>

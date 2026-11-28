@@ -1,15 +1,17 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
 `timescale 1ns/1ps
 `include "def.vh"
 
 module tb_mul_unit;
     reg         clk;
     reg         resetn;
-    reg         start;
+    reg         issue;
     reg  [2:0]  md_op;
     reg  [31:0] op_a;
     reg  [31:0] op_b;
     wire [31:0] result;
-    wire        done;
 
     integer vectors;
     integer errors;
@@ -27,12 +29,11 @@ module tb_mul_unit;
     mul dut (
         .clk(clk),
         .resetn(resetn),
-        .start(start),
+        .issue(issue),
         .md_op(md_op),
         .op_a(op_a),
         .op_b(op_b),
-        .result(result),
-        .done(done)
+        .result(result)
     );
 
     initial begin
@@ -99,7 +100,7 @@ module tb_mul_unit;
     task reset_dut;
         begin
             resetn = 1'b0;
-            start  = 1'b0;
+            issue  = 1'b0;
             md_op  = `MD_MUL;
             op_a   = 32'h0000_0000;
             op_b   = 32'h0000_0000;
@@ -109,6 +110,9 @@ module tb_mul_unit;
         end
     endtask
 
+    // M1A pipelined MUL (ADR-0026 A1): `issue` captures operands at a rising edge;
+    // `result` is valid combinationally during the following cycle (the instruction's
+    // EX/MEM slot) and holds while no new issue arrives. No start/done handshake.
     task launch_vector;
         input [2:0]  t_md_op;
         input [31:0] t_op_a;
@@ -118,9 +122,27 @@ module tb_mul_unit;
             md_op = t_md_op;
             op_a  = t_op_a;
             op_b  = t_op_b;
-            start = 1'b1;
-            @(negedge clk);
-            start = 1'b0;
+            issue = 1'b1;
+            @(negedge clk);          // operands captured at the posedge in between
+            issue = 1'b0;
+        end
+    endtask
+
+    task check_result;
+        input [2:0]  t_md_op;
+        input [31:0] t_op_a;
+        input [31:0] t_op_b;
+        input [8*40-1:0] tag;
+        reg [31:0] exp_result;
+        begin
+            exp_result = golden_result(t_md_op, t_op_a, t_op_b);
+            vectors = vectors + 1;
+            if (result !== exp_result) begin
+                errors = errors + 1;
+                $error("FAIL[%0d] %0s op=%b a=%h b=%h result=%h exp=%h product=%h",
+                       vectors, tag, t_md_op, t_op_a, t_op_b, result, exp_result,
+                       golden_product(t_md_op, t_op_a, t_op_b));
+            end
         end
     endtask
 
@@ -129,23 +151,8 @@ module tb_mul_unit;
         input [31:0] t_op_a;
         input [31:0] t_op_b;
         input [8*40-1:0] tag;
-        reg [31:0] exp_result;
-        integer wait_cycles;
         begin
-            wait_cycles = 0;
-            while (done !== 1'b1 && wait_cycles < 8) begin
-                @(posedge clk);
-                #1;
-                wait_cycles = wait_cycles + 1;
-            end
-            exp_result = golden_result(t_md_op, t_op_a, t_op_b);
-            vectors = vectors + 1;
-            if (done !== 1'b1 || result !== exp_result) begin
-                errors = errors + 1;
-                $error("FAIL[%0d] %0s op=%b a=%h b=%h result=%h exp=%h done=%b wait=%0d product=%h",
-                       vectors, tag, t_md_op, t_op_a, t_op_b, result, exp_result,
-                       done, wait_cycles, golden_product(t_md_op, t_op_a, t_op_b));
-            end
+            check_result(t_md_op, t_op_a, t_op_b, tag);
         end
     endtask
 
@@ -160,27 +167,21 @@ module tb_mul_unit;
         end
     endtask
 
-    task run_ignored_busy_start;
-        reg [31:0] exp_result;
+    // Throughput 1: back-to-back issues each produce their own result one cycle later;
+    // with issue low the last result holds (core_mem_stall freeze, ADR-0005).
+    task run_back_to_back_and_hold;
         begin
             @(negedge clk);
-            md_op = `MD_MULH;
-            op_a  = 32'h8000_0000;
-            op_b  = 32'hffff_ffff;
-            start = 1'b1;
+            md_op = `MD_MULH;  op_a = 32'h8000_0000; op_b = 32'hffff_ffff; issue = 1'b1;
             @(negedge clk);
-            md_op = `MD_MULHU;
-            op_a  = 32'h0000_0003;
-            op_b  = 32'h0000_0007;
-            start = 1'b1;
+            check_result(`MD_MULH, 32'h8000_0000, 32'hffff_ffff, "B2B_FIRST");
+            md_op = `MD_MULHU; op_a = 32'h0000_0003; op_b = 32'h0000_0007; issue = 1'b1;
             @(negedge clk);
-            start = 1'b0;
-
-            wait_and_check(`MD_MULH, 32'h8000_0000, 32'hffff_ffff, "BUSY_START_IGNORED");
-            exp_result = golden_result(`MD_MULH, 32'h8000_0000, 32'hffff_ffff);
-            if (result !== exp_result) begin
-                errors = errors + 1;
-                $error("FAIL busy-start overwrite check result=%h exp=%h", result, exp_result);
+            check_result(`MD_MULHU, 32'h0000_0003, 32'h0000_0007, "B2B_SECOND");
+            md_op = `MD_MUL;   op_a = 32'hdead_beef; op_b = 32'h1234_5678; issue = 1'b0;
+            repeat (3) begin
+                @(negedge clk);
+                check_result(`MD_MULHU, 32'h0000_0003, 32'h0000_0007, "HOLD_NO_ISSUE");
             end
         end
     endtask
@@ -207,7 +208,7 @@ module tb_mul_unit;
 
         reset_dut();
 
-        run_ignored_busy_start();
+        run_back_to_back_and_hold();
 
         reset_dut();
 

@@ -1,0 +1,212 @@
+[
+  {
+    "ip": "uart",
+    "property": "A1",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "uart",
+    "property": "A2",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "uart",
+    "property": "A3",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "uart",
+    "property": "A4",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "uart",
+    "property": "A5",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "uart",
+    "property": "A6",
+    "status": "PASS-bounded(20)"
+  },
+  {
+    "ip": "gpio",
+    "property": "A1",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "gpio",
+    "property": "A2",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "gpio",
+    "property": "A3",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "gpio",
+    "property": "A4",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "gpio",
+    "property": "A5",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "gpio",
+    "property": "A6",
+    "status": "PASS-bounded(20)"
+  },
+  {
+    "ip": "timer",
+    "property": "A1",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "timer",
+    "property": "A2",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "timer",
+    "property": "A3",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "timer",
+    "property": "A4",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "timer",
+    "property": "A5",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "timer",
+    "property": "A6",
+    "status": "PASS-bounded(20)"
+  },
+  {
+    "ip": "wdt",
+    "property": "A1",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "wdt",
+    "property": "A2",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "wdt",
+    "property": "A3",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "wdt",
+    "property": "A4",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "wdt",
+    "property": "A5",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "wdt",
+    "property": "A6",
+    "status": "PASS-bounded(20)"
+  },
+  {
+    "ip": "spi",
+    "property": "A1",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "spi",
+    "property": "A2",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "spi",
+    "property": "A3",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "spi",
+    "property": "A4",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "spi",
+    "property": "A5",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "spi",
+    "property": "A6",
+    "status": "PASS-bounded(20)"
+  },
+  {
+    "ip": "i2c",
+    "property": "A1",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "i2c",
+    "property": "A2",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "i2c",
+    "property": "A3",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "i2c",
+    "property": "A4",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "i2c",
+    "property": "A5",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "i2c",
+    "property": "A6",
+    "status": "PASS-bounded(20)"
+  },
+  {
+    "ip": "can",
+    "property": "A1",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "can",
+    "property": "A2",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "can",
+    "property": "A3",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "can",
+    "property": "A4",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "can",
+    "property": "A5",
+    "status": "PASS-unbounded"
+  },
+  {
+    "ip": "can",
+    "property": "A6",
+    "status": "PASS-bounded(20)"
+  }
+]

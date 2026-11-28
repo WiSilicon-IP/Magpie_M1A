@@ -1,5 +1,5 @@
 // =============================================================================
-// axil_sram_t28.v -- AXI4-Lite wrapper for one TSMC28 1RW1R 2 KiB SRAM macro
+// axil_sram_t28.v -- AXI4-Lite wrapper for one 28 nm 1RW1R 2 KiB SRAM macro
 // -----------------------------------------------------------------------------
 // Same AXI4-Lite port list as axil_dp_bram:
 //   Port A: read-only  (instruction fetch, M_AXI_I) -> SRAM port1 (R)

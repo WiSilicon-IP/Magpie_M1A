@@ -1,8 +1,11 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
 // =============================================================================
 // cpu_m1_asic_top.v -- Magpie_M1 ASIC subsystem (CPU -> AXI4-Lite -> T28 SRAM)
 // -----------------------------------------------------------------------------
 // Mirrors cpu_m1_fpga_top, but swaps the inferred FPGA BRAM wrapper for an
-// explicit 1RW1R TSMC28 SRAM macro wrapper.
+// explicit 1RW1R 28 nm SRAM macro wrapper.
 // =============================================================================
 `default_nettype none
 
@@ -12,7 +15,8 @@ module cpu_m1_asic_top #(
     parameter        INIT_HEX   = "",
     parameter        BOOT_DEBUG = 1'b0,
     parameter        RV32A = 1,
-    parameter        PMP_ENTRIES = 0
+    parameter        PMP_ENTRIES = 0,
+    parameter PMP_GRANULARITY = 0
 )(
     input  wire        clk,
     input  wire        resetn,
@@ -32,8 +36,10 @@ module cpu_m1_asic_top #(
     cpu_m1_axil_top #(
         .RESET_PC(32'h0000_0000),
         .RV32A(RV32A),
-        .PMP_ENTRIES(PMP_ENTRIES)
+        .PMP_ENTRIES(PMP_ENTRIES),
+        .PMP_GRANULARITY(PMP_GRANULARITY)
     ) u_cpu (
+        .reset_pc(32'h0000_0000),
         .clk(clk), .resetn(resetn), .trap(trap), .irq_external_pulse(irq_external_pulse),
         .m_axi_i_arvalid(i_arvalid), .m_axi_i_arready(i_arready), .m_axi_i_araddr(i_araddr),
         .m_axi_i_arprot(i_arprot), .m_axi_i_rvalid(i_rvalid), .m_axi_i_rready(i_rready),

@@ -1,0 +1,148 @@
+<header>
+<h1>Magpie M1A 軟體開發套件</h1>
+<div class="sub">BSP、HAL 驅動、範例程式與模擬流程 · SDK v1.0 · 對應 SoC v1、CPU 核 v1.1 · 2026-11-26</div>
+</header>
+
+<nav><ol>
+<li><a href="#overview">概覽與交付內容</a></li>
+<li><a href="#quickstart">快速開始</a></li>
+<li><a href="#memory">記憶體配置與 linker script</a></li>
+<li><a href="#boot">啟動流程（crt0）</a></li>
+<li><a href="#traps">中斷與例外</a></li>
+<li><a href="#conventions">驅動慣例</a></li>
+<li><a href="#console">Console、計時與模擬 mailbox</a></li>
+<li><a href="#examples">範例程式</a></li>
+<li><a href="#api">API 參考</a></li>
+<li><a href="#limitations">限制與注意事項</a></li>
+<li><a href="#revision">版本紀錄</a></li>
+</ol></nav>
+
+<h2 id="overview">1. 概覽與交付內容</h2>
+<p>本套件讓應用程式在 Magpie M1A SoC（RV32IMC + Zba/Zbb/Zbs/Zicond，M-mode，單一 100 MHz 時脈）上直接執行，不依賴作業系統與 C 函式庫。驅動以 regtool 產生的暫存器 header（<code>ip/periph/apb_*/sw/apb_*_regs.h</code>）為基礎，每個函式以暫存器結構指標為第一個參數，因此同一份驅動可用於多個實例。</p>
+<div class="tw"><table>
+<tr><th>路徑</th><th>內容</th></tr>
+<tr><td><code>sw/bsp/include/magpie_soc.h</code></td><td>裝置 header：記憶體映射、周邊實例指標（<code>UART0</code>、<code>GPIO0</code>…）、PLIC 中斷編號、時脈常數</td></tr>
+<tr><td><code>sw/bsp/include/bsp.h</code>、<code>riscv_csr.h</code>、<code>soc_sysctl_regs.h</code></td><td>BSP API、CSR 存取、SYSCTL 暫存器</td></tr>
+<tr><td><code>sw/bsp/crt0.S</code></td><td>重置進入點與 trap vector</td></tr>
+<tr><td><code>sw/bsp/magpie_rom.ld</code></td><td>linker script（ROM 原地執行、SRAM 放資料）</td></tr>
+<tr><td><code>sw/bsp/trap.c</code>、<code>bsp.c</code></td><td>trap 分派、ISR 註冊表、console/printf、延遲、精簡 libc</td></tr>
+<tr><td><code>sw/hal/include/hal_*.h</code>、<code>sw/hal/src/hal_*.c</code></td><td>HAL 驅動：PLIC、CLINT、SYSCTL、UART、GPIO、Timer、WDT、SPI、I2C、CAN；<code>hal.h</code> 一次全部引入</td></tr>
+<tr><td><code>sw/examples/&lt;name&gt;/main.c</code></td><td>範例程式（每個周邊輪詢版與中斷版）</td></tr>
+<tr><td><code>sw/Makefile</code></td><td>建置 libmagpie.a 與全部範例（.elf/.bin/.hex/.lst/.map）</td></tr>
+<tr><td><code>sw/sim/run_examples.sh</code></td><td>在 SoC VCS testbench 上執行所有範例並出報告</td></tr>
+<tr><td><code>sw/tools/</code></td><td><code>bin2hex.py</code>（ROM 映像）、<code>gen_sw_doc.py</code>（產生本手冊）</td></tr>
+</table></div>
+
+<h2 id="quickstart">2. 快速開始</h2>
+<h3>工具鏈</h3>
+<p>GCC 16.1 <code>riscv64-unknown-elf-</code>（安裝於 <code>/opt/riscv</code>，<code>source tools/env/env.sh</code> 會加入 PATH）。編譯旗標：</p>
+<pre>-march=rv32imc_zicsr_zba_zbb_zbs_zicond -mabi=ilp32 -Os -ffreestanding -fno-builtin
+-ffunction-sections -fdata-sections -msmall-data-limit=8      # 連結：-nostdlib -T sw/bsp/magpie_rom.ld --gc-sections -lgcc</pre>
+<h3>建置</h3>
+<pre>source tools/env/env.sh
+make -C sw                         # 全部範例，輸出 sw/build/&lt;name&gt;/
+make -C sw EXAMPLES="uart_hello"   # 指定範例
+make -C sw SIM=1                   # 模擬版：console 鮑率改為 1.5625 Mbps（除數 3），配合 testbench
+make -C sw EXTRA_CFLAGS=-DSOC_CLK_HZ=50000000u   # 板子時脈不是 100 MHz 時</pre>
+<p>產物 <code>&lt;name&gt;.hex</code> 是 32 位元字（little-endian）一行一字，給 ROM 模型 <code>$readmemh</code>；<code>.bin</code> 是原始映像，最大 16 KB。</p>
+<h3>在 SoC 模擬上執行</h3>
+<pre>sw/sim/run_examples.sh                    # 全部範例，12 個平行
+sw/sim/run_examples.sh uart_irq gpio_irq  # 指定範例
+cd flow/jobs/sw-sim/work/run/uart_irq &amp;&amp; ../../simv +test=uart_irq +trace   # 產生 retire trace.log 除錯</pre>
+<p>範例 <code>main()</code> 回傳 0 時 BSP 在 SRAM mailbox 寫入 PASS 簽章，testbench 偵測後結束；<code>BSP_CHECK(cond, code)</code> 失敗寫入 <code>0xBAD0xxxx</code>。UART TX 由 testbench 解碼並記在報告中。</p>
+<h3>新增自己的程式</h3>
+<pre>mkdir sw/examples/my_app &amp;&amp; $EDITOR sw/examples/my_app/main.c
+make -C sw EXAMPLES=my_app</pre>
+<pre>#include "hal.h"
+
+static void on_rx(uint32_t src, void *arg) {          /* 由 BSP 的 PLIC 分派呼叫 */
+    int c;
+    while ((c = uart_try_getc(arg)) != HAL_EEMPTY) bsp_putc((char)c);
+    uart_irq_clear(arg, UART_IRQ_RXTO);
+}
+
+int main(void) {
+    bsp_console_init();                                /* UART0 115200 8N1 */
+    bsp_printf("hello %s\n", "Magpie");
+    bsp_irq_register(IRQ_UART0, on_rx, UART0, 1);      /* 優先權 1..7 */
+    uart_irq_enable(UART0, UART_IRQ_RXTHR | UART_IRQ_RXTO);
+    bsp_irq_enable_external();                         /* mie.MEIE + mstatus.MIE */
+    for (;;) cpu_relax();
+}</pre>
+
+<h2 id="memory">3. 記憶體配置與 linker script</h2>
+<div class="tw"><table>
+<tr><th>區域</th><th>位址</th><th>大小</th><th>用途</th></tr>
+<tr><td>ROM</td><td><code>0x0000_0000</code></td><td>16 KB</td><td><code>.text</code>、<code>.rodata</code>、<code>.data</code> 初值（原地執行；重置 PC = 0）</td></tr>
+<tr><td>CLINT</td><td><code>0x0200_0000</code></td><td>64 KB</td><td>msip、mtimecmp、mtime（每個時脈 +1）</td></tr>
+<tr><td>PLIC</td><td><code>0x0C00_0000</code></td><td>64 MB</td><td>15 個 source，level gateway</td></tr>
+<tr><td>APB</td><td><code>0x1000_0000</code></td><td>64 KB</td><td>每 4 KB 一個 slot：0 UART、1 I2C、2 SPI、3 GPIO、4 Timer、5 WDT、6 CAN、7 SYSCTL；8–15 DECERR</td></tr>
+<tr><td>SRAM</td><td><code>0x2000_0000</code></td><td>128 KB − 256 B</td><td><code>.data</code>、<code>.bss</code>、heap（<code>__heap_start</code>..<code>__heap_end</code>）、stack（頂端向下，預設保留 4 KB）</td></tr>
+<tr><td>Mailbox</td><td><code>0x2001_FF00</code></td><td>256 B</td><td>不初始化、WDT 重置後保留（<code>.noinit</code> 區段、<code>BSP_SIM_SIGNATURE</code>/<code>BSP_SIM_MARKER</code>）</td></tr>
+</table></div>
+<p>堆疊大小可在連結時改：<code>-Wl,--defsym=BSP_STACK_SIZE=8192</code>。資料加堆疊超過 SRAM 時連結器會報錯。要放進 mailbox 的變數宣告為 <code>__attribute__((section(".noinit")))</code>。</p>
+
+<h2 id="boot">4. 啟動流程（crt0）</h2>
+<ol>
+<li>清 <code>mie</code>、<code>mstatus.MIE</code>；設定 <code>gp</code>、<code>sp = __stack_top</code>、<code>mtvec = bsp_trap_entry</code>（direct mode；核心不支援 vectored）。</li>
+<li>從 ROM 複製 <code>.data</code> 到 SRAM，清 <code>.bss</code>。mailbox：重置原因含 WDT 或 debugger 時保留，否則（上電、重置腳）清為 0，因為上電後 SRAM/FPGA BRAM 內容不確定（<code>bsp_mailbox_init()</code>）。要跨重置判斷流程時應以 <code>sysctl_reset_cause()</code> 為準，mailbox 只當輔助資料（見 <code>wdt_reset</code> 範例）。</li>
+<li>呼叫 <code>bsp_init()</code>（weak，可覆寫做早期初始化），再呼叫 <code>main()</code>。</li>
+<li><code>main()</code> 回傳後呼叫 <code>bsp_exit(code)</code>（weak）：先 flush console，再寫模擬簽章並停住。</li>
+</ol>
+<p>PLIC、周邊中斷預設全部關閉；WDT 重置後 CPU 從 0 重新執行整個流程，可讀 <code>sysctl_reset_cause()</code> 判斷原因。</p>
+
+<h2 id="traps">5. 中斷與例外</h2>
+<p><code>bsp_trap_entry</code> 保存 16 個 caller-saved 暫存器後呼叫 <code>bsp_trap_dispatch(mcause, mepc, mtval)</code>：</p>
+<div class="tw"><table>
+<tr><th>mcause</th><th>處理</th></tr>
+<tr><td>Machine external（11）</td><td>迴圈 claim PLIC，呼叫 <code>bsp_irq_register()</code> 登記的 handler，再 complete，直到 claim 回 0。沒有 handler 的 source 會被關閉並計入 <code>bsp_spurious_count</code>。</td></tr>
+<tr><td>Machine timer（7）</td><td>呼叫 <code>bsp_set_timer_handler()</code> 的函式；沒有則把 mtimecmp 推到最大避免中斷風暴。handler 需重設 mtimecmp。</td></tr>
+<tr><td>Machine software（3）</td><td>呼叫 <code>bsp_set_soft_handler()</code> 的函式，之後 BSP 清 msip。</td></tr>
+<tr><td>同步例外</td><td>呼叫 <code>bsp_set_exception_handler()</code> 的函式，其回傳值為返回位址（例如 <code>mepc + 4</code> 跳過）；預設印出 mcause/mepc/mtval 並以 <code>0xBAD0E0xx</code> 失敗。</td></tr>
+</table></div>
+<div class="note">
+<p><b>PLIC 是 level gateway</b>：complete 之後若周邊的 irq 仍為高，會立刻再 pending。ISR 必須先清除周邊的中斷原因（寫 IS/INT_STAT、讀空 FIFO、關 IE）再返回，否則會不斷重入。各周邊的 irq_o 都是 <code>|(IS &amp; IE)</code> 的準位。</p>
+<p><b>不支援巢狀中斷</b>：handler 執行期間 <code>mstatus.MIE = 0</code>。優先權只決定同時 pending 時的服務順序。</p>
+<p><b>匯流排錯誤是非精確的</b>：M1A 核沒有 bus-fault 輸入，存取未映射位址不會產生 access fault，讀回 0；SYSCTL 記錄第一筆錯誤位址並可觸發 PLIC source 8（見 <code>sysctl_buserr</code> 範例）。</p>
+<p><b>WFI 與時脈閘控</b>：核心 v1.3b 起 WFI 合法（ADR-0030），<code>cpu_wfi()</code> 讓 CPU 等待中斷；<code>sysctl_wfi_clock_gate(true)</code>（SYSCTL <code>WFI_CG_EN</code>）會在 WFI 期間關掉 CPU 時脈，中斷控制器、debug 與 SYSCTL 仍有時脈（見 <code>power_wfi</code> 範例）。v1.3b 之前的核心把 WFI 當 illegal instruction，只能用 <code>cpu_relax()</code> 忙等或 <code>BSP_WAIT()</code>。</p>
+</div>
+<p>臨界區：<code>uint32_t k = irq_save(); ... irq_restore(k);</code>。</p>
+
+<h2 id="conventions">6. 驅動慣例</h2>
+<ul>
+<li>命名：<code>&lt;ip&gt;_動作()</code>，第一個參數為暫存器結構指標（<code>apb_uart_regs_t *</code> 等），SoC 實例用 <code>magpie_soc.h</code> 的 <code>UART0</code>、<code>I2C0</code>…。</li>
+<li>設定：<code>&lt;ip&gt;_config_t</code> + <code>&lt;IP&gt;_CONFIG_DEFAULT(...)</code>，以 <code>&lt;ip&gt;_init(dev, SOC_PCLK_HZ, &amp;cfg)</code> 套用；時脈一律以參數傳入。</li>
+<li>回傳：可能失敗的函式回傳 <code>int</code>，負值為 <code>HAL_EINVAL</code>、<code>HAL_ETIMEOUT</code>、<code>HAL_EBUSY</code>、<code>HAL_ENACK</code>、<code>HAL_EARB</code>、<code>HAL_EIO</code>、<code>HAL_EEMPTY</code>；非負為成功或資料/數量。</li>
+<li>輪詢都有上限（參數或 <code>HAL_POLL_LIMIT</code>，預設 1,000,000 次讀取），不會永久卡住。</li>
+<li>中斷：<code>&lt;ip&gt;_irq_enable/disable/status/clear</code>，位元常數 <code>&lt;IP&gt;_IRQ_*</code> 與 IE/IS 位元一一對應。驅動不自行註冊 ISR，由應用程式透過 <code>bsp_irq_register()</code> 決定。<code>&lt;ip&gt;_irq_status()</code> 回傳原始 IS 或 IS &amp; IE 依驅動而異，以各 header 註解為準；ISR 中判斷來源時建議自行與已致能的位元做 AND。</li>
+<li>驅動不使用動態記憶體與全域狀態（除 BSP 的 ISR 表），可重入的程度以「同一實例不可同時由 ISR 與主程式操作」為界。</li>
+</ul>
+
+<h2 id="console">7. Console、計時與模擬 mailbox</h2>
+<ul>
+<li><code>bsp_console_init()</code>：UART0 8N1，鮑率 <code>BSP_CONSOLE_BAUD</code>（預設 115200；<code>make SIM=1</code> 為 1,562,500）。第一次 <code>bsp_putc</code> 會自動初始化。<code>\n</code> 前自動補 <code>\r</code>。</li>
+<li><code>bsp_printf</code> 支援 <code>%d %u %x %c %s %p %%</code> 與寬度、補 0，不支援浮點與 long long。</li>
+<li><code>bsp_mtime()</code>、<code>bsp_delay_cycles()</code>、<code>bsp_delay_us()</code> 以 CLINT mtime 計時（<code>SOC_MTIME_HZ</code>）。</li>
+<li>模擬 mailbox：<code>bsp_sim_pass()</code> 寫 <code>0x600D600D</code>、<code>bsp_sim_fail(code)</code> 寫 <code>0xBAD0xxxx</code> 到 <code>0x2001_FFF0</code>；<code>BSP_SIM_MARKER</code>（<code>0x2001_FFF4</code>）可跨 WDT 重置保存狀態。在實體晶片上這只是寫 SRAM，無副作用。</li>
+</ul>
+
+<h2 id="examples">8. 範例程式</h2>
+<!--EXAMPLES-->
+
+<h2 id="api">9. API 參考</h2>
+<!--API-->
+
+<h2 id="limitations">10. 限制與注意事項</h2>
+<ul>
+<li>只支援 M-mode、單 hart；不提供 newlib/stdio、malloc、浮點 printf。需要時可自行連結 newlib-nano 並提供 <code>_sbrk/_write</code>。</li>
+<li>CPU 核 v1.0 從 AXI ROM 執行壓縮指令時，taken branch 後偶發組錯指令（ERRATA-0003）；v1.1 已修正。若必須在 v1.0 上執行，以 <code>make RVC=0</code>（不產生 C 指令）建置。</li>
+<li>mtvec 只有 direct mode；ECALL/EBREAK 在本核心為 illegal instruction；WFI 從 v1.3b 起合法。</li>
+<li>bus error 為非精確回報（見第 5 節）。</li>
+<li>ROM 16 KB：全部驅動加 printf 約 2–6 KB，範例皆在 ROM 內；更大的程式需放 SRAM 執行（可改 linker script 把 <code>.text</code> 放 RAM 並由 bootloader 載入）。</li>
+</ul>
+
+<h2 id="revision">11. 版本紀錄</h2>
+<div class="tw"><table>
+<tr><th>版本</th><th>日期</th><th>內容</th></tr>
+<tr><td>1.0</td><td>2026-11-26</td><td>首版：BSP、10 個驅動、範例、SoC 模擬流程。</td></tr>
+</table></div>

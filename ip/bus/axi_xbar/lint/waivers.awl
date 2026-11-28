@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+# Copyright (c) 2026 WiSilicon. All rights reserved.
+# Magpie_M1A — see LICENSE for terms.
+# reviewer: V3 sign-off lane re-reviewed all three waivers against the RTL, reviewed 2026-11-27
+# SpyGlass waivers for the bus-line IPs (axi_xbar, axi2apb). Every waiver has a reason.
+waive -rule "STARC05-2.11.3.1" -msg "*axi2apb.state*" -comment "Style rule (STARC 2.11.3.1). FSM written as one registered always block; outputs decoded from the state register. Equivalent hardware, reviewed."
+waive -rule "STARC05-2.11.3.1" -msg "*axi_xbar_decerr.rcnt*" -comment "rcnt is a beat down-counter, not an FSM; single registered always block by design."
+waive -rule "W240" -msg "*'s_axi_wlast'*" -comment "axi2apb counts W beats from AWLEN; WLAST is kept on the port for AXI completeness. WLAST correctness is checked by axi4_checker in simulation."

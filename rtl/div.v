@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
+// Lint/coverage waivers in this file: owner integration lane, reviewed 2026-11-26.
 // =============================================================================
 // div.v — RV32M DIV / DIVU / REM / REMU
 // -----------------------------------------------------------------------------
@@ -68,6 +72,19 @@ module div (
         if (!resetn) begin
             state <= IDLE;
             done  <= 1'b0;
+            // v1.4 reset-all (lockstep): datapath registers get a defined reset value
+            result      <= 32'h0;
+            iter        <= 6'd0;
+            dividend    <= 32'h0;
+            divisor     <= 32'h0;
+            quotient    <= 32'h0;
+            remainder   <= 32'h0;
+            orig_a      <= 32'h0;
+            ret_rem     <= 1'b0;
+            sign_quot   <= 1'b0;
+            sign_rem    <= 1'b0;
+            div_by_zero <= 1'b0;
+            overflow    <= 1'b0;
         end else if (flush) begin
             state <= IDLE;     // ERRATA-0002: discard the wrong-path computation entirely
             done  <= 1'b0;
@@ -139,10 +156,9 @@ module div (
                     state <= IDLE;
                 end
 
-                // verilator coverage_off
+                /* verilator coverage_off */ // waiver: CS-COV-1: FSM states fully enumerated, default arm is defensive and unreachable by construction
                 default: state <= IDLE;
                 // verilator coverage_on
-                // ^ CS-COV-1 exclusion: FSM states fully enumerated — coding standard CS-COV-1: defensive arm, unreachable by construction
             endcase
         end
     end

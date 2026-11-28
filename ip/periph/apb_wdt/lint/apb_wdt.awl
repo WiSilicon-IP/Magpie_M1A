@@ -1,0 +1,4 @@
+####################################################################################################
+# apb_wdt SpyGlass lint waivers (reviewed 2026-11-26)
+####################################################################################################
+waive -rules {W528} -regexp -msg {Variable 'is_bad' set but not read.*} -comment {IS.BADFEED is a software-visible status flag only (read through the register block); by specification it does not drive the interrupt.}

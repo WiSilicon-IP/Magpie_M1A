@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
 // =============================================================================
 // axil_bridge.v — Magpie_M1 native valid/ready bus  <->  AXI4-Lite master
 // -----------------------------------------------------------------------------

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CPU v1.1 驗證報告</title>
+<style>
+:root{--bg:#fff;--fg:#1b2026;--muted:#5b6672;--line:#d6dbe0;--panel:#f5f7f8;--ok:#2d7a3a;--okbg:#e3f2e5}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--fg:#e4e8ec;--muted:#9aa5b0;--line:#2e3740;--panel:#1b2127;--ok:#6fcf7e;--okbg:#173320}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.7 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:28px 16px 64px}h1{font-size:23px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left}th{background:var(--panel);color:var(--muted)}
+.ok{color:var(--ok);background:var(--okbg);padding:0 7px;border-radius:9px;font-weight:700;font-size:12px}code{font-family:Consolas,monospace;font-size:.9em}
+.meta{color:var(--muted);font-size:13px}
+</style></head><body><main>
+<h1>CPU v1.1 驗證報告（ERRATA-0003 修正後）</h1>
+<p class="meta">2026-11-26 · RTL <code>aab6e1b</code>（develop <code>9e7c04e</code>）· ADR-0027 · VCS X-2025.06-SP1、Spike 1.1.1-dev、GCC 16.1.0、riscv-dv b7a0b4b · 整合線實跑</p>
+<table>
+<tr><th>項目</th><th>結果</th><th>指令</th><th>狀態</th></tr>
+<tr><td>Unit TB</td><td>13/13（idu RV32A=0、1 皆過）</td><td><code>dv/tb/</code></td><td><span class="ok">PASS</span></td></tr>
+<tr><td>隨機 Spike lockstep</td><td>20/20 seeds，0 分歧</td><td><code>make -C dv/regress all</code></td><td><span class="ok">PASS</span></td></tr>
+<tr><td>Directed lockstep</td><td>2/2</td><td>同上</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>riscv-arch-test RV32IMC</td><td>74/74</td><td>同上</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>中斷時點 × 記憶體延遲掃描</td><td>280/280（v1.0：167/280）</td><td><code>dv/regress/irq_latency/run.sh</code></td><td><span class="ok">PASS</span></td></tr>
+<tr><td>riscv-dv lockstep 長跑</td><td>110,994 條指令、36 seeds、0 分歧（mtval 規則套用 2 次）</td><td><code>make -C dv/regress/riscvdv campaign SEEDS=48 START_SEED=2026112601</code></td><td><span class="ok">PASS</span></td></tr>
+<tr><td>SoC 韌體測試</td><td>13/13</td><td><code>soc/dv/run_soc_tests.sh</code></td><td><span class="ok">PASS</span></td></tr>
+</table>
+<p>尚待：韌體線範例（rv32imc）重跑確認、實體線以 v1.1 重新合成、cpuv 線 coverage 以 v1.1 重算。</p>
+</main></body></html>

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
 `timescale 1ns / 1ns
 
 module tb_riscvdv_lockstep;
@@ -24,9 +27,9 @@ module tb_riscvdv_lockstep;
     localparam ELF_BASE  = 32'h00001000;
     reg [31:0] memory [0:MEM_WORDS-1];
 
-    reg [1023:0] firmware_hex;
-    reg [1023:0] trace_path;
-    reg [1023:0] trap_trace_path;
+    reg [4095:0] firmware_hex;
+    reg [4095:0] trace_path;
+    reg [4095:0] trap_trace_path;
     integer max_cycles;
     integer debug_branch;
     integer debug_munit;
@@ -163,7 +166,7 @@ module tb_riscvdv_lockstep;
             $display("PASS: riscv-dv DUT trace wrote %0d commits before tohost", commit_count);
             $finish;
         end else if (dut.wb_instr_retired && !dut.ex_wb_illegal_r) begin
-            /* verilator lint_off BLKSEQ */
+            /* verilator lint_off BLKSEQ */ // reason: TB-only; blocking assign of a per-commit temporary (decoded instruction) inside the clocked trace block, read in the same cycle, never synthesized
             commit_instr = instr_at_pc(dut.ex_wb_pc_r);
             /* verilator lint_on BLKSEQ */
             $fdisplay(trace_fd, "%0d,%08x,%08x,%0d,%08x,%03x",

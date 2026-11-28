@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
 // =============================================================================
 // cpu_m1_top  (Magpie_M1 CPU IP wrapper, Phase 2.1 mem-wrapper, ADR-0005)
 //
@@ -32,12 +35,17 @@ module cpu_m1_top #(
     // handler at RESET_PC (see integration guide). ADR-0012.
     parameter [31:0] RESET_PC = 32'h0000_0000,
     parameter RV32A = 0,
-    parameter PMP_ENTRIES = 0
+    parameter PMP_ENTRIES = 0,
+    parameter PMP_GRANULARITY = 0,
+    parameter [31:0] MIMPID = 32'h0001_0300,
+    parameter BP_EXTERNAL = 0      // 1 = lockstep shadow core (prediction from bp_ext_*)
 )(
     input             clk,
     input             resetn,
+    input      [31:0] reset_pc,
 
     output            trap,
+    output            core_wfi,
 
     // I-side valid/ready (read-only, 1 outstanding)
     output            ibus_req,
@@ -72,7 +80,14 @@ module cpu_m1_top #(
 
     output     [31:0] dbg_pc,
     output     [31:0] dbg_instr,
-    output     [ 2:0] dbg_state
+    output     [ 2:0] dbg_state,
+
+    // Branch-prediction export / import for dual-core lockstep. Single-core use:
+    // leave the outputs open and tie the inputs to 0 (ignored when BP_EXTERNAL=0).
+    output            bp_pred_taken_o,
+    output     [31:0] bp_pred_target_o,
+    input             bp_ext_taken_i,
+    input      [31:0] bp_ext_target_i
 );
 
     // ---- core-facing native signals ----
@@ -94,6 +109,9 @@ module cpu_m1_top #(
     reg [ 3:0] d_wstrb_q;
     reg [31:0] d_rdata_q;
 
+    reg [31:0] reset_pc_q;
+    always @(posedge clk) if (!resetn) reset_pc_q <= reset_pc;
+
     reg primed;   // reset-vector instruction word captured into i_rdata_q
 
     // single global freeze: any port waiting for its bus, OR the boot prime not
@@ -109,7 +127,7 @@ module cpu_m1_top #(
     wire i_boot = ~primed;
     wire i_fire = core_i_mem_en & ~i_busy & ~mem_stall;
     assign ibus_req  = i_boot | i_fire | i_busy;
-    assign ibus_addr = i_boot ? RESET_PC : (i_busy ? i_addr_q : core_i_mem_addr);
+    assign ibus_addr = i_boot ? (resetn ? reset_pc_q : reset_pc) : (i_busy ? i_addr_q : core_i_mem_addr);
     wire   i_xfer    = ibus_req & ibus_ready;
 
     always @(posedge clk) begin
@@ -117,7 +135,9 @@ module cpu_m1_top #(
             i_busy   <= 1'b0;
             i_addr_q <= 32'h0;
             primed   <= 1'b0;
-            // i_rdata_q intentionally NOT reset (captured memory data persists)
+            // v1.4 reset-all (lockstep): defined reset value; a boot-word capture in the
+            // same cycle (assignment below) still wins, as before.
+            i_rdata_q <= 32'h0;
         end else begin
             if (i_fire & ~ibus_ready) begin
                 i_busy   <= 1'b1;
@@ -145,7 +165,7 @@ module cpu_m1_top #(
             d_addr_q  <= 32'h0;
             d_wdata_q <= 32'h0;
             d_wstrb_q <= 4'h0;
-            // d_rdata_q intentionally NOT reset (captured memory data persists)
+            d_rdata_q <= 32'h0;   // v1.4 reset-all (lockstep)
         end else begin
             if (d_fire & ~dbus_ready) begin
                 d_busy    <= 1'b1;
@@ -162,12 +182,18 @@ module cpu_m1_top #(
     // ---- core ----
     core #(
         .RESET_PC(RESET_PC),
+        .USE_RESET_PC_PIN(1),
         .RV32A(RV32A),
-        .PMP_ENTRIES(PMP_ENTRIES)
+        .PMP_ENTRIES(PMP_ENTRIES),
+        .PMP_GRANULARITY(PMP_GRANULARITY),
+        .MIMPID(MIMPID),
+        .BP_EXTERNAL(BP_EXTERNAL)
     ) u_core(
         .clk                (clk),
         .resetn             (resetn),
+        .reset_pc           (reset_pc),
         .trap               (trap),
+        .core_wfi           (core_wfi),
         .mem_stall          (mem_stall),
 
         .i_mem_addr         (core_i_mem_addr),
@@ -198,7 +224,12 @@ module cpu_m1_top #(
 
         .dbg_pc             (dbg_pc),
         .dbg_instr          (dbg_instr),
-        .dbg_state          (dbg_state)
+        .dbg_state          (dbg_state),
+
+        .bp_pred_taken_o    (bp_pred_taken_o),
+        .bp_pred_target_o   (bp_pred_target_o),
+        .bp_ext_taken_i     (bp_ext_taken_i),
+        .bp_ext_target_i    (bp_ext_target_i)
     );
 
 endmodule

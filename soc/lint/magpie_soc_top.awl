@@ -1,0 +1,96 @@
+# SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+# Copyright (c) 2026 WiSilicon. All rights reserved.
+# Magpie_M1A — see LICENSE for terms.
+# CPU waivers copied from cpu_lint.awl; known defects remain visible.
+# reviewer: V3 sign-off lane (CPU + SoC integration lint), reviewed 2026-11-27
+####################################################################################################
+# Magpie_M1A CPU core (cpu_m1_top, RTL v1.2) -- SpyGlass lint/lint_rtl waivers, lane V3 review.
+# Every waiver was checked against the RTL; scope = design unit + rule + message pattern
+# (no line numbers, so nearby RTL edits do not silently widen or break them).
+####################################################################################################
+
+# --- Ordered last-assignment-wins in clocked blocks (W415a / STARC05-2.2.3.3) ------------------
+# Coding style: default/CSR-write first, trap / mret / debug-entry overrides later in the same
+# always @(posedge clk). NBA semantics give identical priority in simulation and synthesis, and
+# Formality RTL-vs-netlist (lane V3) passes on this RTL.
+waive -du {csr} -rules {W415a STARC05-2.2.3.3} -comment {csr: trap/mret/debug-entry updates intentionally override the CSR-instruction write of the same register (priority by statement order).}
+waive -du {trigger} -rules {W415a STARC05-2.2.3.3} -comment {trigger: debug-CSR write overrides M-mode CSR write, hit-set of tdata1.hit/suppress overrides both; intended priority.}
+waive -du {core} -rules {W415a STARC05-2.2.3.3} -msg {.*(debug_halt_pending|amo_res_valid).*} -regexp -comment {core: set-then-clear of debug_halt_pending / amo_res_valid in one block; clear wins by design.}
+
+# --- Combinational default + override / loop priority (W415a) ---------------------------------
+waive -du {csr} -rules {W415a} -msg {Signal csr_rdata is being assigned multiple times.*} -regexp -comment {csr_rdata read mux: default value then CSR-specific override in the same always @*; fully assigned, no latch.}
+waive -du {pmp} -rules {W415a} -msg {.*assignment within same for-loop.*} -regexp -comment {pmp: per-entry loop with lowest-index-wins priority (RISC-V PMP rule); variables are loop temporaries.}
+
+# --- FSM next-state in the state register block (STARC05-2.11.3.1) ----------------------------
+waive -du {div core} -rules {STARC05-2.11.3.1} -comment {div.state / core.amo_state: small FSMs written as single clocked blocks; state encoding verified by unit TB + lockstep.}
+
+# --- Unconnected outputs of the dual-use LSU instances (W287b) --------------------------------
+waive -du {core} -rules {W287b} -msg {Instance output port '(ld_result|mem_wdata|mem_wstrb)' is not connected} -regexp -comment {ID-stage LSU instance uses only address decode; WB-stage instance uses only load alignment. The other outputs are intentionally unused.}
+
+# --- Set but not read (W528) ------------------------------------------------------------------
+waive -du {cdec} -rules {W528} -msg {Variable '(rs1_q0_3|rd_q0_3).*} -regexp -comment {Dead intermediate decode fields kept for readability; removed by synthesis.}
+waive -du {core} -rules {W528} -msg {Variable '(cdec_illegal|ex_wb_is_store_r|ex_wb_amo_is_sc_r|ex_wb_trigger_store_r)' set but not read.*} -regexp -comment {Symmetric pipeline staging / diagnostic signals (cdec_illegal: sim assertion, ADR-0016). Reviewed: no missing consumer.}
+waive -du {forward hazard} -rules {W528} -msg {Variable '_unused_.*} -regexp -comment {Verilator _unused_ convention for deliberately ignored inputs.}
+
+# --- Loop index / range select style (W480 / W216) --------------------------------------------
+waive -du {bmu} -rules {W480} -comment {bmu loop index declared as reg vector; constant-bounded, synthesises identically.}
+waive -du {trigger} -rules {W216} -msg {.*i\[1:0\].*} -regexp -comment {integer loop variable i (0..3) narrowed to the 2-bit slot index; in range by construction.}
+
+# Lane-reviewed IP waivers, restricted to their design units.
+waive -du {apb_can apb_can_bsp apb_can_btl} -rules {STARC05-2.11.3.1} -regexp -msg {Combinational and sequential parts of an FSM .* described in same always block} -comment {Single-always FSM coding style used deliberately throughout the B-lane cores: each state register's next-state logic is local to its case arm; synthesis results are equivalent to the two-process form.}
+waive -du {apb_can apb_can_bsp apb_can_btl} -rules {STARC05-2.2.3.3} -regexp -msg {Flipflop '.*' is assigned over the same signal in an always construct} -comment {Default-then-override style: event pulses are cleared at the top of the clocked block and set by the arm that fires (last non-blocking assignment wins). Scratch variables (rx_next, err, err_code, ok_*, lost, tec_n, rdlc) are blocking temporaries written before use within the same branch and do not infer storage.}
+waive -du {apb_can apb_can_bsp apb_can_btl} -rules {W415a} -regexp -msg {Signal .* is being assigned multiple times.*} -comment {Same default-then-override style as STARC05-2.2.3.3 (counters reload on tick, pulses default low).}
+waive -du {apb_can apb_can_bsp apb_can_btl} -rules {W240} -regexp -msg {Input 'pprot\[2:0\]' declared but not read.*} -comment {APB4 PPROT is accepted for interface completeness; the peripheral has no secure/privileged registers.}
+waive -du {apb_i2c apb_i2c_core} -rules {STARC05-2.11.3.1} -regexp -msg {Combinational and sequential parts of an FSM .* described in same always block} -comment {Single-always FSM coding style used deliberately throughout the B-lane cores: each state register's next-state logic is local to its case arm; synthesis results are equivalent to the two-process form.}
+waive -du {apb_i2c apb_i2c_core} -rules {STARC05-2.2.3.3} -regexp -msg {Flipflop '.*' is assigned over the same signal in an always construct} -comment {Default-then-override style: event pulses are cleared at the top of the clocked block and set by the arm that fires (last non-blocking assignment wins). Scratch variables (rx_next, err, err_code, ok_*, lost, tec_n, rdlc) are blocking temporaries written before use within the same branch and do not infer storage.}
+waive -du {apb_i2c apb_i2c_core} -rules {W415a} -regexp -msg {Signal .* is being assigned multiple times.*} -comment {Same default-then-override style as STARC05-2.2.3.3 (counters reload on tick, pulses default low).}
+waive -du {apb_i2c apb_i2c_core} -rules {W240} -regexp -msg {Input 'pprot\[2:0\]' declared but not read.*} -comment {APB4 PPROT is accepted for interface completeness; the peripheral has no secure/privileged registers.}
+waive -du {apb_i2c apb_i2c_core} -rules {W528} -regexp -msg {Variable 'stx_full' set but not read.*} -comment {Slave TX FIFO full is not a status bit; software uses STATUS.STXLVL. Writes to a full FIFO are dropped by the FIFO.}
+waive -du {apb_spi apb_spi_core} -rules {STARC05-2.11.3.1} -regexp -msg {Combinational and sequential parts of an FSM .* described in same always block} -comment {Single-always FSM coding style used deliberately throughout the B-lane cores: each state register's next-state logic is local to its case arm; synthesis results are equivalent to the two-process form.}
+waive -du {apb_spi apb_spi_core} -rules {STARC05-2.2.3.3} -regexp -msg {Flipflop '.*' is assigned over the same signal in an always construct} -comment {Default-then-override style: event pulses are cleared at the top of the clocked block and set by the arm that fires (last non-blocking assignment wins). Scratch variables (rx_next, err, err_code, ok_*, lost, tec_n, rdlc) are blocking temporaries written before use within the same branch and do not infer storage.}
+waive -du {apb_spi apb_spi_core} -rules {W415a} -regexp -msg {Signal .* is being assigned multiple times.*} -comment {Same default-then-override style as STARC05-2.2.3.3 (counters reload on tick, pulses default low).}
+waive -du {apb_spi apb_spi_core} -rules {W240} -regexp -msg {Input 'pprot\[2:0\]' declared but not read.*} -comment {APB4 PPROT is accepted for interface completeness; the peripheral has no secure/privileged registers.}
+waive -du {apb_uart} -rules {STARC05-2.11.3.1} -regexp -msg {Combinational and sequential parts of an FSM 'apb_uart\.(bcnt|rst_q|rx_sub)' described in same always block} -comment {Baud counter, RX state and RX sub-bit counter use single-always style deliberately; next-state logic is small and local, synthesis results are equivalent.}
+waive -du {apb_uart} -rules {W415a} -regexp -msg {Signal rx_sub is being assigned multiple times.*} -comment {rx_sub increments by default every tick; START detection and start-bit confirmation intentionally override it (last-write-wins).}
+waive -du {apb_wdt} -rules {W528} -regexp -msg {Variable 'is_bad' set but not read.*} -comment {IS.BADFEED is a software-visible status flag only (read through the register block); by specification it does not drive the interrupt.}
+
+# SoC glue: reviewed state machines and arbitration.
+waive -du {dm} -rules {STARC05-2.11.3.1} -msg {.*dm\.ac_state_r.*} -regexp -comment {Abstract-command state is updated in its clocked controller.}
+waive -du {dtm} -rules {STARC05-2.11.3.1} -msg {.*dtm\.tap_state_r.*} -regexp -comment {JTAG TAP state transitions are in one clocked case statement.}
+waive -du {axi4_to_reg} -rules {STARC05-2.11.3.1} -msg {.*axi4_to_reg\.(state|cnt_q).*} -regexp -comment {Transaction state and beat count are updated in clocked logic.}
+waive -du {soc_plic} -rules {W216} -msg {.*i\[.*} -regexp -comment {Loop index 1 through NSRC fits IDW bits by construction.}
+waive -du {soc_plic} -rules {W415a} -msg {Signal (best_id|best_prio) is being assigned multiple times.*} -regexp -comment {Combinational scan selects the highest priority and retains the lowest ID on ties.}
+waive -du {soc_sysctl} -rules {STARC05-2.2.3.3 W415a} -msg {.*ovf_q.*} -regexp -comment {A new overflow wins over software clear in the same cycle.}
+waive -du {magpie_soc_top} -rules {W528} -msg {Variable '(dbg_state_unused|dmi_writes_unused|dmi_reads_unused).*} -regexp -comment {Optional debug state and DMI activity counters are not exported by this integration.}
+# Existing bus lane review, scoped to the cited module and signal.
+waive -du {axi2apb} -rules {STARC05-2.11.3.1} -msg {.*axi2apb\.state.*} -regexp -comment {Registered bridge FSM uses a single clocked block, as reviewed by the bus lane.}
+waive -du {axi_xbar_decerr} -rules {STARC05-2.11.3.1} -msg {.*axi_xbar_decerr\.rcnt.*} -regexp -comment {Read response beat down-counter uses a single clocked block, as reviewed by the bus lane.}
+waive -du {axi2apb} -rules {W240} -msg {.*'s_axi_wlast'.*} -regexp -comment {Bridge counts write beats using AWLEN; WLAST is retained for the interface and checked in simulation.}
+waive -du {axil_bridge} -rules {STARC05-2.11.3.1} -msg {.*axil_bridge\.(i_state|d_state).*} -regexp -comment {Instruction and data bridge states are updated in clocked case statements.}
+waive -du {magpie_soc_top} -rules {W528} -msg {Variable '(x_bid|x_rid|x_rlast|s_awlock|s_awcache|s_arlock|s_arcache|axi_err_unused).*} -regexp -comment {CPU bridge issues single-beat transactions with constant IDs and attributes; the system error monitor separately observes response codes.}
+waive -du {dtm} -rules {STARC05-2.2.3.3} -msg {Flipflop '(dr_shift_r|ir_shift_r|ir_r)' .*} -regexp -comment {TAP capture, shift and update operations are selected by distinct TAP states.}
+waive -du {dtm} -rules {STARC05-2.2.3.3 W415a} -msg {.*pending_dmi_op_r.*} -regexp -comment {A newly accepted DMI operation takes priority over clearing the completed operation.}
+waive -du {apb_gpio apb_timer apb_uart apb_wdt} -rules {W240} -msg {Input 'pprot\[2:0\]' declared but not read.*} -regexp -comment {Shared peripheral-lane waiver: these APB interfaces do not implement PPROT-based access controls.}
+
+# --- lane V3 (integrator) dispositions ---------------------------------------------------------
+waive -du {magpie_soc_top axi_xbar_decerr} -rules {STARC05-1.3.1.3} -msg {.*sys_rst_n.*} -regexp -comment {sys_rst_n is async reset for fabric/peripherals and, by design, the synchronous reset of the CPU core (cpu_m1_top uses sync reset); it is released synchronously by soc_rstgen, so both uses are safe.}
+waive -du {soc_rstgen magpie_soc_top} -rules {STARC05-1.3.1.3} -msg {.*por_sync\[1\].*} -regexp -comment {por_rst_n (por_sync[1]) presets rst_q and is the POR-only reset of the debug module; it is the output of the async-assert/sync-deassert POR synchroniser, safe to use as data in clk.}
+waive -du {axi_xbar magpie_soc_top} -rules {FlopEConst} -msg {.*dec_bid.*} -regexp -comment {DECERR slave of master 0 (I-side, read-only) never accepts writes, so its bid register enable is constant 0; optimised away.}
+# Deliberately NOT waived (open, tracked): cpu_m1_top.primed reset override (V3 finding, see report),
+# core.debug_entry_reason (ERRATA-0008), dm.v cmderr/resume ordering (SOC-ERRATA-0002 / V3 finding).
+
+# --- v1.3a.2 dispositions (lane V3, 2026-11-27) -----------------------------------------------
+waive -du {dm} -rules {W415a STARC05-2.2.3.3} -comment {dm: ordered last-write-wins in the single DM state block. (1) The SOC-ERRATA-0002 system-reset block at the end deliberately overrides every hart handshake while sys_rst_n is low. (2) An abstract command completes in the clk cycle after the COMMAND write; the next DMI write arrives only after a full JTAG DMI scan (>=41 TCK periods, f_clk >= 8 f_tck), so a DMI write to DATA0/DATA1/ABSTRACTCS can never coincide with the completion cycle and no completion result can be overwritten.}
+waive -du {magpie_soc_top bp core cpu_m1_top} -rules {Reset_check04} -comment {por_n-derived sys_rst_n is the synchronous reset of the CPU core by design (cpu_m1_top uses synchronous reset); soc_rstgen releases it synchronously to clk, so synchronous use is safe.}
+waive -du {axi_xbar_decerr axi_xbar magpie_soc_top} -rules {Reset_check07} -comment {sys_rst_n = por_rst_n & ~rst_q: both inputs are flops of soc_rstgen in the clk domain and never toggle in opposite directions on the same edge (rst_q is preset by por_rst_n and only falls while por_rst_n is 1), so the AND output is glitch-free. Reviewed in the V3 CDC/RDC audit (flow/jobs/v3-02-cdc-audit).}
+
+# --- v1.3b-rc1 dispositions (lane V3, 2026-11-27) ---------------------------------------------
+waive -du {soc_icg} -rules {InferLatch} -msg {.*en_latched.*} -regexp -comment {Behavioural fallback of the CPU clock gate (WFI): transparent-low enable latch followed by AND with clk, the standard glitch-free ICG structure. Silicon flows must define SOC_ICG_CELL and the SOC_ICG_*_PORT macros (tools/soc_icg_defines.sh) so the library integrated clock-gating cell is used instead; open action for the synthesis/phys flow (V3 report).}
+waive -du {magpie_soc_top core csr cpu_m1_top} -rules {Clock_Reset_check02} -comment {cpu_clk_en = !(core_wfi && wfi_cg_en) is computed from cpu_clk-domain flops (wfi_sleep, debug_halt_pending, mie/ext_pending) and feeds the CPU clock-gate latch, which is transparent while clk is low: flops launch on the rising edge and the latch closes at the next rising edge, a normal clock-gating timing check covered by STA. Wake-up does not depend on the gated clock: wfi_wake is combinational from meip/mtip/msip and dm_halt_req, and wfi_cg_en resets asynchronously to 0 with sys_rst_n so the core always receives clock to perform its synchronous reset.}
+waive -du {dm} -rules {STARC05-2.1.4.5 STARC05-2.10.2.3} -msg {.*sberror_r.*} -regexp -comment {sberror_r is the 3-bit SBCS.sberror field; !sberror_r means no system-bus error is latched, which is the intended reduction (equivalent to ~|sberror_r).}
+waive -du {dm} -rules {STARC05-2.11.3.1} -msg {.*sbstate_r.*} -regexp -comment {System-bus access FSM written as one registered always block; next-state logic is local and small, synthesis result equivalent.}
+waive -du {magpie_soc_top} -rules {W415a STARC05-2.2.3.3} -msg {.*(sb_aw_accepted|sb_w_accepted).*} -regexp -comment {System-bus write admission: AW/W acceptance flags are set when each channel handshakes and cleared, with priority, in the same block once both have been accepted; last-write-wins is the intended ordering.}
+
+# --- v1.3b c06da08 dispositions (lane V3, 2026-11-27) ------------------------------------------
+waive -du {magpie_soc_top} -rules {W528} -msg {Variable '(bp_pred_taken|bp_pred_target|lockstep_selftest|lockstep_err_clr|ecc_inject).*' set but not read.*} -regexp -comment {Control/observation signals of the optional lockstep (LOCKSTEP) and memory-ECC (MEM_ECC) features; they are consumed only when those parameters are 1. The default delivery configuration (LOCKSTEP=0, MEM_ECC=0) leaves them unread by design.}
+waive -du {soc_sysctl magpie_soc_top} -rules {FlopEConst} -msg {.*(ecc_ie_q|ecc_addr_q).*} -regexp -comment {sysctl ECC status/enable registers are written only from ECC events (mem_ce/mem_ue), which are tied 0 when MEM_ECC=0; constant in the default configuration, active with MEM_ECC=1.}

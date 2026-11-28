@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Magpie M1A 軟體開發套件：BSP、HAL 驅動與範例</title><style>:root{--bg:#fff;--fg:#1b2026;--muted:#5b6672;--line:#d6dbe0;--panel:#f5f7f8;--accent:#0f6e6a;
+--ok:#2d7a3a;--okbg:#e3f2e5;--bad:#b0322b;--badbg:#f8e4e2;--code:#f3f5f6}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--fg:#e4e8ec;--muted:#9aa5b0;--line:#2e3740;--panel:#1b2127;
+--accent:#4cc2b9;--ok:#6fcf7e;--okbg:#173320;--bad:#f07a72;--badbg:#3d1c1a;--code:#1d242a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.7 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:28px 16px 72px}
+header{border-bottom:2px solid var(--accent);padding-bottom:12px}
+h1{font-size:25px;margin:0 0 4px}h2{font-size:18px;margin-top:34px;border-top:1px solid var(--line);padding-top:10px}
+h3{font-size:15.5px;margin-top:22px;color:var(--accent)}h4{font-size:14.5px;margin:16px 0 4px}
+.sub{color:var(--muted)}nav ol{columns:2;font-size:13.5px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:8px 0}
+th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--panel);color:var(--muted);font-weight:600}.tw{overflow-x:auto}
+code{font-family:Consolas,"Cascadia Mono",monospace;font-size:.9em}
+pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:10px 12px;overflow-x:auto;font-size:12.8px;line-height:1.5}
+.fn{border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:12px 0}
+.fn pre{margin:4px 0}.fn p{margin:4px 0;white-space:pre-line}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 12px}
+@media print{nav{display:none}h2{break-before:auto}.fn{break-inside:avoid}}</style></head><body><main>
+<header>
+<h1>Magpie M1A 軟體開發套件</h1>
+<div class="sub">BSP、HAL 驅動、範例程式與模擬流程 · SDK v1.0 · 對應 SoC v1、CPU 核 v1.1 · 2026-11-26</div>
+</header>
+
+<nav><ol>
+<li><a href="#overview">概覽與交付內容</a></li>
+<li><a href="#quickstart">快速開始</a></li>
+<li><a href="#memory">記憶體配置與 linker script</a></li>
+<li><a href="#boot">啟動流程（crt0）</a></li>
+<li><a href="#traps">中斷與例外</a></li>
+<li><a href="#conventions">驅動慣例</a></li>
+<li><a href="#console">Console、計時與模擬 mailbox</a></li>
+<li><a href="#examples">範例程式</a></li>
+<li><a href="#api">API 參考</a></li>
+<li><a href="#limitations">限制與注意事項</a></li>
+<li><a href="#revision">版本紀錄</a></li>
+</ol></nav>
+
+<h2 id="overview">1. 概覽與交付內容</h2>
+<p>本套件讓應用程式在 Magpie M1A SoC（RV32IMC + Zba/Zbb/Zbs/Zicond，M-mode，單一 100 MHz 時脈）上直接執行，不依賴作業系統與 C 函式庫。驅動以 regtool 產生的暫存器 header（<code>ip/periph/apb_*/sw/apb_*_regs.h</code>）為基礎，每個函式以暫存器結構指標為第一個參數，因此同一份驅動可用於多個實例。</p>
+<div class="tw"><table>
+<tr><th>路徑</th><th>內容</th></tr>
+<tr><td><code>sw/bsp/include/magpie_soc.h</code></td><td>裝置 header：記憶體映射、周邊實例指標（<code>UART0</code>、<code>GPIO0</code>…）、PLIC 中斷編號、時脈常數</td></tr>
+<tr><td><code>sw/bsp/include/bsp.h</code>、<code>riscv_csr.h</code>、<code>soc_sysctl_regs.h</code></td><td>BSP API、CSR 存取、SYSCTL 暫存器</td></tr>
+<tr><td><code>sw/bsp/crt0.S</code></td><td>重置進入點與 trap vector</td></tr>
+<tr><td><code>sw/bsp/magpie_rom.ld</code></td><td>linker script（ROM 原地執行、SRAM 放資料）</td></tr>
+<tr><td><code>sw/bsp/trap.c</code>、<code>bsp.c</code></td><td>trap 分派、ISR 註冊表、console/printf、延遲、精簡 libc</td></tr>
+<tr><td><code>sw/hal/include/hal_*.h</code>、<code>sw/hal/src/hal_*.c</code></td><td>HAL 驅動：PLIC、CLINT、SYSCTL、UART、GPIO、Timer、WDT、SPI、I2C、CAN；<code>hal.h</code> 一次全部引入</td></tr>
+<tr><td><code>sw/examples/&lt;name&gt;/main.c</code></td><td>範例程式（每個周邊輪詢版與中斷版）</td></tr>
+<tr><td><code>sw/Makefile</code></td><td>建置 libmagpie.a 與全部範例（.elf/.bin/.hex/.lst/.map）</td></tr>
+<tr><td><code>sw/sim/run_examples.sh</code></td><td>在 SoC VCS testbench 上執行所有範例並出報告</td></tr>
+<tr><td><code>sw/tools/</code></td><td><code>bin2hex.py</code>（ROM 映像）、<code>gen_sw_doc.py</code>（產生本手冊）</td></tr>
+</table></div>
+
+<h2 id="quickstart">2. 快速開始</h2>
+<h3>工具鏈</h3>
+<p>GCC 16.1 <code>riscv64-unknown-elf-</code>（安裝於 <code>/opt/riscv</code>，<code>source tools/env/env.sh</code> 會加入 PATH）。編譯旗標：</p>
+<pre>-march=rv32imc_zicsr_zba_zbb_zbs_zicond -mabi=ilp32 -Os -ffreestanding -fno-builtin
+-ffunction-sections -fdata-sections -msmall-data-limit=8      # 連結：-nostdlib -T sw/bsp/magpie_rom.ld --gc-sections -lgcc</pre>
+<h3>建置</h3>
+<pre>source tools/env/env.sh
+make -C sw                         # 全部範例，輸出 sw/build/&lt;name&gt;/
+make -C sw EXAMPLES="uart_hello"   # 指定範例
+make -C sw SIM=1                   # 模擬版：console 鮑率改為 1.5625 Mbps（除數 3），配合 testbench
+make -C sw EXTRA_CFLAGS=-DSOC_CLK_HZ=50000000u   # 板子時脈不是 100 MHz 時</pre>
+<p>產物 <code>&lt;name&gt;.hex</code> 是 32 位元字（little-endian）一行一字，給 ROM 模型 <code>$readmemh</code>；<code>.bin</code> 是原始映像，最大 16 KB。</p>
+<h3>在 SoC 模擬上執行</h3>
+<pre>sw/sim/run_examples.sh                    # 全部範例，12 個平行
+sw/sim/run_examples.sh uart_irq gpio_irq  # 指定範例
+cd flow/jobs/sw-sim/work/run/uart_irq &amp;&amp; ../../simv +test=uart_irq +trace   # 產生 retire trace.log 除錯</pre>
+<p>範例 <code>main()</code> 回傳 0 時 BSP 在 SRAM mailbox 寫入 PASS 簽章，testbench 偵測後結束；<code>BSP_CHECK(cond, code)</code> 失敗寫入 <code>0xBAD0xxxx</code>。UART TX 由 testbench 解碼並記在報告中。</p>
+<h3>新增自己的程式</h3>
+<pre>mkdir sw/examples/my_app &amp;&amp; $EDITOR sw/examples/my_app/main.c
+make -C sw EXAMPLES=my_app</pre>
+<pre>#include "hal.h"
+
+static void on_rx(uint32_t src, void *arg) {          /* 由 BSP 的 PLIC 分派呼叫 */
+    int c;
+    while ((c = uart_try_getc(arg)) != HAL_EEMPTY) bsp_putc((char)c);
+    uart_irq_clear(arg, UART_IRQ_RXTO);
+}
+
+int main(void) {
+    bsp_console_init();                                /* UART0 115200 8N1 */
+    bsp_printf("hello %s\n", "Magpie");
+    bsp_irq_register(IRQ_UART0, on_rx, UART0, 1);      /* 優先權 1..7 */
+    uart_irq_enable(UART0, UART_IRQ_RXTHR | UART_IRQ_RXTO);
+    bsp_irq_enable_external();                         /* mie.MEIE + mstatus.MIE */
+    for (;;) cpu_relax();
+}</pre>
+
+<h2 id="memory">3. 記憶體配置與 linker script</h2>
+<div class="tw"><table>
+<tr><th>區域</th><th>位址</th><th>大小</th><th>用途</th></tr>
+<tr><td>ROM</td><td><code>0x0000_0000</code></td><td>16 KB</td><td><code>.text</code>、<code>.rodata</code>、<code>.data</code> 初值（原地執行；重置 PC = 0）</td></tr>
+<tr><td>CLINT</td><td><code>0x0200_0000</code></td><td>64 KB</td><td>msip、mtimecmp、mtime（每個時脈 +1）</td></tr>
+<tr><td>PLIC</td><td><code>0x0C00_0000</code></td><td>64 MB</td><td>15 個 source，level gateway</td></tr>
+<tr><td>APB</td><td><code>0x1000_0000</code></td><td>64 KB</td><td>每 4 KB 一個 slot：0 UART、1 I2C、2 SPI、3 GPIO、4 Timer、5 WDT、6 CAN、7 SYSCTL；8–15 DECERR</td></tr>
+<tr><td>SRAM</td><td><code>0x2000_0000</code></td><td>128 KB − 256 B</td><td><code>.data</code>、<code>.bss</code>、heap（<code>__heap_start</code>..<code>__heap_end</code>）、stack（頂端向下，預設保留 4 KB）</td></tr>
+<tr><td>Mailbox</td><td><code>0x2001_FF00</code></td><td>256 B</td><td>不初始化、WDT 重置後保留（<code>.noinit</code> 區段、<code>BSP_SIM_SIGNATURE</code>/<code>BSP_SIM_MARKER</code>）</td></tr>
+</table></div>
+<p>堆疊大小可在連結時改：<code>-Wl,--defsym=BSP_STACK_SIZE=8192</code>。資料加堆疊超過 SRAM 時連結器會報錯。要放進 mailbox 的變數宣告為 <code>__attribute__((section(".noinit")))</code>。</p>
+
+<h2 id="boot">4. 啟動流程（crt0）</h2>
+<ol>
+<li>清 <code>mie</code>、<code>mstatus.MIE</code>；設定 <code>gp</code>、<code>sp = __stack_top</code>、<code>mtvec = bsp_trap_entry</code>（direct mode；核心不支援 vectored）。</li>
+<li>從 ROM 複製 <code>.data</code> 到 SRAM，清 <code>.bss</code>。mailbox：重置原因含 WDT 或 debugger 時保留，否則（上電、重置腳）清為 0，因為上電後 SRAM/FPGA BRAM 內容不確定（<code>bsp_mailbox_init()</code>）。要跨重置判斷流程時應以 <code>sysctl_reset_cause()</code> 為準，mailbox 只當輔助資料（見 <code>wdt_reset</code> 範例）。</li>
+<li>呼叫 <code>bsp_init()</code>（weak，可覆寫做早期初始化），再呼叫 <code>main()</code>。</li>
+<li><code>main()</code> 回傳後呼叫 <code>bsp_exit(code)</code>（weak）：先 flush console，再寫模擬簽章並停住。</li>
+</ol>
+<p>PLIC、周邊中斷預設全部關閉；WDT 重置後 CPU 從 0 重新執行整個流程，可讀 <code>sysctl_reset_cause()</code> 判斷原因。</p>
+
+<h2 id="traps">5. 中斷與例外</h2>
+<p><code>bsp_trap_entry</code> 保存 16 個 caller-saved 暫存器後呼叫 <code>bsp_trap_dispatch(mcause, mepc, mtval)</code>：</p>
+<div class="tw"><table>
+<tr><th>mcause</th><th>處理</th></tr>
+<tr><td>Machine external（11）</td><td>迴圈 claim PLIC，呼叫 <code>bsp_irq_register()</code> 登記的 handler，再 complete，直到 claim 回 0。沒有 handler 的 source 會被關閉並計入 <code>bsp_spurious_count</code>。</td></tr>
+<tr><td>Machine timer（7）</td><td>呼叫 <code>bsp_set_timer_handler()</code> 的函式；沒有則把 mtimecmp 推到最大避免中斷風暴。handler 需重設 mtimecmp。</td></tr>
+<tr><td>Machine software（3）</td><td>呼叫 <code>bsp_set_soft_handler()</code> 的函式，之後 BSP 清 msip。</td></tr>
+<tr><td>同步例外</td><td>呼叫 <code>bsp_set_exception_handler()</code> 的函式，其回傳值為返回位址（例如 <code>mepc + 4</code> 跳過）；預設印出 mcause/mepc/mtval 並以 <code>0xBAD0E0xx</code> 失敗。</td></tr>
+</table></div>
+<div class="note">
+<p><b>PLIC 是 level gateway</b>：complete 之後若周邊的 irq 仍為高，會立刻再 pending。ISR 必須先清除周邊的中斷原因（寫 IS/INT_STAT、讀空 FIFO、關 IE）再返回，否則會不斷重入。各周邊的 irq_o 都是 <code>|(IS &amp; IE)</code> 的準位。</p>
+<p><b>不支援巢狀中斷</b>：handler 執行期間 <code>mstatus.MIE = 0</code>。優先權只決定同時 pending 時的服務順序。</p>
+<p><b>匯流排錯誤是非精確的</b>：M1A 核沒有 bus-fault 輸入，存取未映射位址不會產生 access fault，讀回 0；SYSCTL 記錄第一筆錯誤位址並可觸發 PLIC source 8（見 <code>sysctl_buserr</code> 範例）。</p>
+<p><b>WFI 與時脈閘控</b>：核心 v1.3b 起 WFI 合法（ADR-0030），<code>cpu_wfi()</code> 讓 CPU 等待中斷；<code>sysctl_wfi_clock_gate(true)</code>（SYSCTL <code>WFI_CG_EN</code>）會在 WFI 期間關掉 CPU 時脈，中斷控制器、debug 與 SYSCTL 仍有時脈（見 <code>power_wfi</code> 範例）。v1.3b 之前的核心把 WFI 當 illegal instruction，只能用 <code>cpu_relax()</code> 忙等或 <code>BSP_WAIT()</code>。</p>
+</div>
+<p>臨界區：<code>uint32_t k = irq_save(); ... irq_restore(k);</code>。</p>
+
+<h2 id="conventions">6. 驅動慣例</h2>
+<ul>
+<li>命名：<code>&lt;ip&gt;_動作()</code>，第一個參數為暫存器結構指標（<code>apb_uart_regs_t *</code> 等），SoC 實例用 <code>magpie_soc.h</code> 的 <code>UART0</code>、<code>I2C0</code>…。</li>
+<li>設定：<code>&lt;ip&gt;_config_t</code> + <code>&lt;IP&gt;_CONFIG_DEFAULT(...)</code>，以 <code>&lt;ip&gt;_init(dev, SOC_PCLK_HZ, &amp;cfg)</code> 套用；時脈一律以參數傳入。</li>
+<li>回傳：可能失敗的函式回傳 <code>int</code>，負值為 <code>HAL_EINVAL</code>、<code>HAL_ETIMEOUT</code>、<code>HAL_EBUSY</code>、<code>HAL_ENACK</code>、<code>HAL_EARB</code>、<code>HAL_EIO</code>、<code>HAL_EEMPTY</code>；非負為成功或資料/數量。</li>
+<li>輪詢都有上限（參數或 <code>HAL_POLL_LIMIT</code>，預設 1,000,000 次讀取），不會永久卡住。</li>
+<li>中斷：<code>&lt;ip&gt;_irq_enable/disable/status/clear</code>，位元常數 <code>&lt;IP&gt;_IRQ_*</code> 與 IE/IS 位元一一對應。驅動不自行註冊 ISR，由應用程式透過 <code>bsp_irq_register()</code> 決定。<code>&lt;ip&gt;_irq_status()</code> 回傳原始 IS 或 IS &amp; IE 依驅動而異，以各 header 註解為準；ISR 中判斷來源時建議自行與已致能的位元做 AND。</li>
+<li>驅動不使用動態記憶體與全域狀態（除 BSP 的 ISR 表），可重入的程度以「同一實例不可同時由 ISR 與主程式操作」為界。</li>
+</ul>
+
+<h2 id="console">7. Console、計時與模擬 mailbox</h2>
+<ul>
+<li><code>bsp_console_init()</code>：UART0 8N1，鮑率 <code>BSP_CONSOLE_BAUD</code>（預設 115200；<code>make SIM=1</code> 為 1,562,500）。第一次 <code>bsp_putc</code> 會自動初始化。<code>\n</code> 前自動補 <code>\r</code>。</li>
+<li><code>bsp_printf</code> 支援 <code>%d %u %x %c %s %p %%</code> 與寬度、補 0，不支援浮點與 long long。</li>
+<li><code>bsp_mtime()</code>、<code>bsp_delay_cycles()</code>、<code>bsp_delay_us()</code> 以 CLINT mtime 計時（<code>SOC_MTIME_HZ</code>）。</li>
+<li>模擬 mailbox：<code>bsp_sim_pass()</code> 寫 <code>0x600D600D</code>、<code>bsp_sim_fail(code)</code> 寫 <code>0xBAD0xxxx</code> 到 <code>0x2001_FFF0</code>；<code>BSP_SIM_MARKER</code>（<code>0x2001_FFF4</code>）可跨 WDT 重置保存狀態。在實體晶片上這只是寫 SRAM，無副作用。</li>
+</ul>
+
+<h2 id="examples">8. 範例程式</h2>
+<p>最近一次 SoC VCS 模擬：<b>20/20 PASS</b>（<code>sw/sim/run_examples.sh</code>，結果 <code>flow/jobs/sw-sim/summary.json</code>、<code>report.html</code>）。</p><div class="tw"><table><tr><th>範例</th><th>內容</th><th>模擬結果</th><th>UART 輸出</th></tr><tr><td><code>sw/examples/bsp_selftest</code></td><td style='white-space:pre-line'>regression checks for BSP helpers: BSP_WAIT evaluates a
+side-effecting condition exactly until it is met (no extra evaluation
+after the loop), honours its retry limit, and the retained mailbox was
+zeroed after the power-on reset.</td><td><span class="ok">PASS</span><br>15455 cycles</td><td><pre>bsp_selftest ok</pre></td></tr><tr><td><code>sw/examples/can_irq</code></td><td style='white-space:pre-line'>CAN TX completion and RX FIFO interrupts in internal loopback.</td><td><span class="ok">PASS</span><br>78240 cycles</td><td></td></tr><tr><td><code>sw/examples/can_loopback</code></td><td style='white-space:pre-line'>CAN internal loopback and acceptance filtering.</td><td><span class="ok">PASS</span><br>121159 cycles</td><td></td></tr><tr><td><code>sw/examples/clint_irq</code></td><td style='white-space:pre-line'>CLINT machine software interrupt and a periodic machine timer
+tick (mtimecmp re-armed in the handler, drift-free).</td><td><span class="ok">PASS</span><br>43665 cycles</td><td><pre>clint: soft=1 ticks=5 elapsed=10540 cycles</pre></td></tr><tr><td><code>sw/examples/gpio_irq</code></td><td style='white-space:pre-line'>exercise rising, falling, both-edge and high-level IRQs.</td><td><span class="ok">PASS</span><br>7858 cycles</td><td></td></tr><tr><td><code>sw/examples/gpio_poll</code></td><td style='white-space:pre-line'>exercise output aliases and the bit 8 -&gt; bit 0 testbench wire.</td><td><span class="ok">PASS</span><br>3347 cycles</td><td></td></tr><tr><td><code>sw/examples/i2c_eeprom</code></td><td style='white-space:pre-line'>write, repeated-start read and absent-address recovery.</td><td><span class="ok">PASS</span><br>47594 cycles</td><td></td></tr><tr><td><code>sw/examples/i2c_irq</code></td><td style='white-space:pre-line'>interrupt-driven repeated-start EEPROM read.</td><td><span class="ok">PASS</span><br>20457 cycles</td><td></td></tr><tr><td><code>sw/examples/power_cpu</code></td><td style='white-space:pre-line'>CPU-bound workload for activity (SAIF) capture: CRC-32 over an
+SRAM buffer, 8x8 integer matrix multiply and a bit-manipulation mix, looped
+for POWER_RUN_CYCLES of mtime, no interrupts, peripherals idle.</td><td><span class="ok">PASS</span><br>157549 cycles</td><td><pre>cpu: 1 iters crc=8ed7a350 mix=5f00cb02</pre></td></tr><tr><td><code>sw/examples/power_irq</code></td><td style='white-space:pre-line'>interrupt-driven peripheral workload for activity (SAIF)
+capture: Timer channel 0 periodic interrupt (toggles a GPIO), UART TX fed
+from its TX-threshold interrupt, CPU otherwise idle-spinning, for
+POWER_RUN_CYCLES of mtime.</td><td><span class="ok">PASS</span><br>102971 cycles</td><td><pre>Magpie M1A power workload 0123456789
+Magpie M1A power workload 0123456789
+Magpie M1A power workload 0123456789
+Magpie M1A powe
+irq: ticks=35 tx=126</pre></td></tr><tr><td><code>sw/examples/power_wfi</code></td><td style='white-space:pre-line'>idle workload for activity (SAIF) capture on SoC v1.3b+:
+the CPU sleeps in WFI with SYSCTL WFI_CG_EN=1 (CPU clock gated) and wakes
+on a Timer channel 0 interrupt every TICK_CYCLES, does a few instructions
+of work in the ISR, and goes back to sleep. Requires core v1.3b (WFI).</td><td><span class="ok">PASS</span><br>90941 cycles</td><td><pre>wfi: ticks=14 wakes=14</pre></td></tr><tr><td><code>sw/examples/spi_irq</code></td><td style='white-space:pre-line'>RX watermark ISR moves loopback frames through the FIFOs.</td><td><span class="ok">PASS</span><br>12547 cycles</td><td></td></tr><tr><td><code>sw/examples/spi_poll</code></td><td style='white-space:pre-line'>external BFM exchange and internal loopback frames.</td><td><span class="ok">PASS</span><br>16031 cycles</td><td></td></tr><tr><td><code>sw/examples/sysctl_buserr</code></td><td style='white-space:pre-line'>reset cause and imprecise bus-error reporting. An access
+to an unmapped address completes (reads return 0) and SYSCTL records it;
+with BERR_IE set the capture raises PLIC source IRQ_BUSERR.</td><td><span class="ok">PASS</span><br>48675 cycles</td><td><pre>reset cause=1
+buserr: polled DECERR @10009000, irq write @30000010</pre></td></tr><tr><td><code>sw/examples/timer_irq</code></td><td style='white-space:pre-line'>periodic channel 0 and one-shot channel 1 share one PLIC IRQ.</td><td><span class="ok">PASS</span><br>54883 cycles</td><td></td></tr><tr><td><code>sw/examples/timer_poll</code></td><td style='white-space:pre-line'>one-shot delay and free-running measurement without IRQs.</td><td><span class="ok">PASS</span><br>39139 cycles</td><td></td></tr><tr><td><code>sw/examples/uart_hello</code></td><td style='white-space:pre-line'>polled UART: print through the BSP console, then run an
+internal-loopback echo of a string using the raw HAL calls.</td><td><span class="ok">PASS</span><br>65820 cycles</td><td><pre>Hello from Magpie M1A
+UART IPID=55410100 SYSCTL IPID=53590100
+loopback ok (4 bytes)</pre></td></tr><tr><td><code>sw/examples/uart_irq</code></td><td style='white-space:pre-line'>interrupt-driven UART receive: the RX threshold and RX timeout
+interrupts drain the FIFO into a ring buffer. Uses internal loopback so it
+runs without external wiring; on a board, drop cfg.loopback.</td><td><span class="ok">PASS</span><br>36128 cycles</td><td><pre>uart_irq: 10 bytes in 2 interrupts</pre></td></tr><tr><td><code>sw/examples/wdt_irq</code></td><td style='white-space:pre-line'>timeout interrupt, lock protection and bad-feed status.</td><td><span class="ok">PASS</span><br>15111 cycles</td><td></td></tr><tr><td><code>sw/examples/wdt_reset</code></td><td style='white-space:pre-line'>feed the watchdog, then stop and let it reset the SoC.
+The stage is decided by SYSCTL reset cause, not by retained memory: the
+first stage clears every cause bit before arming the watchdog, so after the
+watchdog reset the cause is exactly WDT. A power-on or reset-pin (board
+button) reset sets POR and restarts from the first stage whatever the
+retained SRAM mailbox holds. BSP_SIM_MARKER is only a cross-check.</td><td><span class="ok">PASS</span><br>17066 cycles</td><td></td></tr></table></div>
+
+<h2 id="api">9. API 參考</h2>
+<p>共 141 個公開函式（含 static inline）。本節由 <code>sw/tools/gen_sw_doc.py</code> 從 header 註解產生，header 為準。</p><p><a href="#api-bsp">BSP（bsp.h）</a> · <a href="#api-hal_common">共通定義（hal_common.h）</a> · <a href="#api-hal_plic">PLIC</a> · <a href="#api-hal_clint">CLINT</a> · <a href="#api-hal_sysctl">SYSCTL</a> · <a href="#api-hal_uart">UART</a> · <a href="#api-hal_gpio">GPIO</a> · <a href="#api-hal_timer">Timer</a> · <a href="#api-hal_wdt">Watchdog</a> · <a href="#api-hal_spi">SPI</a> · <a href="#api-hal_i2c">I2C</a> · <a href="#api-hal_can">CAN</a></p><h3 id="api-bsp">BSP（bsp.h） <code>sw/bsp/include/bsp.h</code></h3>
+<p style="white-space:pre-line">bsp.h -- Magpie M1A board support: trap/interrupt dispatch, console,
+delays, and the simulation result mailbox.</p>
+<h4>常數與巨集</h4><div class="tw"><table><tr><th>名稱</th><th>值</th><th>說明</th></tr>
+<tr><td><code>BSP_CONSOLE_BAUD</code></td><td><code>115200u</code></td><td></td></tr>
+<tr><td><code>BSP_SIM_SIGNATURE</code></td><td><code>(*(volatile uint32_t *)(SOC_MAILBOX_BASE + 0xF0u))</code></td><td></td></tr>
+<tr><td><code>BSP_SIM_MARKER</code></td><td><code>(*(volatile uint32_t *)(SOC_MAILBOX_BASE + 0xF4u))</code></td><td></td></tr>
+<tr><td><code>BSP_SIM_PASS</code></td><td><code>0x600D600Du</code></td><td></td></tr>
+<tr><td><code>BSP_CHECK(cond, code)</code></td><td><code>do { if (!(cond)) bsp_sim_fail(code); } while (0)</code></td><td></td></tr>
+<tr><td><code>BSP_WAIT(cond, n)</code></td><td><code>({ uint32_t __n = (n); int __ok; \</code></td><td></td></tr>
+</table></div>
+<h4>函式</h4>
+<div class="fn"><pre>typedef void (*bsp_irq_handler_t)(uint32_t source, void *arg);
+typedef void (*bsp_core_handler_t)(void);
+typedef uint32_t (*bsp_exc_handler_t)(uint32_t mcause, uint32_t mepc, uint32_t mtval);</pre><p>------------------------------------------------------------- traps/IRQs
+crt0 installs a single direct-mode trap vector that saves the caller-saved
+registers and calls bsp_trap_dispatch():
+  mcause = MEI  -&gt; claim PLIC sources in a loop, call the registered
+                   handler of each, complete it (level gateway: if the
+                   device still requests, it pends again immediately)
+  mcause = MTI  -&gt; timer handler (bsp_set_timer_handler)
+  mcause = MSI  -&gt; software handler (bsp_set_soft_handler)
+  exception     -&gt; exception handler; it returns the mepc to resume at.
+                   Default handler reports a failure and stops.
+Handlers run with interrupts disabled (no nesting).</p></div>
+<div class="fn"><pre>int bsp_irq_register(uint32_t source, bsp_irq_handler_t h, void *arg, uint32_t prio);
+void bsp_irq_unregister(uint32_t source);</pre><p>Register a PLIC source handler, set its priority (1..7) and enable it in
+the PLIC. Does not touch mie/mstatus; call bsp_irq_enable_external().</p></div>
+<div class="fn"><pre>void bsp_set_timer_handler(bsp_core_handler_t h);
+void bsp_set_soft_handler(bsp_core_handler_t h);
+void bsp_set_exception_handler(bsp_exc_handler_t h);</pre><p>Handlers for the CLINT timer / software interrupt and for synchronous
+exceptions (NULL restores the default).</p></div>
+<div class="fn"><pre>static inline void bsp_irq_enable_external(void);</pre><p>Set mie.MEIE and mstatus.MIE so PLIC interrupts reach the core.</p></div>
+<div class="fn"><pre>void bsp_console_init(void);</pre><p>(Re)initialise UART0 as the console; bsp_putc() calls it on first use.</p></div>
+<div class="fn"><pre>void bsp_putc(char c);
+void bsp_puts(const char *s);</pre><p>Blocking character / string output (&#x27;\n&#x27; is sent as &quot;\r\n&quot;).</p></div>
+<div class="fn"><pre>void bsp_console_flush(void);</pre><p>Wait until every queued console character has left the pin. Call before
+reconfiguring UART0 or ending a simulation.</p></div>
+<div class="fn"><pre>int bsp_printf(const char *fmt, ...) __attribute__((format(printf, 1, 2)));</pre><p>Minimal printf: %d %u %x %08x %c %s %p %%, width/zero-pad for d/u/x.</p></div>
+<div class="fn"><pre>uint64_t bsp_mtime(void);</pre><p>---------------------------------------------------------------- timing</p></div>
+<div class="fn"><pre>void bsp_delay_cycles(uint32_t n);</pre><p>CLINT mtime, SOC_MTIME_HZ ticks</p></div>
+<div class="fn"><pre>void bsp_delay_us(uint32_t us);</pre><p>busy-wait on mtime</p></div>
+<div class="fn"><pre>void bsp_sim_pass(void) __attribute__((noreturn));
+void bsp_sim_fail(uint32_t code) __attribute__((noreturn));</pre><p>Write the PASS / FAIL(code) signature and stop. main() returning calls
+bsp_exit(), which flushes the console and then calls one of these.</p></div>
+<h3 id="api-hal_common">共通定義（hal_common.h） <code>sw/hal/include/hal_common.h</code></h3>
+<p style="white-space:pre-line">hal_common.h -- shared HAL conventions (status codes, helpers).</p>
+<h4>常數與巨集</h4><div class="tw"><table><tr><th>名稱</th><th>值</th><th>說明</th></tr>
+<tr><td><code>HAL_OK</code></td><td><code>0</code></td><td></td></tr>
+<tr><td><code>HAL_EINVAL</code></td><td><code>(-1)</code></td><td>bad argument</td></tr>
+<tr><td><code>HAL_ETIMEOUT</code></td><td><code>(-2)</code></td><td>polling loop expired</td></tr>
+<tr><td><code>HAL_EBUSY</code></td><td><code>(-3)</code></td><td>device busy / FIFO full</td></tr>
+<tr><td><code>HAL_ENACK</code></td><td><code>(-4)</code></td><td>I2C NACK</td></tr>
+<tr><td><code>HAL_EARB</code></td><td><code>(-5)</code></td><td>I2C/CAN arbitration lost</td></tr>
+<tr><td><code>HAL_EIO</code></td><td><code>(-6)</code></td><td>bus / line error (parity, framing, CAN error)</td></tr>
+<tr><td><code>HAL_EEMPTY</code></td><td><code>(-7)</code></td><td>nothing to read</td></tr>
+<tr><td><code>HAL_POLL_LIMIT</code></td><td><code>1000000u</code></td><td></td></tr>
+<tr><td><code>HAL_FIELD(val, mask, shift)</code></td><td><code>(((uint32_t)(val) &lt;&lt; (shift)) &amp; (mask))</code></td><td></td></tr>
+<tr><td><code>HAL_GET(reg, mask, shift)</code></td><td><code>(((reg) &amp; (mask)) &gt;&gt; (shift))</code></td><td></td></tr>
+</table></div>
+<h3 id="api-hal_plic">PLIC <code>sw/hal/include/hal_plic.h</code></h3>
+<p style="white-space:pre-line">hal_plic.h -- PLIC driver (soc/rtl/soc_plic.v: riscv-plic-spec 1.0 subset,
+one hart, M-mode context 0, 15 sources, priorities 0..7, level gateways).
+Pending/enable bit i = source i. Most applications use bsp_irq_register()
+instead of calling this directly.</p>
+<h4>常數與巨集</h4><div class="tw"><table><tr><th>名稱</th><th>值</th><th>說明</th></tr>
+<tr><td><code>PLIC_PRIORITY(i)</code></td><td><code>(*(volatile uint32_t *)(SOC_PLIC_BASE + 4u * (i)))</code></td><td></td></tr>
+<tr><td><code>PLIC_PENDING</code></td><td><code>(*(volatile uint32_t *)(SOC_PLIC_BASE + 0x001000u))</code></td><td></td></tr>
+<tr><td><code>PLIC_ENABLE</code></td><td><code>(*(volatile uint32_t *)(SOC_PLIC_BASE + 0x002000u))</code></td><td></td></tr>
+<tr><td><code>PLIC_THRESHOLD</code></td><td><code>(*(volatile uint32_t *)(SOC_PLIC_BASE + 0x200000u))</code></td><td></td></tr>
+<tr><td><code>PLIC_CLAIM</code></td><td><code>(*(volatile uint32_t *)(SOC_PLIC_BASE + 0x200004u))</code></td><td>Priority 0 disables the source; 1..7, higher wins, ties -&gt; lower ID.</td></tr>
+</table></div>
+<h4>函式</h4>
+<div class="fn"><pre>static inline void plic_set_priority(uint32_t src, uint32_t prio);
+static inline uint32_t plic_get_priority(uint32_t src);
+static inline void plic_enable(uint32_t src);
+static inline void plic_disable(uint32_t src);
+static inline bool plic_is_pending(uint32_t src);</pre><p>Priority 0 disables the source; 1..7, higher wins, ties -&gt; lower ID.</p></div>
+<div class="fn"><pre>static inline void plic_set_threshold(uint32_t thr);</pre><p>Only sources with priority &gt; threshold interrupt the hart.</p></div>
+<div class="fn"><pre>static inline uint32_t plic_claim(void);
+static inline void plic_complete(uint32_t src);</pre><p>Claim returns the highest-priority pending source (0 = none) and marks it
+in service; complete releases it. A level source that is still asserted
+pends again right after complete, so clear the device cause first.</p></div>
+<div class="fn"><pre>void plic_init(void);</pre><p>Disable all sources, priorities 0, threshold 0.</p></div>
+<h3 id="api-hal_clint">CLINT <code>sw/hal/include/hal_clint.h</code></h3>
+<p style="white-space:pre-line">hal_clint.h -- CLINT driver (rtl/soc/clint.v, single hart).
+  +0x0000 msip   +0x4000/4 mtimecmp lo/hi   +0xBFF8/C mtime lo/hi
+mtime counts SOC_MTIME_HZ (= SoC clock). mtip = (mtime &gt;= mtimecmp).</p>
+<h4>常數與巨集</h4><div class="tw"><table><tr><th>名稱</th><th>值</th><th>說明</th></tr>
+<tr><td><code>CLINT_MSIP</code></td><td><code>(*(volatile uint32_t *)(SOC_CLINT_BASE + 0x0000u))</code></td><td></td></tr>
+<tr><td><code>CLINT_MTIMECMP_LO</code></td><td><code>(*(volatile uint32_t *)(SOC_CLINT_BASE + 0x4000u))</code></td><td></td></tr>
+<tr><td><code>CLINT_MTIMECMP_HI</code></td><td><code>(*(volatile uint32_t *)(SOC_CLINT_BASE + 0x4004u))</code></td><td></td></tr>
+<tr><td><code>CLINT_MTIME_LO</code></td><td><code>(*(volatile uint32_t *)(SOC_CLINT_BASE + 0xBFF8u))</code></td><td></td></tr>
+<tr><td><code>CLINT_MTIME_HI</code></td><td><code>(*(volatile uint32_t *)(SOC_CLINT_BASE + 0xBFFCu))</code></td><td>Coherent 64-bit read of mtime (hi/lo/hi retry).</td></tr>
+</table></div>
+<h4>函式</h4>
+<div class="fn"><pre>uint64_t clint_mtime(void);</pre><p>Coherent 64-bit read of mtime (hi/lo/hi retry).</p></div>
+<div class="fn"><pre>void clint_set_mtimecmp(uint64_t cmp);</pre><p>Program mtimecmp without a spurious match while the two halves change.</p></div>
+<div class="fn"><pre>static inline void clint_timer_after(uint32_t ticks);</pre><p>Arm a timer interrupt `ticks` from now (does not touch mie).</p></div>
+<div class="fn"><pre>static inline void clint_timer_stop(void);
+static inline void clint_timer_irq_enable(void);
+static inline void clint_timer_irq_disable(void);</pre><p>Push mtimecmp to the far future, deasserting mtip.</p></div>
+<div class="fn"><pre>static inline void clint_soft_raise(void);
+static inline void clint_soft_clear(void);
+static inline void clint_soft_irq_enable(void);
+static inline void clint_soft_irq_disable(void);</pre><p>Machine software interrupt (msip).</p></div>
+<h3 id="api-hal_sysctl">SYSCTL <code>sw/hal/include/hal_sysctl.h</code></h3>
+<p style="white-space:pre-line">hal_sysctl.h -- SoC control block: reset cause and bus-error capture.
+The M1A core has no precise bus-fault input; an AXI SLVERR/DECERR is
+recorded here (first error kept, later ones set OVF) and can raise PLIC
+source IRQ_BUSERR. Reads of a faulting address return 0 to the core.</p>
+<h4>型別</h4>
+<div class="fn"><pre>typedef enum {
+    SYSCTL_RST_POR = SOC_SYSCTL_RST_CAUSE_POR_MASK,
+    SYSCTL_RST_WDT = SOC_SYSCTL_RST_CAUSE_WDT_MASK,
+    SYSCTL_RST_DBG = SOC_SYSCTL_RST_CAUSE_DBG_MASK,
+} sysctl_rst_cause_t;</pre></div>
+<div class="fn"><pre>typedef struct {
+    bool     valid;      /* an error was captured */
+    bool     write;      /* 1 = write access, 0 = read */
+    bool     fetch;      /* instruction fetch */
+    bool     overflow;   /* more errors happened after the captured one */
+    uint8_t  resp;       /* 2 = SLVERR, 3 = DECERR */
+    uint32_t addr;
+} sysctl_buserr_t;</pre></div>
+<h4>函式</h4>
+<div class="fn"><pre>static inline uint32_t sysctl_reset_cause(void);
+static inline void sysctl_reset_cause_clear(uint32_t mask);
+static inline uint32_t sysctl_ipid(void);</pre><p>Bitmask of sysctl_rst_cause_t flags set since they were last cleared.</p></div>
+<div class="fn"><pre>bool sysctl_buserr_get(sysctl_buserr_t *e);</pre><p>Read the capture; returns true if valid.</p></div>
+<div class="fn"><pre>static inline void sysctl_buserr_clear(void);
+static inline void sysctl_buserr_irq_enable(bool on);</pre><p>Clear VALID and OVF so the next error is captured.</p></div>
+<div class="fn"><pre>static inline void sysctl_wfi_clock_gate(bool on);</pre><p>Gate the CPU clock while the core is stopped in WFI (SoC v1.3b and later;
+on older SoCs the register does not exist and the write is ignored).</p></div>
+<h3 id="api-hal_uart">UART <code>sw/hal/include/hal_uart.h</code></h3>
+<p style="white-space:pre-line">hal_uart.h -- apb_uart driver (16x oversampling, 16-entry TX/RX FIFOs).
+baud = PCLK / (16 * (BAUD.DIV + 1)).</p>
+<h4>型別</h4>
+<div class="fn"><pre>typedef enum { UART_PARITY_NONE = 0, UART_PARITY_EVEN = 1, UART_PARITY_ODD = 2 } uart_parity_t;</pre></div>
+<div class="fn"><pre>typedef struct {
+    uint32_t      baud;        /* bits per second */
+    uint8_t       data_bits;   /* 5..8 */
+    uart_parity_t parity;
+    uint8_t       stop_bits;   /* 1 or 2 */
+    bool          loopback;    /* internal TX-&gt;RX loop (CTRL.LOOP) */
+} uart_config_t;</pre></div>
+<h4>常數與巨集</h4><div class="tw"><table><tr><th>名稱</th><th>值</th><th>說明</th></tr>
+<tr><td><code>UART_CONFIG_DEFAULT(b)</code></td><td><code>{ .baud = (b), .data_bits = 8, .parity = UART_PARITY_NONE, .stop_bits = 1, .loopback = false }</code></td><td></td></tr>
+<tr><td><code>UART_IRQ_TXTHR</code></td><td><code>APB_UART_IE_TXTHR_MASK</code></td><td>TX level &lt;= TXTHR</td></tr>
+<tr><td><code>UART_IRQ_RXTHR</code></td><td><code>APB_UART_IE_RXTHR_MASK</code></td><td>RX level &gt;  RXTHR</td></tr>
+<tr><td><code>UART_IRQ_RXTO</code></td><td><code>APB_UART_IE_RXTO_MASK</code></td><td>RX idle with data</td></tr>
+<tr><td><code>UART_IRQ_RXOVR</code></td><td><code>APB_UART_IE_RXOVR_MASK</code></td><td></td></tr>
+<tr><td><code>UART_IRQ_PERR</code></td><td><code>APB_UART_IE_PERR_MASK</code></td><td></td></tr>
+<tr><td><code>UART_IRQ_FERR</code></td><td><code>APB_UART_IE_FERR_MASK</code></td><td></td></tr>
+<tr><td><code>UART_IRQ_TXOVR</code></td><td><code>APB_UART_IE_TXOVR_MASK</code></td><td></td></tr>
+</table></div>
+<h4>函式</h4>
+<div class="fn"><pre>int uart_init(apb_uart_regs_t *u, uint32_t pclk_hz, const uart_config_t *cfg);</pre><p>Configure and enable TX+RX, flush FIFOs, disable interrupts.
+Returns HAL_EINVAL for an unreachable baud (&gt; 2 % error).</p></div>
+<div class="fn"><pre>uint32_t uart_baud_div(uint32_t pclk_hz, uint32_t baud);</pre><p>Divider for a baud rate (rounded to nearest).</p></div>
+<div class="fn"><pre>void uart_putc(apb_uart_regs_t *u, uint8_t c);</pre><p>Blocking single byte.</p></div>
+<div class="fn"><pre>int uart_try_putc(apb_uart_regs_t *u, uint8_t c);</pre><p>Non-blocking: HAL_OK or HAL_EBUSY if the TX FIFO is full.</p></div>
+<div class="fn"><pre>int uart_getc(apb_uart_regs_t *u, uint32_t timeout);</pre><p>Blocking with timeout (poll count, 0 = forever): byte, or HAL_ETIMEOUT,
+or HAL_EIO if the byte had a parity/framing error.</p></div>
+<div class="fn"><pre>int uart_try_getc(apb_uart_regs_t *u);
+void uart_write(apb_uart_regs_t *u, const void *buf, size_t len);</pre><p>Non-blocking: byte or HAL_EEMPTY.</p></div>
+<div class="fn"><pre>size_t uart_read(apb_uart_regs_t *u, void *buf, size_t len, uint32_t timeout);</pre><p>Read up to len bytes, returns the number read before the timeout.</p></div>
+<div class="fn"><pre>void uart_flush(apb_uart_regs_t *u);</pre><p>Wait until the TX FIFO is empty and the last stop bit has left.</p></div>
+<div class="fn"><pre>void uart_set_fifo_threshold(apb_uart_regs_t *u, uint32_t tx_thr, uint32_t rx_thr);
+static inline void uart_irq_enable(apb_uart_regs_t *u, uint32_t m);
+static inline void uart_irq_disable(apb_uart_regs_t *u, uint32_t m);
+static inline uint32_t uart_irq_status(apb_uart_regs_t *u);
+static inline void uart_irq_clear(apb_uart_regs_t *u, uint32_t m);
+static inline bool uart_rx_ready(apb_uart_regs_t *u);
+static inline bool uart_tx_full(apb_uart_regs_t *u);</pre><p>FIFO thresholds 0..15 and interrupt control.</p></div>
+<h3 id="api-hal_gpio">GPIO <code>sw/hal/include/hal_gpio.h</code></h3>
+<p style="white-space:pre-line">hal_gpio.h -- 32-pin APB GPIO with atomic output aliases and per-pin IRQs.
+Inputs use a two-PCLK synchronizer; there is no FIFO or clock divider.</p>
+<h4>型別</h4>
+<div class="fn"><pre>typedef struct {
+    uint32_t initial_output;  /* DOUT value before any output is enabled */
+} gpio_config_t;</pre></div>
+<div class="fn"><pre>typedef enum {
+    GPIO_LEVEL_HIGH, GPIO_LEVEL_LOW, GPIO_EDGE_RISING,
+    GPIO_EDGE_FALLING, GPIO_EDGE_BOTH
+} gpio_irq_type_t;</pre></div>
+<h4>常數與巨集</h4><div class="tw"><table><tr><th>名稱</th><th>值</th><th>說明</th></tr>
+<tr><td><code>GPIO_CONFIG_DEFAULT()</code></td><td><code>{ .initial_output = 0u }</code></td><td></td></tr>
+<tr><td><code>GPIO_IRQ_PIN(pin)</code></td><td><code>(1u &lt;&lt; (pin))</code></td><td>pin must be 0..31</td></tr>
+<tr><td><code>GPIO_IRQ_ALL</code></td><td><code>APB_GPIO_IE_VAL_MASK</code></td><td></td></tr>
+</table></div>
+<h4>函式</h4>
+<div class="fn"><pre>int gpio_init(apb_gpio_regs_t *g, const gpio_config_t *cfg);</pre><p>Initialize g with cfg, disable interrupts and outputs, and clear pending IS;
+returns HAL_OK or HAL_EINVAL. Active levels can immediately set IS again.</p></div>
+<div class="fn"><pre>void gpio_set_dir(apb_gpio_regs_t *g, uint32_t mask, bool output);</pre><p>Set direction for mask: output=true enables output, false selects input.</p></div>
+<div class="fn"><pre>void gpio_write(apb_gpio_regs_t *g, uint32_t value);</pre><p>Replace the entire DOUT value with value.</p></div>
+<div class="fn"><pre>void gpio_set(apb_gpio_regs_t *g, uint32_t mask);</pre><p>Atomically set the DOUT bits in mask.</p></div>
+<div class="fn"><pre>void gpio_clear(apb_gpio_regs_t *g, uint32_t mask);</pre><p>Atomically clear the DOUT bits in mask.</p></div>
+<div class="fn"><pre>void gpio_toggle(apb_gpio_regs_t *g, uint32_t mask);</pre><p>Atomically toggle the DOUT bits in mask.</p></div>
+<div class="fn"><pre>uint32_t gpio_read(apb_gpio_regs_t *g);</pre><p>Return all synchronized DIN bits from g.</p></div>
+<div class="fn"><pre>int gpio_pin_set_dir(apb_gpio_regs_t *g, uint32_t pin, bool output);</pre><p>Set pin direction; returns HAL_EINVAL for pin &gt;= 32 or null g.</p></div>
+<div class="fn"><pre>int gpio_pin_write(apb_gpio_regs_t *g, uint32_t pin, bool value);</pre><p>Write a pin atomically; returns HAL_EINVAL for pin &gt;= 32 or null g.</p></div>
+<div class="fn"><pre>int gpio_pin_toggle(apb_gpio_regs_t *g, uint32_t pin);</pre><p>Toggle a pin atomically; returns HAL_EINVAL for pin &gt;= 32 or null g.</p></div>
+<div class="fn"><pre>int gpio_pin_read(apb_gpio_regs_t *g, uint32_t pin);</pre><p>Read a synchronized pin as 0 or 1; returns HAL_EINVAL for invalid arguments.</p></div>
+<div class="fn"><pre>int gpio_irq_config(apb_gpio_regs_t *g, uint32_t mask, gpio_irq_type_t type);</pre><p>Configure mask&#x27;s trigger type; returns HAL_OK or HAL_EINVAL. Disable the
+affected IRQs before changing type and clear stale IS before enabling.</p></div>
+<div class="fn"><pre>void gpio_irq_enable(apb_gpio_regs_t *g, uint32_t mask);</pre><p>Enable the IE bits in mask.</p></div>
+<div class="fn"><pre>void gpio_irq_disable(apb_gpio_regs_t *g, uint32_t mask);</pre><p>Disable the IE bits in mask; event recording in IS continues.</p></div>
+<div class="fn"><pre>uint32_t gpio_irq_status(apb_gpio_regs_t *g);</pre><p>Return raw IS bits, including events for disabled interrupts.</p></div>
+<div class="fn"><pre>void gpio_irq_clear(apb_gpio_regs_t *g, uint32_t mask);</pre><p>Write one to clear IS bits in mask; active levels immediately reassert.</p></div>
+<h3 id="api-hal_timer">Timer <code>sw/hal/include/hal_timer.h</code></h3>
+<p style="white-space:pre-line">hal_timer.h -- dual 32-bit down-counter, no FIFO. Each tick is
+(PRESC + 1) PCLKs; expiration takes (LOAD + 1) ticks. LOAD writes
+immediately reload VALUE and reset the prescaler. Debug halt freezes both.</p>
+<h4>型別</h4>
+<div class="fn"><pre>typedef enum {
+    TIMER_MODE_PERIODIC = APB_TIMER_CH_CTRL0_MODE_PERIODIC,
+    TIMER_MODE_ONESHOT = APB_TIMER_CH_CTRL0_MODE_ONESHOT,
+    TIMER_MODE_FREERUN = APB_TIMER_CH_CTRL0_MODE_FREERUN
+} timer_mode_t;</pre></div>
+<div class="fn"><pre>typedef struct {
+    timer_mode_t mode;
+    uint32_t presc;             /* 0..255; tick divisor is presc + 1 */
+    uint32_t load;
+    bool irq;
+} timer_config_t;</pre></div>
+<h4>常數與巨集</h4><div class="tw"><table><tr><th>名稱</th><th>值</th><th>說明</th></tr>
+<tr><td><code>TIMER_CONFIG_DEFAULT(value)</code></td><td><code>{ .mode = TIMER_MODE_PERIODIC, .presc = 0, .load = (value), .irq = false }</code></td><td>Per-channel IS bit; the corresponding enable is CH_CTRL.IE (bit 3).</td></tr>
+<tr><td><code>TIMER_IRQ_EXP</code></td><td><code>APB_TIMER_CH_IS0_EXP_MASK</code></td><td>Stop both channels, disable their interrupts and clear pending expiry; HAL_OK or HAL_EINVAL.</td></tr>
+</table></div>
+<h4>函式</h4>
+<div class="fn"><pre>int timer_init(apb_timer_regs_t *t);</pre><p>Stop both channels, disable their interrupts and clear pending expiry; HAL_OK or HAL_EINVAL.</p></div>
+<div class="fn"><pre>int timer_configure(apb_timer_regs_t *t, unsigned ch, const timer_config_t *cfg);</pre><p>Configure stopped channel 0 or 1 and immediately load VALUE; HAL_OK or HAL_EINVAL.</p></div>
+<div class="fn"><pre>int timer_start(apb_timer_regs_t *t, unsigned ch);</pre><p>Enable a channel without reloading VALUE; HAL_OK or HAL_EINVAL.</p></div>
+<div class="fn"><pre>int timer_stop(apb_timer_regs_t *t, unsigned ch);</pre><p>Stop a channel, preserving VALUE; HAL_OK or HAL_EINVAL.</p></div>
+<div class="fn"><pre>int timer_restart(apb_timer_regs_t *t, unsigned ch);</pre><p>Reload the channel&#x27;s LOAD, reset its prescaler and start it; HAL_OK or HAL_EINVAL.</p></div>
+<div class="fn"><pre>int timer_read_value(apb_timer_regs_t *t, unsigned ch, uint32_t *value);</pre><p>Read a channel&#x27;s full 32-bit VALUE into value; HAL_OK or HAL_EINVAL.</p></div>
+<div class="fn"><pre>int timer_set_period_us(apb_timer_regs_t *t, unsigned ch, uint32_t pclk_hz, uint32_t us);</pre><p>Set LOAD for at least us microseconds at pclk_hz with the current PRESC;
+immediately reloads VALUE. Returns HAL_EINVAL for zero or unrepresentable periods.</p></div>
+<div class="fn"><pre>int timer_irq_enable(apb_timer_regs_t *t, unsigned ch);</pre><p>Enable expiry interrupt for channel 0 or 1; HAL_OK or HAL_EINVAL.</p></div>
+<div class="fn"><pre>int timer_irq_disable(apb_timer_regs_t *t, unsigned ch);</pre><p>Disable expiry interrupt for channel 0 or 1 without clearing IS; HAL_OK or HAL_EINVAL.</p></div>
+<div class="fn"><pre>int timer_irq_status(apb_timer_regs_t *t, unsigned ch);</pre><p>Return raw TIMER_IRQ_EXP status (even if disabled), or HAL_EINVAL.</p></div>
+<div class="fn"><pre>int timer_irq_clear(apb_timer_regs_t *t, unsigned ch);</pre><p>Clear the channel&#x27;s expiry status with W1C; HAL_OK or HAL_EINVAL.</p></div>
+<h3 id="api-hal_wdt">Watchdog <code>sw/hal/include/hal_wdt.h</code></h3>
+<p style="white-space:pre-line">hal_wdt.h -- 32-bit APB watchdog with lock protection and two-stage timeout.
+Each timeout takes (LOAD + 1) * (PRESC + 1) PCLK cycles. The first sets
+TO; a second with TO still set and RSTEN enabled requests a SoC reset.
+Feeding reloads the counter but does not clear TO. There is no FIFO.</p>
+<h4>型別</h4>
+<div class="fn"><pre>typedef struct {
+    uint32_t load;
+    uint8_t presc;
+    bool irq_enable;
+    bool reset_enable;
+} wdt_config_t;</pre></div>
+<h4>常數與巨集</h4><div class="tw"><table><tr><th>名稱</th><th>值</th><th>說明</th></tr>
+<tr><td><code>WDT_CONFIG_DEFAULT(l)</code></td><td><code>{ .load = (l), .presc = 0, .irq_enable = false, .reset_enable = false }</code></td><td></td></tr>
+<tr><td><code>WDT_IRQ_TO</code></td><td><code>APB_WDT_IS_TO_MASK</code></td><td></td></tr>
+<tr><td><code>WDT_IRQ_BADFEED</code></td><td><code>APB_WDT_IS_BADFEED_MASK</code></td><td>Configure a stopped watchdog and clear its status; HAL_EBUSY if locked.</td></tr>
+</table></div>
+<h4>函式</h4>
+<div class="fn"><pre>int wdt_init(apb_wdt_regs_t *w, const wdt_config_t *cfg);</pre><p>Configure a stopped watchdog and clear its status; HAL_EBUSY if locked.</p></div>
+<div class="fn"><pre>int wdt_start(apb_wdt_regs_t *w);</pre><p>Start the configured watchdog; HAL_EBUSY if locked.</p></div>
+<div class="fn"><pre>int wdt_stop(apb_wdt_regs_t *w);</pre><p>Stop the watchdog; HAL_EBUSY if locked.</p></div>
+<div class="fn"><pre>void wdt_feed(apb_wdt_regs_t *w);</pre><p>Reload the counter using the feed key; sticky status is unchanged.</p></div>
+<div class="fn"><pre>uint32_t wdt_value(apb_wdt_regs_t *w);</pre><p>Return the current 32-bit down-counter value.</p></div>
+<div class="fn"><pre>void wdt_lock(apb_wdt_regs_t *w);</pre><p>Protect LOAD and CTRL from writes until unlocked.</p></div>
+<div class="fn"><pre>void wdt_unlock(apb_wdt_regs_t *w);</pre><p>Unlock LOAD and CTRL with the hardware key.</p></div>
+<div class="fn"><pre>bool wdt_is_locked(apb_wdt_regs_t *w);</pre><p>Return true if LOAD and CTRL are protected.</p></div>
+<div class="fn"><pre>int wdt_irq_enable(apb_wdt_regs_t *w, uint32_t mask);</pre><p>Enable TO interrupt; HAL_EINVAL for other bits, HAL_EBUSY if locked.</p></div>
+<div class="fn"><pre>int wdt_irq_disable(apb_wdt_regs_t *w, uint32_t mask);</pre><p>Disable TO interrupt; HAL_EINVAL for other bits, HAL_EBUSY if locked.</p></div>
+<div class="fn"><pre>uint32_t wdt_irq_status(apb_wdt_regs_t *w);</pre><p>Return raw sticky TO and BADFEED status, including when IRQ is disabled.</p></div>
+<div class="fn"><pre>void wdt_irq_clear(apb_wdt_regs_t *w, uint32_t mask);</pre><p>Clear selected WDT_IRQ_* sticky status bits by writing one.</p></div>
+<div class="fn"><pre>int wdt_timeout_to_load(apb_wdt_regs_t *w, uint32_t pclk_hz, uint32_t timeout_us, uint8_t presc, uint32_t *load);</pre><p>Convert timeout in microseconds to LOAD, rounding up to avoid early expiry.
+pclk_hz is PCLK and presc is the hardware divider field. Returns HAL_EINVAL
+for zero inputs, null pointers, or a timeout outside the 32-bit LOAD range.</p></div>
+<h3 id="api-hal_spi">SPI <code>sw/hal/include/hal_spi.h</code></h3>
+<p style="white-space:pre-line">hal_spi.h -- APB SPI master/slave, 8-entry TX and RX frame FIFOs.
+Master SCK = PCLK / (2 * (CLKDIV.DIV + 1)); slave SCK &lt;= PCLK/8.</p>
+<h4>型別</h4>
+<div class="fn"><pre>typedef struct {
+    uint32_t clk_hz;       /* maximum master SCK frequency */
+    uint8_t mode;          /* CPOL:CPHA, 0..3 */
+    uint8_t frame_bits;    /* 8, 16 or 32 */
+    bool lsb_first;
+    bool master;
+    bool loopback;         /* master MOSI to MISO */
+} spi_config_t;</pre></div>
+<h4>常數與巨集</h4><div class="tw"><table><tr><th>名稱</th><th>值</th><th>說明</th></tr>
+<tr><td><code>SPI_CONFIG_DEFAULT(hz)</code></td><td><code>{ .clk_hz = (hz), .mode = 0, .frame_bits = 8, .lsb_first = false, .master = true, .loopback = false }</code></td><td></td></tr>
+<tr><td><code>SPI_IRQ_TXWM</code></td><td><code>APB_SPI_INT_EN_TXWM_MASK</code></td><td></td></tr>
+<tr><td><code>SPI_IRQ_RXWM</code></td><td><code>APB_SPI_INT_EN_RXWM_MASK</code></td><td></td></tr>
+<tr><td><code>SPI_IRQ_RXOVF</code></td><td><code>APB_SPI_INT_EN_RXOVF_MASK</code></td><td></td></tr>
+<tr><td><code>SPI_IRQ_TXUNF</code></td><td><code>APB_SPI_INT_EN_TXUNF_MASK</code></td><td></td></tr>
+<tr><td><code>SPI_IRQ_DONE</code></td><td><code>APB_SPI_INT_EN_DONE_MASK</code></td><td>Configure and enable s using pclk_hz and cfg; returns HAL_OK, HAL_EINVAL or HAL_EBUSY.</td></tr>
+</table></div>
+<h4>函式</h4>
+<div class="fn"><pre>int spi_init(apb_spi_regs_t *s, uint32_t pclk_hz, const spi_config_t *cfg);</pre><p>Configure and enable s using pclk_hz and cfg; returns HAL_OK, HAL_EINVAL or HAL_EBUSY.</p></div>
+<div class="fn"><pre>int spi_cs_select(apb_spi_regs_t *s, unsigned cs);</pre><p>Select a CS index 0..3; returns HAL_OK, HAL_EINVAL or HAL_EBUSY.</p></div>
+<div class="fn"><pre>int spi_cs_manual(apb_spi_regs_t *s, bool asserted);</pre><p>Set manual CS and assert or deassert it; returns HAL_OK or HAL_EINVAL.</p></div>
+<div class="fn"><pre>int spi_cs_auto(apb_spi_regs_t *s);</pre><p>Restore automatic CS control when idle; returns HAL_OK, HAL_EINVAL or HAL_EBUSY.</p></div>
+<div class="fn"><pre>int spi_transfer(apb_spi_regs_t *s, const void *tx, void *rx, size_t n);</pre><p>Transfer n frames, using zero for null tx and discarding data for null rx.
+Buffers contain aligned uint8_t, uint16_t or uint32_t elements according to
+frame_bits; returns HAL_OK or a HAL error. FIFOs must initially be empty.
+Automatic CS may toggle between frames; use manual CS to keep it asserted.
+A timeout can leave a queued or active frame; recover when idle.</p></div>
+<div class="fn"><pre>int spi_write(apb_spi_regs_t *s, const void *tx, size_t n);</pre><p>Send n frames from tx, discarding received frames; returns HAL_OK or a HAL error.</p></div>
+<div class="fn"><pre>int spi_read(apb_spi_regs_t *s, void *rx, size_t n);</pre><p>Receive n frames into rx by transmitting zeros; returns HAL_OK or a HAL error.</p></div>
+<div class="fn"><pre>int spi_set_watermarks(apb_spi_regs_t *s, unsigned tx, unsigned rx);</pre><p>Set TX &lt;= tx and RX &gt; rx interrupt watermarks (0..7); returns HAL_OK or HAL_EINVAL.</p></div>
+<div class="fn"><pre>int spi_fifo_flush(apb_spi_regs_t *s, bool tx, bool rx);</pre><p>Flush selected FIFOs while idle, preserving watermarks; returns HAL_OK or an error.</p></div>
+<div class="fn"><pre>static inline void spi_irq_enable(apb_spi_regs_t *s, uint32_t mask);</pre><p>Enable interrupt mask bits on s; caller serializes access with the ISR.</p></div>
+<div class="fn"><pre>static inline void spi_irq_disable(apb_spi_regs_t *s, uint32_t mask);</pre><p>Disable interrupt mask bits on s; caller serializes access with the ISR.</p></div>
+<div class="fn"><pre>static inline uint32_t spi_irq_status(apb_spi_regs_t *s);</pre><p>Return raw interrupt status bits, including disabled causes.</p></div>
+<div class="fn"><pre>static inline void spi_irq_clear(apb_spi_regs_t *s, uint32_t mask);</pre><p>Clear sticky DONE/RXOVF/TXUNF bits; watermark causes reflect FIFO levels.</p></div>
+<h3 id="api-hal_i2c">I2C <code>sw/hal/include/hal_i2c.h</code></h3>
+<p style="white-space:pre-line">hal_i2c.h -- 7-bit master/slave I2C; four 8-entry command/data FIFOs.
+Master timing uses CLKDIV and SCLT; i2c_init selects conservative mode
+timings at or below the requested rate. Nonzero SCLT enables longer
+START/STOP setup; slave mode uses CLKDIV for data setup.</p>
+<h4>型別</h4>
+<div class="fn"><pre>typedef struct {
+    uint32_t scl_hz;
+    bool slave;
+    uint8_t own_addr;
+} i2c_config_t;</pre></div>
+<h4>常數與巨集</h4><div class="tw"><table><tr><th>名稱</th><th>值</th><th>說明</th></tr>
+<tr><td><code>I2C_CONFIG_DEFAULT(hz)</code></td><td><code>{ .scl_hz = (hz), .slave = false, .own_addr = 0 }</code></td><td></td></tr>
+<tr><td><code>I2C_IRQ_CMDE</code></td><td><code>APB_I2C_INT_EN_CMDE_MASK</code></td><td></td></tr>
+<tr><td><code>I2C_IRQ_RXNE</code></td><td><code>APB_I2C_INT_EN_RXNE_MASK</code></td><td></td></tr>
+<tr><td><code>I2C_IRQ_NACK</code></td><td><code>APB_I2C_INT_EN_NACK_MASK</code></td><td></td></tr>
+<tr><td><code>I2C_IRQ_ARBLOST</code></td><td><code>APB_I2C_INT_EN_ARBLOST_MASK</code></td><td></td></tr>
+<tr><td><code>I2C_IRQ_DONE</code></td><td><code>APB_I2C_INT_EN_DONE_MASK</code></td><td></td></tr>
+<tr><td><code>I2C_IRQ_SADDR</code></td><td><code>APB_I2C_INT_EN_SADDR_MASK</code></td><td></td></tr>
+<tr><td><code>I2C_IRQ_SSTOP</code></td><td><code>APB_I2C_INT_EN_SSTOP_MASK</code></td><td></td></tr>
+<tr><td><code>I2C_IRQ_STXREQ</code></td><td><code>APB_I2C_INT_EN_STXREQ_MASK</code></td><td></td></tr>
+<tr><td><code>I2C_IRQ_SRXNE</code></td><td><code>APB_I2C_INT_EN_SRXNE_MASK</code></td><td></td></tr>
+<tr><td><code>I2C_FIFO_CMD</code></td><td><code>APB_I2C_FIFO_CTRL_CMDFLUSH_MASK</code></td><td></td></tr>
+<tr><td><code>I2C_FIFO_RX</code></td><td><code>APB_I2C_FIFO_CTRL_RXFLUSH_MASK</code></td><td></td></tr>
+<tr><td><code>I2C_FIFO_STX</code></td><td><code>APB_I2C_FIFO_CTRL_STXFLUSH_MASK</code></td><td></td></tr>
+<tr><td><code>I2C_FIFO_SRX</code></td><td><code>APB_I2C_FIFO_CTRL_SRXFLUSH_MASK</code></td><td>Configure instance i using pclk_hz and cfg, enable it; returns HAL_OK or HAL_EINVAL.</td></tr>
+</table></div>
+<h4>函式</h4>
+<div class="fn"><pre>int i2c_init(apb_i2c_regs_t *i, uint32_t pclk_hz, const i2c_config_t *cfg);</pre><p>Configure instance i using pclk_hz and cfg, enable it; returns HAL_OK or HAL_EINVAL.</p></div>
+<div class="fn"><pre>int i2c_write(apb_i2c_regs_t *i, uint8_t addr7, const uint8_t *buf, size_t n);</pre><p>Write n bytes to 7-bit addr7, ending with STOP; returns HAL status.</p></div>
+<div class="fn"><pre>int i2c_read(apb_i2c_regs_t *i, uint8_t addr7, uint8_t *buf, size_t n);</pre><p>Read n bytes from addr7, NACK the last byte and STOP; returns HAL status.</p></div>
+<div class="fn"><pre>int i2c_write_read(apb_i2c_regs_t *i, uint8_t addr7, const uint8_t *wbuf, size_t wn, uint8_t *rbuf, size_t rn);</pre><p>Write then repeated-START read; both lengths must be nonzero; returns HAL status.</p></div>
+<div class="fn"><pre>int i2c_probe(apb_i2c_regs_t *i, uint8_t addr7);</pre><p>Address addr7 for writing and issue STOP; returns HAL_OK or an error.</p></div>
+<div class="fn"><pre>int i2c_slave_putc(apb_i2c_regs_t *i, uint8_t byte);</pre><p>Queue one slave transmit byte; returns HAL_OK, HAL_EBUSY, or HAL_EINVAL.</p></div>
+<div class="fn"><pre>int i2c_slave_getc(apb_i2c_regs_t *i);</pre><p>Pop a slave receive byte; returns 0..255, HAL_EEMPTY, or HAL_EINVAL.</p></div>
+<div class="fn"><pre>void i2c_fifo_flush(apb_i2c_regs_t *i, uint32_t mask);</pre><p>Flush selected I2C_FIFO_* queues; do not flush an active transaction.</p></div>
+<div class="fn"><pre>int i2c_recover(apb_i2c_regs_t *i);</pre><p>Discard pending master commands/data, clear errors and release the bus; returns HAL status.</p></div>
+<div class="fn"><pre>static inline void i2c_irq_enable(apb_i2c_regs_t *i, uint32_t m);</pre><p>Enable selected I2C_IRQ_* causes on instance i.</p></div>
+<div class="fn"><pre>static inline void i2c_irq_disable(apb_i2c_regs_t *i, uint32_t m);</pre><p>Disable selected I2C_IRQ_* causes on instance i.</p></div>
+<div class="fn"><pre>static inline uint32_t i2c_irq_status(apb_i2c_regs_t *i);</pre><p>Return raw pending I2C_IRQ_* causes, including disabled causes.</p></div>
+<div class="fn"><pre>static inline void i2c_irq_clear(apb_i2c_regs_t *i, uint32_t m);</pre><p>Clear selected sticky causes; level causes clear when their condition clears.</p></div>
+<h3 id="api-hal_can">CAN <code>sw/hal/include/hal_can.h</code></h3>
+<p style="white-space:pre-line">hal_can.h -- CAN 2.0A/B: one TX buffer, four-frame RX FIFO, two filters.
+tq=(BRP+1)/PCLK; bit=(1+(TSEG1+1)+(TSEG2+1))*tq.</p>
+<h4>型別</h4>
+<div class="fn"><pre>typedef struct { uint32_t id; bool ide, rtr; uint8_t dlc; uint8_t data[8]; } can_frame_t;</pre></div>
+<div class="fn"><pre>typedef enum { CAN_MODE_NORMAL, CAN_MODE_LOOPBACK, CAN_MODE_SILENT, CAN_MODE_ONESHOT } can_mode_t;</pre></div>
+<div class="fn"><pre>typedef struct {
+    uint32_t bitrate;
+    uint16_t sample_point; /* per mille, 1..999 */
+    uint8_t sjw;           /* time quanta, 1..4 */
+    can_mode_t mode;
+} can_config_t;</pre></div>
+<div class="fn"><pre>typedef struct { uint16_t tec; uint8_t rec, lec; bool epass, boff, ewarn; } can_error_t;</pre></div>
+<h4>常數與巨集</h4><div class="tw"><table><tr><th>名稱</th><th>值</th><th>說明</th></tr>
+<tr><td><code>CAN_CONFIG_DEFAULT(b)</code></td><td><code>{ .bitrate = (b), .sample_point = 800, .sjw = 1, .mode = CAN_MODE_NORMAL }</code></td><td></td></tr>
+<tr><td><code>CAN_IRQ_RXNE</code></td><td><code>APB_CAN_INT_EN_RXNE_MASK</code></td><td></td></tr>
+<tr><td><code>CAN_IRQ_TXOK</code></td><td><code>APB_CAN_INT_EN_TXOK_MASK</code></td><td></td></tr>
+<tr><td><code>CAN_IRQ_TXFAIL</code></td><td><code>APB_CAN_INT_EN_TXFAIL_MASK</code></td><td></td></tr>
+<tr><td><code>CAN_IRQ_ARBLOST</code></td><td><code>APB_CAN_INT_EN_ARBLOST_MASK</code></td><td></td></tr>
+<tr><td><code>CAN_IRQ_ERR</code></td><td><code>APB_CAN_INT_EN_ERR_MASK</code></td><td></td></tr>
+<tr><td><code>CAN_IRQ_EPASS</code></td><td><code>APB_CAN_INT_EN_EPASS_MASK</code></td><td></td></tr>
+<tr><td><code>CAN_IRQ_BOFF</code></td><td><code>APB_CAN_INT_EN_BOFF_MASK</code></td><td></td></tr>
+<tr><td><code>CAN_IRQ_RXOVF</code></td><td><code>APB_CAN_INT_EN_RXOVF_MASK</code></td><td>Calculate BTR from PCLK and configuration; HAL_EINVAL if timing cannot be met within 2%.</td></tr>
+</table></div>
+<h4>函式</h4>
+<div class="fn"><pre>int can_calc_btr(apb_can_regs_t *c, uint32_t pclk_hz, const can_config_t *cfg, uint32_t *btr);</pre><p>Calculate BTR from PCLK and configuration; HAL_EINVAL if timing cannot be met within 2%.</p></div>
+<div class="fn"><pre>int can_init(apb_can_regs_t *c, uint32_t pclk_hz, const can_config_t *cfg);</pre><p>Configure timing and mode, flush RX, disable IRQs and leave init; returns HAL status.</p></div>
+<div class="fn"><pre>int can_enter_init(apb_can_regs_t *c);</pre><p>Enter init immediately, cancelling pending TX; returns HAL status.</p></div>
+<div class="fn"><pre>int can_leave_init(apb_can_regs_t *c);</pre><p>Leave init; returns HAL status.</p></div>
+<div class="fn"><pre>int can_send(apb_can_regs_t *c, const can_frame_t *frame);</pre><p>Queue a frame; HAL_EBUSY if TX pending, HAL_EINVAL for invalid arguments/state.</p></div>
+<div class="fn"><pre>int can_send_blocking(apb_can_regs_t *c, const can_frame_t *frame, uint32_t timeout);</pre><p>Queue and wait for TXOK/TXFAIL; timeout is poll count (0 uses HAL_POLL_LIMIT).
+Do not clear TX completion interrupts concurrently; timeout leaves TX pending.</p></div>
+<div class="fn"><pre>int can_recv(apb_can_regs_t *c, can_frame_t *frame);</pre><p>Read and release the RX FIFO head; returns HAL_EEMPTY if no frame.</p></div>
+<div class="fn"><pre>int can_filter_set(apb_can_regs_t *c, unsigned index, bool enable, uint32_t id, bool ide, uint32_t mask, bool match_ide);</pre><p>Set filter 0 or 1; ID and mask use natural 11/29-bit IDs, mask 1 means match.
+match_ide selects IDE comparison; disabling both filters accepts all frames.</p></div>
+<div class="fn"><pre>int can_error_status(apb_can_regs_t *c, can_error_t *result);</pre><p>Read TEC, REC, LEC and error states into result; returns HAL status.</p></div>
+<div class="fn"><pre>int can_abort(apb_can_regs_t *c);</pre><p>Request cancellation; an in-flight frame may still succeed with TXOK.</p></div>
+<div class="fn"><pre>void can_irq_enable(apb_can_regs_t *c, uint32_t mask);</pre><p>Enable the specified CAN_IRQ_* causes.</p></div>
+<div class="fn"><pre>void can_irq_disable(apb_can_regs_t *c, uint32_t mask);</pre><p>Disable the specified CAN_IRQ_* causes.</p></div>
+<div class="fn"><pre>uint32_t can_irq_status(apb_can_regs_t *c);</pre><p>Return raw interrupt status, including disabled causes.</p></div>
+<div class="fn"><pre>void can_irq_clear(apb_can_regs_t *c, uint32_t mask);</pre><p>Clear sticky causes by writing 1; RXNE remains set until FIFO is drained.</p></div>
+
+<h2 id="limitations">10. 限制與注意事項</h2>
+<ul>
+<li>只支援 M-mode、單 hart；不提供 newlib/stdio、malloc、浮點 printf。需要時可自行連結 newlib-nano 並提供 <code>_sbrk/_write</code>。</li>
+<li>CPU 核 v1.0 從 AXI ROM 執行壓縮指令時，taken branch 後偶發組錯指令（ERRATA-0003）；v1.1 已修正。若必須在 v1.0 上執行，以 <code>make RVC=0</code>（不產生 C 指令）建置。</li>
+<li>mtvec 只有 direct mode；ECALL/EBREAK 在本核心為 illegal instruction；WFI 從 v1.3b 起合法。</li>
+<li>bus error 為非精確回報（見第 5 節）。</li>
+<li>ROM 16 KB：全部驅動加 printf 約 2–6 KB，範例皆在 ROM 內；更大的程式需放 SRAM 執行（可改 linker script 把 <code>.text</code> 放 RAM 並由 bootloader 載入）。</li>
+</ul>
+
+<h2 id="revision">11. 版本紀錄</h2>
+<div class="tw"><table>
+<tr><th>版本</th><th>日期</th><th>內容</th></tr>
+<tr><td>1.0</td><td>2026-11-26</td><td>首版：BSP、10 個驅動、範例、SoC 模擬流程。</td></tr>
+</table></div>
+
+</main></body></html>

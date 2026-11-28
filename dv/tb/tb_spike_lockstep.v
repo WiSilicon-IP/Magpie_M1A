@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
 `timescale 1ns / 1ns
 
 module tb_spike_lockstep;
@@ -8,6 +11,24 @@ module tb_spike_lockstep;
     wire [31:0] dbg_dummy_acc_rdata;
     wire        dbg_dummy_acc_err;
     wire        trap;
+    reg mem_stall = 0;
+    reg wfi_mtip = 0;
+    integer wfi_wait_cycles = 0;
+    // Spike advances WFI immediately. For this directed case only, wake the
+    // RTL with an enabled timer interrupt while global MIE remains clear.
+    // Compare retirement records, not cycle counts.
+    always @(posedge clk) if (resetn && $test$plusargs("WFI_WAKE") && dut.core_wfi) begin
+        wfi_wait_cycles <= wfi_wait_cycles + 1;
+        if (wfi_wait_cycles == 5) wfi_mtip <= 1'b1;
+    end
+    reg dlat_pending = 0;
+    // D-port latency state is declared before the memory model for VCS.
+    integer dlat_min, dlat_max, dlat_seed, dlat_unused;
+    integer dlat_left = 0;
+    reg [31:0] dlat_rng;
+    integer dlat_mode = 0, dlat_post_l, dlat_left_post = 0, dlat_post_cycles = 0;
+    reg dlat_busy = 1'b0;
+    reg [11:0] dlat_idx;
     wire [31:0] i_mem_addr;
     wire        i_mem_en;
     reg  [31:0] i_mem_rdata;
@@ -31,7 +52,7 @@ module tb_spike_lockstep;
         .clk                (clk),
         .resetn             (resetn),
         .trap               (trap),
-        .mem_stall          (1'b0),
+        .mem_stall          (mem_stall),
         .i_mem_addr         (i_mem_addr),
         .i_mem_en           (i_mem_en),
         .i_mem_rdata        (i_mem_rdata),
@@ -39,9 +60,9 @@ module tb_spike_lockstep;
         .d_mem_addr         (d_mem_addr),
         .d_mem_wdata        (d_mem_wdata),
         .d_mem_wstrb        (d_mem_wstrb),
-        .d_mem_rdata        (d_mem_rdata),
+        .d_mem_rdata        (mem_stall && dlat_pending ? 32'h0 : d_mem_rdata),
         .irq_external_pulse (1'b0),
-        .mtip               (1'b0),
+        .mtip               (wfi_mtip),
         .msip               (1'b0),
         .meip               (1'b0),
         .dm_halt_req        (1'b0),
@@ -64,8 +85,27 @@ module tb_spike_lockstep;
     always @(posedge clk) begin
         if (i_mem_en) i_mem_rdata <= memory[i_word_idx];
 
-        if (d_mem_valid) begin
-            d_mem_rdata <= memory[d_word_idx];
+        // DLAT_MODE=1 (post-issue, cpu_m1_top wrapper timing, same model as tb_riscvdv_irq.v): the access is
+        // accepted at issue, then mem_stall is held for L cycles while d_mem_rdata keeps its old value; the
+        // read data appears on the last busy edge. Writes are performed at issue.
+        if (dlat_busy) begin
+            if (dlat_left_post <= 1) begin
+                d_mem_rdata <= memory[dlat_idx];
+                dlat_busy   <= 1'b0;
+            end
+            dlat_left_post <= dlat_left_post - 1;
+        end
+        if (d_mem_valid && !mem_stall) begin
+            dlat_post_l = 0;
+            if (dlat_mode == 1 && dlat_max > 0) begin
+                dlat_rng = dlat_rng * 32'd1664525 + 32'd1013904223;
+                dlat_post_l = dlat_min + (dlat_rng % (dlat_max - dlat_min + 1));
+            end
+            if (dlat_post_l == 0) d_mem_rdata <= memory[d_word_idx];
+            else begin
+                dlat_busy <= 1'b1; dlat_left_post <= dlat_post_l; dlat_idx <= d_word_idx;
+                dlat_post_cycles = dlat_post_cycles + dlat_post_l;
+            end
             if (|d_mem_wstrb) begin
                 if (d_mem_wstrb[0]) memory[d_word_idx][ 7: 0] <= d_mem_wdata[ 7: 0];
                 if (d_mem_wstrb[1]) memory[d_word_idx][15: 8] <= d_mem_wdata[15: 8];
@@ -105,6 +145,55 @@ module tb_spike_lockstep;
         end
     endfunction
 
+
+    // During a waited transfer the read bus is invalid; restore the last
+    // accepted response on release. The stalled core must not sample it.
+    // Independent deterministic access-latency PRNG; IRQ randomness is unaffected.
+    initial begin
+        if (!$value$plusargs("DLAT_MODE=%d", dlat_mode)) dlat_mode = 0;
+        if (!$value$plusargs("DLAT_MIN=%d", dlat_min)) dlat_min = 0;
+        if (!$value$plusargs("DLAT_MAX=%d", dlat_max)) dlat_max = 0;
+        if (!$value$plusargs("SEED=%d", dlat_seed)) dlat_seed = 1;
+        if (dlat_min < 0 || dlat_max < dlat_min)
+            $fatal(1, "invalid DLAT range: %0d..%0d", dlat_min, dlat_max);
+        dlat_rng = dlat_seed;
+    end
+    // A request is held until the first unstalled rising edge. Clear the
+    // marker there so consecutive accesses (even to the same address) work.
+    always @(posedge clk) if (resetn && !mem_stall) dlat_pending <= 0;
+
+    integer cov_load_div_stall = 0, cov_load_mul_stall = 0, cov_load_alu_branch_stall = 0;
+    wire cov_load_rs1 = dut.u_forward.wb_fwd_rs1;
+    wire cov_load_rs2 = dut.u_forward.wb_fwd_rs2;
+    always @(posedge clk) if (resetn && dut.core_mem_stall && dut.if_ex_valid &&
+                               dut.ex_wb_is_load && (cov_load_rs1 || cov_load_rs2)) begin
+        if (dut.id_is_muldiv && dut.id_md_is_div) cov_load_div_stall = cov_load_div_stall + 1;
+        if (dut.id_is_muldiv && !dut.id_md_is_div) cov_load_mul_stall = cov_load_mul_stall + 1;
+        if ((dut.if_ex_instr[6:0] == 7'h33 && !dut.id_is_muldiv) ||
+            dut.if_ex_instr[6:0] == 7'h13 || dut.id_is_branch)
+            if (cov_load_rs1 || (cov_load_rs2 && !dut.id_alu_b_use_imm))
+                cov_load_alu_branch_stall = cov_load_alu_branch_stall + 1;
+    end
+    final $display("STALL_FORWARD_COVER div_rem=%0d mul=%0d alu_branch=%0d dlat_mode=%0d post_wait_cycles=%0d",
+                   cov_load_div_stall, cov_load_mul_stall, cov_load_alu_branch_stall, dlat_mode, dlat_post_cycles);
+
+    always @(negedge clk) if (resetn) begin
+        mem_stall = 0;
+            if (dlat_busy) mem_stall = 1;
+            if (dlat_mode == 0 && dlat_left > 0) begin
+                dlat_left = dlat_left - 1;
+                mem_stall = 1;
+            end else if (dlat_mode == 0 && d_mem_valid && !dlat_pending && dlat_max > 0) begin
+                dlat_rng = dlat_rng * 32'd1664525 + 32'd1013904223;
+                dlat_unused = dlat_min + (dlat_rng % (dlat_max - dlat_min + 1));
+                dlat_pending = 1;
+                if (dlat_unused > 0) begin
+                    dlat_left = dlat_unused - 1;
+                    mem_stall = 1;
+                end
+            end
+    end
+
     initial begin
         trace_fd = $fopen("dut_commit.trace", "w");
         if (trace_fd == 0) begin
@@ -134,7 +223,7 @@ module tb_spike_lockstep;
             $display("PASS: DUT commit trace wrote %0d commits before ebreak", commit_count);
             $finish;
         end else if (dut.wb_instr_retired && !dut.ex_wb_illegal_r) begin
-            /* verilator lint_off BLKSEQ */
+            /* verilator lint_off BLKSEQ */ // reason: TB-only; blocking assign of a per-commit temporary (decoded instruction) inside the clocked trace block, read in the same cycle, never synthesized
             commit_instr = instr_at_pc(dut.ex_wb_pc_r);
             /* verilator lint_on BLKSEQ */
             $fdisplay(trace_fd, "%0d,%08x,%08x,%0d,%08x",

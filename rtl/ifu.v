@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
 // =============================================================================
 // ifu.v — Lab08d PC management for 4-stage pipeline + BP + RAS + RV32C
 // -----------------------------------------------------------------------------
@@ -22,10 +25,12 @@
 `include "def.vh"
 
 module ifu #(
-    parameter [31:0] RESET_PC = `PC_RESET
+    parameter [31:0] RESET_PC = `PC_RESET,
+    parameter USE_RESET_PC_PIN = 0
 ) (
     input             clk,
     input             resetn,
+    input      [31:0] reset_pc,
 
     input             pc_stall,        // 1 = hold pc_reg
     input             pc_redirect,
@@ -56,7 +61,7 @@ module ifu #(
                                             pc_reg + pc_inc;
 
     always @(posedge clk) begin
-        if (!resetn) pc_reg <= RESET_PC;
+        if (!resetn) pc_reg <= USE_RESET_PC_PIN ? reset_pc : RESET_PC;
         else         pc_reg <= next_pc;
     end
 

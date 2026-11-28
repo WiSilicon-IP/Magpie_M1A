@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// Magpie_M1A — see LICENSE for terms.
 // =============================================================================
 // cpu_m1_soc_jtag_top.v -- Magpie_M1 subsystem with ADR-0021 Slice B JTAG DTM
 // -----------------------------------------------------------------------------
@@ -10,7 +13,8 @@
 module cpu_m1_soc_jtag_top #(
     parameter [31:0] RESET_PC = 32'h2000_0000,
     parameter RV32A = 0,
-    parameter PMP_ENTRIES = 0
+    parameter PMP_ENTRIES = 0,
+    parameter PMP_GRANULARITY = 0
 )(
     input  wire        clk,
     input  wire        resetn,
@@ -107,8 +111,10 @@ module cpu_m1_soc_jtag_top #(
     cpu_m1_top #(
         .RESET_PC(RESET_PC),
         .RV32A(RV32A),
-        .PMP_ENTRIES(PMP_ENTRIES)
+        .PMP_ENTRIES(PMP_ENTRIES),
+        .PMP_GRANULARITY(PMP_GRANULARITY)
     ) u_cpu (
+        .reset_pc(RESET_PC),
         .clk(clk),
         .resetn(resetn),
         .trap(trap),
@@ -145,6 +151,7 @@ module cpu_m1_soc_jtag_top #(
     dtm u_dtm (
         .clk(clk),
         .rst(!resetn),
+        .sys_rst_n(resetn),
         .tck(tck),
         .tms(tms),
         .tdi(tdi),
