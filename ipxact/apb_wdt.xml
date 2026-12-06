@@ -175,13 +175,20 @@
           <spirit:access>read-write</spirit:access>
           <spirit:reset>
             <spirit:value>0x0</spirit:value>
-            <spirit:mask>0xff07</spirit:mask>
+            <spirit:mask>0xff17</spirit:mask>
           </spirit:reset>
           <spirit:field>
             <spirit:name>PRESC</spirit:name>
             <spirit:description>預除：每 PRESC+1 個 PCLK 計數一次</spirit:description>
             <spirit:bitOffset>8</spirit:bitOffset>
             <spirit:bitWidth>8</spirit:bitWidth>
+            <spirit:access>read-write</spirit:access>
+          </spirit:field>
+          <spirit:field>
+            <spirit:name>TEST</spirit:name>
+            <spirit:description>SAFETY=1：自測模式，失效只設 IS 旗標不重置（HSR-WDT-07）；上鎖後無效</spirit:description>
+            <spirit:bitOffset>4</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
             <spirit:access>read-write</spirit:access>
           </spirit:field>
           <spirit:field>
@@ -200,7 +207,7 @@
           </spirit:field>
           <spirit:field>
             <spirit:name>EN</spirit:name>
-            <spirit:description>看門狗致能</spirit:description>
+            <spirit:description>看門狗致能。SAFETY=1 且非自測時寫 1 後只有重置能清除（HSR-WDT-03）</spirit:description>
             <spirit:bitOffset>0</spirit:bitOffset>
             <spirit:bitWidth>1</spirit:bitWidth>
             <spirit:access>read-write</spirit:access>
@@ -232,8 +239,48 @@
           <spirit:access>read-write</spirit:access>
           <spirit:reset>
             <spirit:value>0x0</spirit:value>
-            <spirit:mask>0x3</spirit:mask>
+            <spirit:mask>0x7f</spirit:mask>
           </spirit:reset>
+          <spirit:field>
+            <spirit:name>CNTERR</spirit:name>
+            <spirit:description>SAFETY=1：雙計數器不一致</spirit:description>
+            <spirit:bitOffset>6</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>read-write</spirit:access>
+            <spirit:modifiedWriteValue>oneToClear</spirit:modifiedWriteValue>
+          </spirit:field>
+          <spirit:field>
+            <spirit:name>CLKERR</spirit:name>
+            <spirit:description>SAFETY=1：pclk 或 wdt_clk 停止</spirit:description>
+            <spirit:bitOffset>5</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>read-write</spirit:access>
+            <spirit:modifiedWriteValue>oneToClear</spirit:modifiedWriteValue>
+          </spirit:field>
+          <spirit:field>
+            <spirit:name>SEQERR</spirit:name>
+            <spirit:description>SAFETY=1：餵狗金鑰值或順序錯誤</spirit:description>
+            <spirit:bitOffset>4</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>read-write</spirit:access>
+            <spirit:modifiedWriteValue>oneToClear</spirit:modifiedWriteValue>
+          </spirit:field>
+          <spirit:field>
+            <spirit:name>WINERR</spirit:name>
+            <spirit:description>SAFETY=1：窗口開啟前餵狗</spirit:description>
+            <spirit:bitOffset>3</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>read-write</spirit:access>
+            <spirit:modifiedWriteValue>oneToClear</spirit:modifiedWriteValue>
+          </spirit:field>
+          <spirit:field>
+            <spirit:name>WARN</spirit:name>
+            <spirit:description>SAFETY=1：計數到 WARN（預警）</spirit:description>
+            <spirit:bitOffset>2</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>read-write</spirit:access>
+            <spirit:modifiedWriteValue>oneToClear</spirit:modifiedWriteValue>
+          </spirit:field>
           <spirit:field>
             <spirit:name>BADFEED</spirit:name>
             <spirit:description>FEED 寫入了錯誤的金鑰（只記錄，不觸發中斷）</spirit:description>
@@ -277,13 +324,145 @@
           </spirit:field>
         </spirit:register>
         <spirit:register>
+          <spirit:name>WINDOW</spirit:name>
+          <spirit:description>SAFETY=1：窗口（HSR-WDT-01）。計數值 &gt; WINDOW 時餵狗視為窗口違規。重置值 = 無窗口。</spirit:description>
+          <spirit:addressOffset>0x18</spirit:addressOffset>
+          <spirit:size>32</spirit:size>
+          <spirit:access>read-write</spirit:access>
+          <spirit:reset>
+            <spirit:value>0xffffffff</spirit:value>
+            <spirit:mask>0xffffffff</spirit:mask>
+          </spirit:reset>
+          <spirit:field>
+            <spirit:name>VAL</spirit:name>
+            <spirit:description>窗口上限</spirit:description>
+            <spirit:bitOffset>0</spirit:bitOffset>
+            <spirit:bitWidth>32</spirit:bitWidth>
+            <spirit:access>read-write</spirit:access>
+          </spirit:field>
+        </spirit:register>
+        <spirit:register>
+          <spirit:name>WARN</spirit:name>
+          <spirit:description>SAFETY=1：預警門檻（HSR-WDT-05）。計數到 WARN 時設 IS.WARN；0 = 不預警。</spirit:description>
+          <spirit:addressOffset>0x1c</spirit:addressOffset>
+          <spirit:size>32</spirit:size>
+          <spirit:access>read-write</spirit:access>
+          <spirit:reset>
+            <spirit:value>0x0</spirit:value>
+            <spirit:mask>0xffffffff</spirit:mask>
+          </spirit:reset>
+          <spirit:field>
+            <spirit:name>VAL</spirit:name>
+            <spirit:description>預警計數值</spirit:description>
+            <spirit:bitOffset>0</spirit:bitOffset>
+            <spirit:bitWidth>32</spirit:bitWidth>
+            <spirit:access>read-write</spirit:access>
+          </spirit:field>
+        </spirit:register>
+        <spirit:register>
+          <spirit:name>CLKMON</spirit:name>
+          <spirit:description>SAFETY=1：pclk 端判定 wdt_clk 停止的門檻（pclk 週期，HSR-WDT-04）。應大於數個 wdt_clk 週期。</spirit:description>
+          <spirit:addressOffset>0x20</spirit:addressOffset>
+          <spirit:size>32</spirit:size>
+          <spirit:access>read-write</spirit:access>
+          <spirit:reset>
+            <spirit:value>0xffffff</spirit:value>
+            <spirit:mask>0xffffff</spirit:mask>
+          </spirit:reset>
+          <spirit:field>
+            <spirit:name>CYC</spirit:name>
+            <spirit:description>門檻</spirit:description>
+            <spirit:bitOffset>0</spirit:bitOffset>
+            <spirit:bitWidth>24</spirit:bitWidth>
+            <spirit:access>read-write</spirit:access>
+          </spirit:field>
+        </spirit:register>
+        <spirit:register>
+          <spirit:name>SFT_STAT</spirit:name>
+          <spirit:description>SAFETY=1 狀態（唯讀）。</spirit:description>
+          <spirit:addressOffset>0x24</spirit:addressOffset>
+          <spirit:size>32</spirit:size>
+          <spirit:access>read-only</spirit:access>
+          <spirit:reset>
+            <spirit:value>0x0</spirit:value>
+            <spirit:mask>0x7ff</spirit:mask>
+          </spirit:reset>
+          <spirit:field>
+            <spirit:name>CAUSE</spirit:name>
+            <spirit:description>失效原因 {計數器不一致, 時脈停止, 序列, 窗口, 逾時}，POR 域保存，FAILCLR 清除</spirit:description>
+            <spirit:bitOffset>6</spirit:bitOffset>
+            <spirit:bitWidth>5</spirit:bitWidth>
+            <spirit:access>read-only</spirit:access>
+          </spirit:field>
+          <spirit:field>
+            <spirit:name>FAIL</spirit:name>
+            <spirit:description>已失效（safety_req_o 拉起）；POR 域保存，系統重置不清除，FAILCLR 清除</spirit:description>
+            <spirit:bitOffset>5</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>read-only</spirit:access>
+          </spirit:field>
+          <spirit:field>
+            <spirit:name>TEST</spirit:name>
+            <spirit:description>自測模式有效</spirit:description>
+            <spirit:bitOffset>4</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>read-only</spirit:access>
+          </spirit:field>
+          <spirit:field>
+            <spirit:name>CFGBUSY</spirit:name>
+            <spirit:description>設定正在同步到 wdt_clk 域</spirit:description>
+            <spirit:bitOffset>3</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>read-only</spirit:access>
+          </spirit:field>
+          <spirit:field>
+            <spirit:name>RUN</spirit:name>
+            <spirit:description>wdt_clk 域正在計數</spirit:description>
+            <spirit:bitOffset>2</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>read-only</spirit:access>
+          </spirit:field>
+          <spirit:field>
+            <spirit:name>LOCKED</spirit:name>
+            <spirit:description>已上鎖</spirit:description>
+            <spirit:bitOffset>1</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>read-only</spirit:access>
+          </spirit:field>
+          <spirit:field>
+            <spirit:name>SAFETY</spirit:name>
+            <spirit:description>參數 SAFETY</spirit:description>
+            <spirit:bitOffset>0</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>read-only</spirit:access>
+          </spirit:field>
+        </spirit:register>
+        <spirit:register>
+          <spirit:name>FAILCLR</spirit:name>
+          <spirit:description>SAFETY=1：寫 1 清除 POR 域保存的失效狀態並 re-arm（safety_req_o、wdt_err_o、wdt_cause_o 回到正常）。</spirit:description>
+          <spirit:addressOffset>0x28</spirit:addressOffset>
+          <spirit:size>32</spirit:size>
+          <spirit:access>write-only</spirit:access>
+          <spirit:reset>
+            <spirit:value>0x0</spirit:value>
+            <spirit:mask>0x1</spirit:mask>
+          </spirit:reset>
+          <spirit:field>
+            <spirit:name>CLR</spirit:name>
+            <spirit:description>寫 1 清除失效</spirit:description>
+            <spirit:bitOffset>0</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>write-only</spirit:access>
+          </spirit:field>
+        </spirit:register>
+        <spirit:register>
           <spirit:name>IPID</spirit:name>
           <spirit:description>IP 識別碼。</spirit:description>
           <spirit:addressOffset>0xffc</spirit:addressOffset>
           <spirit:size>32</spirit:size>
           <spirit:access>read-only</spirit:access>
           <spirit:reset>
-            <spirit:value>0x57440100</spirit:value>
+            <spirit:value>0x57440101</spirit:value>
             <spirit:mask>0xffffffff</spirit:mask>
           </spirit:reset>
           <spirit:field>
@@ -429,6 +608,24 @@
         </spirit:wire>
       </spirit:port>
       <spirit:port>
+        <spirit:name>lc_prod_i</spirit:name>
+        <spirit:wire>
+          <spirit:direction>in</spirit:direction>
+        </spirit:wire>
+      </spirit:port>
+      <spirit:port>
+        <spirit:name>wdt_clk_i</spirit:name>
+        <spirit:wire>
+          <spirit:direction>in</spirit:direction>
+        </spirit:wire>
+      </spirit:port>
+      <spirit:port>
+        <spirit:name>wdt_por_n</spirit:name>
+        <spirit:wire>
+          <spirit:direction>in</spirit:direction>
+        </spirit:wire>
+      </spirit:port>
+      <spirit:port>
         <spirit:name>irq_o</spirit:name>
         <spirit:wire>
           <spirit:direction>out</spirit:direction>
@@ -438,6 +635,32 @@
         <spirit:name>wdt_rst_o</spirit:name>
         <spirit:wire>
           <spirit:direction>out</spirit:direction>
+        </spirit:wire>
+      </spirit:port>
+      <spirit:port>
+        <spirit:name>safety_req_o</spirit:name>
+        <spirit:wire>
+          <spirit:direction>out</spirit:direction>
+        </spirit:wire>
+      </spirit:port>
+      <spirit:port>
+        <spirit:name>wdt_cause_o</spirit:name>
+        <spirit:wire>
+          <spirit:direction>out</spirit:direction>
+          <spirit:vector>
+            <spirit:left>4</spirit:left>
+            <spirit:right>0</spirit:right>
+          </spirit:vector>
+        </spirit:wire>
+      </spirit:port>
+      <spirit:port>
+        <spirit:name>wdt_err_o</spirit:name>
+        <spirit:wire>
+          <spirit:direction>out</spirit:direction>
+          <spirit:vector>
+            <spirit:left>1</spirit:left>
+            <spirit:right>0</spirit:right>
+          </spirit:vector>
         </spirit:wire>
       </spirit:port>
     </spirit:ports>

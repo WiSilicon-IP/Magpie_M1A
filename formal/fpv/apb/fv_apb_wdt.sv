@@ -31,7 +31,7 @@ module fv_apb_wdt (
     wire [31:0] cfg = u_dut.load;
     wire [31:0] bmask = {{8{pstrb[3]}},{8{pstrb[2]}},{8{pstrb[1]}},{8{pstrb[0]}}};
     wire cfg_write = pclken && psel && penable && pwrite && paddr[11:2] == 10'h0 && !u_dut.locked;
-    wire decoded = paddr[11:2] == 10'h0 || paddr[11:2] == 10'h1 || paddr[11:2] == 10'h2 || paddr[11:2] == 10'h3 || paddr[11:2] == 10'h4 || paddr[11:2] == 10'h5 || paddr[11:2] == 10'h3ff;
+    wire decoded = paddr[11:2] == 10'h0 || paddr[11:2] == 10'h1 || paddr[11:2] == 10'h2 || paddr[11:2] == 10'h3 || paddr[11:2] == 10'h4 || paddr[11:2] == 10'h5 || paddr[11:2] == 10'h6 || paddr[11:2] == 10'h7 || paddr[11:2] == 10'h8 || paddr[11:2] == 10'h9 || paddr[11:2] == 10'ha || paddr[11:2] == 10'h3ff;
     reg seen_enabled = 0;
     reg prev_setup, prev_wait, prev_done;
     reg [51:0] prev_payload;
@@ -61,7 +61,7 @@ module fv_apb_wdt (
         A1: if (psel && penable) assert (pready);
         A2: assert (pslverr == (psel && penable && !decoded));
         A5: if (psel && penable && !pwrite && paddr[11:2] == 10'h3ff)
-          assert (prdata == 32'h57440100);
+          assert (prdata == 32'h57440101);
 
         if (psel && penable && !pwrite && paddr[11:2] == 10'h0)
           A4_read: assert ((prdata & 32'hffffffff) == cfg);

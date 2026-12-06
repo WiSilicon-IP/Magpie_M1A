@@ -193,7 +193,10 @@ module core_props #(
             C13a_no_squash_after_store: assert (0);
         // a WB instruction that stored must commit
         if (wb_v && st_wb && !mem_hold)
-            C13b_store_commits:         assert (retire);
+            // exception (HSR-CPU-05, BUS_ERR_EN=1): the slave answered the store with a bus
+            // error, so the instruction takes a store access fault instead of committing
+            C13b_store_commits:         assert (retire || `C.wb_bus_data_fault ||
+                                                (`C.ex_wb_is_amo_r && `C.ex_wb_pmp_data_fault_r));
     end
 
     // C17 (DCLS lane request): every committed load / store / AMO performed a data-bus

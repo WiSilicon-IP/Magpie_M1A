@@ -1,0 +1,80 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+     Copyright (c) 2026 WiSilicon. All rights reserved. Magpie_M1A — see LICENSE for terms. -->
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magpie SoC 資源配置與合併順序</title>
+<style>
+:root{--bg:#fff;--fg:#1b2026;--muted:#5b6672;--line:#d6dbe0;--panel:#f5f7f8}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--fg:#e4e8ec;--muted:#9aa5b0;--line:#2e3740;--panel:#1b2127}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.7 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:28px 16px 64px}h1{font-size:23px}h2{font-size:17px;margin-top:26px;border-top:1px solid var(--line);padding-top:8px}
+code{font-family:Consolas,monospace;font-size:.9em}table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--panel);color:var(--muted)}
+.meta{color:var(--muted);font-size:13px}
+</style></head><body><main>
+<h1>Magpie SoC 資源配置與合併順序（整合線權威表）</h1>
+<p class="meta">整合線維護 · 2026-11-28 · 任何 lane 新增 PLIC 來源、safety_evt 位元、SYSCTL 暫存器、APB slot 或 xbar slave 前，先在這張表登記；整合線合併時以此表為準。已使用的值不改編號。</p>
+
+<h2>1. PLIC 來源（<code>soc_plic</code> NSRC=15，ID = bit index）</h2>
+<table><tr><th>ID</th><th>來源</th><th>狀態</th><th>lane</th></tr>
+<tr><td>1–7</td><td>UART、I2C、SPI、GPIO、Timer、WDT、CAN</td><td>已用（v1）</td><td>periph</td></tr>
+<tr><td>8</td><td>匯流排錯誤（SYSCTL BERR）</td><td>已用</td><td>—</td></tr>
+<tr><td>9</td><td>XIP QSPI（xip_qspi）</td><td>保留給 SoC v2.0（lane/xip 已採用）</td><td>xip</td></tr>
+<tr><td>10</td><td>Safety 事件中斷（safety_evt 任一致能位元，非致命處理用）</td><td>配給 ASIL B</td><td>safety / integration</td></tr>
+<tr><td>11</td><td>保留（原配 safety WDT 預警；2026-11-28 apb_wdt 原地升級，irq_o 維持 PLIC 6，相容既有韌體）</td><td>未配</td><td>—</td></tr>
+<tr><td>12</td><td>Secure（debug 鎖定違規 / secure boot 狀態）</td><td>配給 secure</td><td>secure</td></tr>
+<tr><td>13–15</td><td>保留</td><td>未配</td><td>—</td></tr></table>
+
+<h2>2. safety_evt 位元（SoC top → <code>soc_rstgen.safety_evt</code> 與 SYSCTL SAFETY_STAT）</h2>
+<table><tr><th>bit</th><th>事件</th><th>狀態</th><th>lane</th></tr>
+<tr><td>0</td><td>lockstep_bad（DCLS 比較不符）</td><td>已用</td><td>dcls</td></tr>
+<tr><td>1</td><td>mem_ue（記憶體 ECC 無法更正）</td><td>已用</td><td>dcls / ecc</td></tr>
+<tr><td>2</td><td>匯流排 parity 錯（xbar / axi2apb <code>par_err_o</code> OR）</td><td>配給 ASIL B R11</td><td>bus（接線：integration）</td></tr>
+<tr><td>3</td><td>XIP 完整性錯（<code>xip_ierr_o</code>；安全組態 LINE_CRC=1；設定鎖 cfg_lock_i ← SYSCTL LOCK 的 safety_cfg_lock_o）</td><td>配給 SoC v2.0</td><td>xip</td></tr>
+<tr><td>4</td><td>WDT 安全請求（apb_wdt <code>safety_req_o</code>；wdt_clk_i 獨立時脈或 pclk；主時脈停止時仍會拉起，rstgen 非同步接收，R19）</td><td>配給 ASIL B</td><td>periph-b</td></tr>
+<tr><td>5</td><td>Secure 違規（major）</td><td>配給 secure</td><td>secure</td></tr>
+<tr><td>6</td><td>I-cache 無法修復錯誤（<code>soc_icache.safety_o</code> 單拍脈衝；parity）</td><td>配給 SoC v2.0</td><td>perf（接線：integration）</td></tr>
+<tr><td>7</td><td>System integrity：test mode（SYS-04）、外部安全請求腳 ext_safety_req_i（SYS-05）、debug 活動（DBG_IS_ERR=1，DBG-03）三者 OR；細節在 SAFETY_STAT[18:16]</td><td>配給 ASIL B</td><td>dcls</td></tr></table>
+<table><tr><th>bit</th><th>事件</th><th>狀態</th><th>lane</th></tr>
+<tr><td>8</td><td>GPIO 安全請求（apb_gpio <code>safety_req_o</code>）</td><td>配給 ASIL B</td><td>periph-b</td></tr>
+<tr><td>9</td><td>Timer 安全請求（apb_timer <code>safety_req_o</code>）</td><td>配給 ASIL B</td><td>periph-b</td></tr>
+<tr><td>10–15</td><td>保留</td><td>未配</td><td>—</td></tr></table>
+<p>2026-11-28 起 safety_evt 為 16 位元；SAFETY_EVT_EN（0x030）、SAFETY_IE（0x038）、SAFETY_NMI_EN（0x03C）同步為 [15:0]，SAFETY_STAT：[7:0] 事件 7..0、[31:24] 事件 15..8（dcls commit B，2026-11-28 定案；ADR-0032）。</p>
+<p>脈衝型來源（如 I-cache safety_o）在 SAFETY_STAT 鎖存成 W1C 位元。soc_icache 的 irq_o 為選用，不配 PLIC。安全組態：soc_icache DIRECT = MEM_DIRECT（LOCKSTEP=1 時 DIRECT=0）、PARITY=1。safety_evt 寬度改為 8；每一位元在 SYSCTL 有獨立的 major-reset 致能（見下表 0x030），預設與現在相同（現有 bit 0/1 致能、新位元預設致能，並可由軟體關閉）。SAFETY_STAT 依位元擴充，W1C，POR 網域。</p>
+
+<h2>3. SYSCTL 暫存器（APB slot 7，0x1000_7000）</h2>
+<table><tr><th>offset</th><th>暫存器</th><th>狀態</th><th>lane</th></tr>
+<tr><td>0x000–0x02C</td><td>RST_CAUSE … ECC_CTRL（v1.3b）</td><td>已用，不變</td><td>—</td></tr>
+<tr><td>0x030</td><td>SAFETY_EVT_EN：safety_evt 各位元的 major-reset 致能</td><td>配給 ASIL B</td><td>integration</td></tr>
+<tr><td>0x034</td><td>SAFETY_INJ：各 safety 來源的自我測試注入（parity、WDT 等）</td><td>配給 ASIL B</td><td>bus / safety</td></tr>
+<tr><td>0x038</td><td>SAFETY_IE：safety_evt 各位元送 PLIC 10 的中斷致能</td><td>配給 ASIL B</td><td>integration</td></tr>
+<tr><td>0x03C</td><td>SAFETY_NMI_EN[7:0]：各 safety_evt 位元導向 NMI（SAFETY_NMI=1 時）</td><td>配給 ASIL B</td><td>dcls</td></tr>
+<tr><td>0x040–0x04C</td><td>保留（原配 secure，2026-11-28 釋出：secure 改用 APB slot 10 的 soc_sec）</td><td>未配</td><td>—</td></tr>
+<tr><td>0x050</td><td>SCRUB_CTRL（MEM_SCRUB=1）</td><td>配給 ASIL B</td><td>dcls</td></tr>
+<tr><td>0x054</td><td>SCRUB_STAT</td><td>配給 ASIL B</td><td>dcls</td></tr>
+<tr><td>0x058</td><td>WDT_CAUSE：apb_wdt <code>wdt_cause_o[4:0]</code> 的唯讀鏡像（WDT 端在 POR 網域鎖存；FAILCLR 清除）</td><td>配給 ASIL B</td><td>integration</td></tr>
+<tr><td>0x05C–0x0FC</td><td>保留</td><td>未配</td><td>—</td></tr>
+<tr><td>0xFFC</td><td>IPID（每次暫存器配置改版時遞增次版本）</td><td>已用</td><td>—</td></tr></table>
+
+<p>SAFETY_CTRL（0x014）新增：[4] DBG_IS_ERR、[31] LOCK（一次性鎖，鎖住 0x014、0x02C、0x030、0x034、0x038、0x03C、0x050，並強制關閉注入）。SAFETY_STAT 新增：[11] NMI 有建置、[12] scrubber 有建置、[13] 精確匯流排錯誤有建置（BUS_ERR_EN，dcls R10）、[18:16] system-integrity 細節（sticky、W1C、POR 網域）。SoC top 新參數 MEM_SCRUB、SAFETY_NMI、SAFETY_PINS；新輸入 ext_safety_req_i、test_mode_i；core / cpu_m1_top 新增 nmi_i 與參數 NMI_EN（NMI_CAUSE 預設 0x8000_0010）。</p>
+
+<h2>4. APB slot 與 xbar slave</h2>
+<table><tr><th>資源</th><th>配置</th></tr>
+<tr><td>APB slot 0–7</td><td>UART、I2C、SPI、GPIO、Timer、WDT（ASIL B 升級版：AUTO_EN、wdt_clk_i、lc_prod_i ← soc_sec、wdt_cause_o[4:0] POR 鎖存、獨立錯誤腳 wdt_err_o[1:0]，01 = OK）、CAN、SYSCTL（已用）</td></tr>
+<tr><td>APB slot 8</td><td>xip_qspi 暫存器（SoC v2.0）</td></tr>
+<tr><td>APB slot 9</td><td>保留（apb_wdt 原地升級留在 slot 5，不另佔 slot 9）</td></tr>
+<tr><td>APB slot 10</td><td><code>ip/sys/soc_sec</code>：SHA-256（16 字訊息、8 字摘要）、lifecycle、debug 認證、開機狀態；輸出 <code>lc_prod</code> → safety WDT <code>lc_prod_i</code>；DM/DTM 參數 AUTH（預設 0）</td></tr>
+<tr><td>APB slot 11–15</td><td>保留（axi2apb 需把 NSLV 加大）</td></tr>
+<tr><td>xbar s5</td><td>Flash XIP 0x3000_0000 / 16 MB（SoC v2.0，FLASH_XIP=1）</td></tr>
+<tr><td>xbar masters</td><td>m0 I、m1 D、m2 DM SBA（v1.3b）；I-cache 的主端由 perf 與 xip 線依既定介面接在 m0 前</td></tr></table>
+
+<h2>5. 合併順序</h2>
+<table><tr><th>#</th><th>內容</th><th>前置</th></tr>
+<tr><td>1</td><td>v1.4（perf：BTB 參數化 + 記憶體快速路徑；含 v1.3c 修正）</td><td>fault 線更新 FI 與 spec_cov（int/v1.4 gate 剩 2 步）</td></tr>
+<tr><td>2</td><td>lane/fpga-trace（rebase 到 v1.4）</td><td>1</td></tr>
+<tr><td>3</td><td>ASIL B SoC 基礎（dcls 線 commit B 交付，整合線審查後直接合併）：safety_evt 擴到 8 位元、SYSCTL 0x030–0x03C／0x050–0x054、SAFETY_CTRL LOCK、PLIC 10、NMI、scrubber、test mode／外部安全請求</td><td>1</td></tr>
+<tr><td>4</td><td>bus parity R11（axi_par_gen / axi_par_term，par_err_o → safety_evt[2]）</td><td>3</td></tr>
+<tr><td>5</td><td>周邊 ASIL B（lane/periph-b 805a9ae：apb_wdt 原地升級 → safety_evt[4]、PLIC 6；GPIO safety_err_i/safety_req_o → [8]；Timer safety_req_o → [9]）＋ XIP 安全（lane/xip f11b164：xip_ierr_o → [3]、cfg_lock_i ← safety_cfg_lock_o、LINE_CRC=1，隨 SoC v2.0 啟用）</td><td>3</td></tr>
+<tr><td>6</td><td>Secure（soc_sec 於 APB slot 10，safety_evt[5]，PLIC 12；dm.v/dtm.v AUTH 參數）</td><td>3</td></tr>
+<tr><td>7</td><td>SoC v2.0：XIP（FLASH_XIP、slot 8、PLIC 9、safety_evt[3]）+ I-cache</td><td>1；依計畫審查決定獨立為 SoC v2.0</td></tr></table>
+<p>每一步都走 merge gate；碰到 RTL 的步驟都會讓簽核指紋改變，簽核在一批合併後統一重跑。各 lane 的分支請以 develop 最新 hash 為底，只改自己的模組；SoC top 接線由整合線完成，lane 提供 port 清單與預期行為。</p>
+</main></body></html>

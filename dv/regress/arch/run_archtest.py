@@ -17,13 +17,13 @@ import sys
 import time
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools/env'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'flow/lib'))
 from throttle import wait_for_load
 
 
 ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parents[2]
-sys.path.insert(0, str(REPO / "tools/env"))
+sys.path.insert(0, str(REPO / "flow/lib"))
 from throttle import wait_for_load
 WORK = Path(os.environ.get("REGRESS_WORK", str(REPO / "flow/sim/work/m1-lockstep-01"))) / "arch"
 WORK.mkdir(parents=True, exist_ok=True)

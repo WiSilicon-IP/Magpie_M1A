@@ -3,11 +3,11 @@
 # Copyright (c) 2026 WiSilicon. All rights reserved.
 # Magpie_M1A — see LICENSE for terms.
 # VC Formal (FPV) proofs for the SVA bind files in formal/*_assert_bind.sv.
-# Usage: source tools/env/env.sh; formal/vcf/run_vcf.sh [module ...]   (default: rfu alu forward lsu csr)
+# Usage: source flow/lib/env.sh; formal/vcf/run_vcf.sh [module ...]   (default: rfu alu forward lsu csr)
 # Put vcf on PATH or set VC_STATIC_HOME to its installation directory.
 # Outputs: flow/sim/work/cpuv-formal/<mod>/ (session, logs, <mod>_props.tsv); summary in .../summary.tsv
 set -u
-ROOT=${MAGPIE_ROOT:?source tools/env/env.sh first}
+ROOT=${MAGPIE_ROOT:?source flow/lib/env.sh first}
 if [ -n "${VC_STATIC_HOME:-}" ]; then export PATH="$VC_STATIC_HOME/bin:$PATH"; fi
 OUT=${FORMAL_OUT:-$ROOT/flow/sim/work/cpuv-formal}
 mods=("$@"); [ ${#mods[@]} -eq 0 ] && mods=(rfu alu forward lsu csr)

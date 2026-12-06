@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+     Copyright (c) 2026 WiSilicon. All rights reserved. Magpie_M1A — see LICENSE for terms. -->
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADR-0032 ASIL B SoC 安全基礎</title>
+<style>
+:root{--bg:#fff;--fg:#1b2026;--muted:#5b6672;--line:#d6dbe0;--panel:#f5f7f8}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--fg:#e4e8ec;--muted:#9aa5b0;--line:#2e3740;--panel:#1b2127}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.7 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:28px 16px 64px}h1{font-size:23px}h2{font-size:17px;margin-top:26px;border-top:1px solid var(--line);padding-top:8px}
+code{font-family:Consolas,monospace;font-size:.9em}table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--panel);color:var(--muted)}
+.meta{color:var(--muted);font-size:13px}
+</style></head><body><main>
+<h1>ADR-0032 ASIL B SoC 安全基礎（DCLS/ECC 反應、NMI、scrubber、LOCK、WDT 非同步重置路徑）與匯流排 parity</h1>
+<p class="meta">狀態：Accepted · 2026-11-28 · 決策者：Hans（ASIL B 範圍與介面核准，cmsg_0142ruhzA738HLaFxYUiMjdRJ4hkLX1dYPZZwABstuc1kQ）· 前一版 ADR-0031（v1.4）· 交接：<code>docs/html/reports/dcls_asilb_handover.html</code>、lane/bus 4d0e56d</p>
+<p>預設參數下 CPU 與 SoC 行為不變：NMI_EN=0、BUS_ERR_EN=0 時 <code>cpu_m1_top</code> 與 v1.4（ec48d52）經 yosys 證明序向等價；匯流排 PARITY=0 時逐拍相同。資源編號依 <code>docs/html/integration/soc_resource_map.html</code>。</p>
+<h2>內容</h2>
+<table><tr><th>項目</th><th>說明</th></tr>
+<tr><td>safety_evt 16 位元</td><td>[0] lockstep、[1] mem_ue、[7] system integrity（test mode、ext_safety_req_i、debug 活動）已接；[2] bus parity、[3] XIP、[4] WDT、[5] secure、[6] I-cache、[8] GPIO、[9] Timer 先接 0，由後續合併接上。</td></tr>
+<tr><td>SYSCTL</td><td>0x030 SAFETY_EVT_EN、0x034 SAFETY_INJ、0x038 SAFETY_IE（→ PLIC 10）、0x03C SAFETY_NMI_EN、0x050/0x054 SCRUB；SAFETY_CTRL [4] DBG_IS_ERR、[31] LOCK；SAFETY_STAT [7:0] 事件 7..0、[31:24] 事件 15..8、[11] NMI 有建置、[12] scrubber 有建置、[18:16] system integrity 細節；IPID 0x5359_0101。</td></tr>
+<tr><td>CPU</td><td>nmi_i、參數 NMI_EN（NMI_CAUSE 預設 0x8000_0010）；CPU 層精確匯流排錯誤（BUS_ERR_EN）。</td></tr>
+<tr><td>記憶體</td><td>scrubber（MEM_SCRUB），錯誤沿用 mem_ce/mem_ue；ECC 位址證明。</td></tr>
+<tr><td>重置</td><td>soc_rstgen WDT_ASYNC（R19）：wdt_arst_req_a_i、wdt_safety_req_a_i、wdt_err_a_i；SoC 參數 SAFETY_WDT_ASYNC。WDT 端契約（請求來自不被 sys_rst_n 清除、無 glitch 的 flop）待 periph-b 與 dcls 定案；定案前 apb_wdt 以 SAFETY=0 整合。</td></tr>
+<tr><td>匯流排 parity（R11）</td><td>axi_xbar / axi2apb PARITY 參數、axi_par_gen / axi_par_term；31 項故障全偵測、延遲 1 拍；xbar+橋 5.62 → 8.76 kGE（PARITY=2）。SoC 開啟與 err_o → safety_evt[2]、par_inj_i ← 0x034 在後續合併接線。殘餘風險（選錯 master）交 FMEDA。</td></tr>
+</table>
+<h2>未完成</h2>
+<p>R10 SoC 層 bus error 路由、AMO/LR/SC 與 riscv-dv/formal；pydv sysctl 模型；WDT_ASYNC 的 CDC/RDC review；datasheet / IP-XACT / 手冊暫存器表；FMEDA / DFA。</p>
+</main></body></html>

@@ -41,8 +41,20 @@ module axi2apb #(
     parameter [AW-1:0]  BASE      = 32'h1000_0000,
     parameter integer   WIN_BITS  = 16,
     parameter integer   SLOT_BITS = 12,
+    // interface protection (safety mechanism R11, layouts in axi_par_lib.v):
+    //   PARITY     0 = off (default, identical to the unprotected bridge)
+    //              1 = AXI payload parity + internal register parity
+    //              2 = 1 + AXI VALID/READY inverted copies and handshake monitors
+    //   APB_PARITY 0 = off (default); 1 = APB-side check bits (needs PARITY > 0)
+    parameter integer   PARITY     = 0,
+    parameter integer   APB_PARITY = 0,
     // derived -- do not override
-    parameter integer   SLW       = (NSLV > 1) ? $clog2(NSLV) : 1
+    parameter integer   SLW       = (NSLV > 1) ? $clog2(NSLV) : 1,
+    parameter integer   IDC       = (IDW + 7) / 8,
+    parameter integer   AXCK      = AW / 8 + IDC + 3,
+    parameter integer   WCK       = 32 / 8 + 1,
+    parameter integer   BCK       = IDC + 1,
+    parameter integer   RCK       = 32 / 8 + IDC + 1
 ) (
     input  wire                 clk,
     input  wire                 rst_n,
@@ -91,7 +103,33 @@ module axi2apb #(
     output wire [2:0]           pprot,
     input  wire [NSLV*32-1:0]   prdata,
     input  wire [NSLV-1:0]      pready,
-    input  wire [NSLV-1:0]      pslverr
+    input  wire [NSLV-1:0]      pslverr,
+
+    // ---------------- interface protection (PARITY > 0) ----------------
+    // AxLOCK / AxCACHE are only used to verify the AxCHK control groups
+    input  wire                 s_axi_awlock,
+    input  wire [3:0]           s_axi_awcache,
+    input  wire                 s_axi_arlock,
+    input  wire [3:0]           s_axi_arcache,
+    input  wire [AXCK-1:0]      s_axi_awchk,
+    input  wire [WCK-1:0]       s_axi_wchk,
+    output wire [BCK-1:0]       s_axi_bchk,
+    input  wire [AXCK-1:0]      s_axi_archk,
+    output wire [RCK-1:0]       s_axi_rchk,
+    // PARITY = 2: ~{rready, bready, arvalid, wvalid, awvalid} in,
+    //             ~{rvalid, bvalid, arready, wready, awready} out
+    input  wire [4:0]           s_axi_hchk_in,
+    output wire [4:0]           s_axi_hchk_out,
+    // APB side (APB_PARITY = 1): odd parity per byte
+    output wire [AW/8-1:0]      paddr_chk,
+    output wire                 pctrl_chk,       // ~^{penable, pwrite, pprot}
+    output wire [3:0]           pwdata_chk,
+    output wire                 pstrb_chk,       // ~^pstrb
+    input  wire [NSLV*4-1:0]    prdata_chk,      // completer i at [i*4 +: 4]
+    input  wire [NSLV-1:0]      presp_chk,       // ~^{pslverr[i], pready[i]}
+    // self-test injection: [0] AXI request checks, [1] internal + APB checks
+    input  wire [1:0]           par_inj_i,
+    output wire                 par_err_o        // registered error pulse
 );
 
     localparam [1:0] RESP_OKAY = 2'b00, RESP_SLVERR = 2'b10, RESP_DECERR = 2'b11;
@@ -289,6 +327,164 @@ module axi2apb #(
     assign pwdata  = wdata_q;
     assign pstrb   = is_wr ? wstrb_q : 4'b0000;
     assign pprot   = prot_q;
+
+    // =========================================================================
+    // interface protection (R11)
+    // =========================================================================
+    generate
+        if (PARITY > 0) begin : g_par
+            // ---------------- AXI request checks (HSR-BUS-01, HSR-BUS-03) ----------------
+            wire [AXCK-1:0] aw_exp, ar_exp;
+            wire [WCK-1:0]  w_exp;
+            axi_par_ax #(.AW(AW), .IDW(IDW)) u_aw (.id(s_axi_awid), .addr(s_axi_awaddr),
+                .len(s_axi_awlen), .size(s_axi_awsize), .burst(s_axi_awburst),
+                .lock(s_axi_awlock), .cache(s_axi_awcache), .prot(s_axi_awprot), .chk(aw_exp));
+            axi_par_ax #(.AW(AW), .IDW(IDW)) u_ar (.id(s_axi_arid), .addr(s_axi_araddr),
+                .len(s_axi_arlen), .size(s_axi_arsize), .burst(s_axi_arburst),
+                .lock(s_axi_arlock), .cache(s_axi_arcache), .prot(s_axi_arprot), .chk(ar_exp));
+            axi_par_w #(.DW(32)) u_w (.data(s_axi_wdata), .strb(s_axi_wstrb),
+                .last(s_axi_wlast), .chk(w_exp));
+            wire inj0 = par_inj_i[0];
+            wire inj1 = par_inj_i[1];
+            wire e_aw = s_axi_awvalid && ((aw_exp ^ {{(AXCK-1){1'b0}}, inj0}) != s_axi_awchk);
+            wire e_ar = s_axi_arvalid && ((ar_exp ^ {{(AXCK-1){1'b0}}, inj0}) != s_axi_archk);
+            wire e_w  = s_axi_wvalid  && ((w_exp  ^ {{(WCK-1){1'b0}},  inj0}) != s_axi_wchk);
+
+            // ---------------- internal register parity (HSR-BUS-06) ----------------
+            // Address, ID and data parity are taken from the incoming check
+            // bits (not recomputed), so a corrupted capture is also detected.
+            // Every protected register is checked continuously; parity
+            // registers reset to the parity of zero.
+            wire [AXCK-1:0] hdr_chk = pick_wr ? s_axi_awchk : s_axi_archk;
+            wire [AW/8-1:0] an_chk;                     // parity of addr_next
+            axi_par_odd #(.W(AW)) u_an (.d(addr_next), .p(an_chk));
+            wire [3:0]      rd_chk_gen;
+            axi_par_odd #(.W(32)) u_rg (.d(sel_rdata), .p(rd_chk_gen));
+            wire [3:0]      sel_rchk = (APB_PARITY > 0) ? prdata_chk[sel_q*4 +: 4] : rd_chk_gen;
+
+            reg [AW/8-1:0] addr_p;
+            reg [IDC-1:0]  id_p;
+            reg            len_p, cfg_p, strb_p, resp_p;
+            reg [3:0]      wdata_p, rdata_p;
+            always @(posedge clk or negedge rst_n) begin
+                if (!rst_n) begin
+                    addr_p  <= {(AW/8){1'b1}};
+                    id_p    <= {IDC{1'b1}};
+                    len_p   <= 1'b1;
+                    cfg_p   <= 1'b1;
+                    strb_p  <= 1'b1;
+                    resp_p  <= 1'b1;
+                    wdata_p <= 4'hF;
+                    rdata_p <= 4'hF;
+                end else begin
+                    case (state)
+                    ST_IDLE: if (pick_wr || pick_rd) begin
+                        addr_p  <= hdr_chk[AW/8-1:0];
+                        id_p    <= hdr_chk[AW/8 +: IDC];
+                        len_p   <= hdr_chk[AW/8 + IDC];
+                        cfg_p   <= pick_wr ? ~^{s_axi_awsize, s_axi_awburst, s_axi_awprot}
+                                           : ~^{s_axi_arsize, s_axi_arburst, s_axi_arprot};
+                        rdata_p <= 4'hF;
+                        resp_p  <= hdr_ok ? ~^RESP_OKAY : ~^RESP_DECERR;
+                    end
+                    ST_WDATA: if (s_axi_wvalid) begin
+                        wdata_p <= s_axi_wchk[3:0];
+                        strb_p  <= ~^s_axi_wstrb;
+                    end
+                    ST_ACCESS: if (apb_done) begin
+                        if (is_wr) begin
+                            if (sel_err) resp_p <= ~^RESP_SLVERR;
+                            if (!last_beat) addr_p <= an_chk;
+                        end else begin
+                            rdata_p <= sel_rchk;
+                            resp_p  <= sel_err ? ~^RESP_SLVERR : ~^RESP_OKAY;
+                        end
+                    end
+                    ST_RRESP: if (s_axi_rready && !last_beat) addr_p <= an_chk;
+                    default: ;
+                    endcase
+                end
+            end
+
+            wire [AW/8-1:0] addr_g;
+            wire [IDC-1:0]  id_g;
+            wire [3:0]      wdata_g, rdata_g;
+            axi_par_odd #(.W(AW))  u_ag (.d(addr_q),  .p(addr_g));
+            axi_par_odd #(.W(IDW)) u_ig (.d(id_q),    .p(id_g));
+            axi_par_odd #(.W(32))  u_wg (.d(wdata_q), .p(wdata_g));
+            axi_par_odd #(.W(32))  u_dg (.d(rdata_q), .p(rdata_g));
+            wire e_reg = ({addr_g, id_g, ~^len_q, ~^{size_q, burst_q, prot_q}, ~^wstrb_q,
+                           ~^resp_q, wdata_g, rdata_g} ^ {{(AW/8+IDC+11){1'b0}}, inj1}) !=
+                         {addr_p, id_p, len_p, cfg_p, strb_p, resp_p, wdata_p, rdata_p};
+
+            // ---------------- AXI response check bits (HSR-BUS-04) ----------------
+            wire rd_err_st = (state == ST_RDERR);
+            assign s_axi_bchk = {resp_p, id_p};
+            assign s_axi_rchk = {~^{s_axi_rlast, s_axi_rresp}, id_p,
+                                 rd_err_st ? 4'hF : rdata_p};
+
+            // ---------------- handshake (HSR-BUS-05) ----------------
+            wire e_hs;
+            if (PARITY > 1) begin : g_hs
+                assign s_axi_hchk_out = ~{s_axi_rvalid, s_axi_bvalid, s_axi_arready,
+                                          s_axi_wready, s_axi_awready};
+                reg aw_pend, w_pend, ar_pend;
+                always @(posedge clk or negedge rst_n) begin
+                    if (!rst_n) begin
+                        aw_pend <= 1'b0; w_pend <= 1'b0; ar_pend <= 1'b0;
+                    end else begin
+                        aw_pend <= s_axi_awvalid && !s_axi_awready;
+                        w_pend  <= s_axi_wvalid  && !s_axi_wready;
+                        ar_pend <= s_axi_arvalid && !s_axi_arready;
+                    end
+                end
+                assign e_hs = (s_axi_hchk_in != ~{s_axi_rready, s_axi_bready, s_axi_arvalid,
+                                                  s_axi_wvalid, s_axi_awvalid}) ||
+                              (aw_pend && !s_axi_awvalid) || (w_pend && !s_axi_wvalid) ||
+                              (ar_pend && !s_axi_arvalid);
+            end else begin : g_nohs
+                assign s_axi_hchk_out = 5'b0;
+                assign e_hs = 1'b0;
+            end
+
+            // ---------------- APB side (HSR-BUS-07) ----------------
+            wire e_apb;
+            if (APB_PARITY > 0) begin : g_apb
+                assign paddr_chk  = addr_p ^ {{(AW/8-1){1'b0}}, addr_q[1] ^ addr_q[0]};
+                assign pctrl_chk  = ~^{penable, pwrite, pprot};
+                assign pwdata_chk = wdata_p;
+                assign pstrb_chk  = is_wr ? strb_p : 1'b1;
+                wire acc = (state == ST_ACCESS) && pclken;
+                wire e_resp = acc && ((~^{sel_err, sel_ready} ^ inj1) != presp_chk[sel_q]);
+                wire e_rdat = acc && sel_ready && !is_wr &&
+                              ((rd_chk_gen ^ {3'b0, inj1}) != prdata_chk[sel_q*4 +: 4]);
+                assign e_apb = e_resp || e_rdat;
+            end else begin : g_noapb
+                assign paddr_chk  = {(AW/8){1'b0}};
+                assign pctrl_chk  = 1'b0;
+                assign pwdata_chk = 4'b0;
+                assign pstrb_chk  = 1'b0;
+                assign e_apb      = 1'b0;
+            end
+
+            // ---------------- error report (HSR-BUS-08) ----------------
+            reg err_q;
+            always @(posedge clk or negedge rst_n) begin
+                if (!rst_n) err_q <= 1'b0;
+                else        err_q <= e_aw || e_ar || e_w || e_reg || e_hs || e_apb;
+            end
+            assign par_err_o = err_q;
+        end else begin : g_nopar
+            assign s_axi_bchk     = {BCK{1'b0}};
+            assign s_axi_rchk     = {RCK{1'b0}};
+            assign s_axi_hchk_out = 5'b0;
+            assign paddr_chk      = {(AW/8){1'b0}};
+            assign pctrl_chk      = 1'b0;
+            assign pwdata_chk     = 4'b0;
+            assign pstrb_chk      = 1'b0;
+            assign par_err_o      = 1'b0;
+        end
+    endgenerate
 
 endmodule
 

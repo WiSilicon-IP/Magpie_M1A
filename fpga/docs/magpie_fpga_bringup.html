@@ -130,7 +130,7 @@ sudo -E bash -c 'source /etc/profile.d/pynq_venv.sh; python3 magpie_run.py -i ua
 <p>Passwordless sudo is a lab convenience. Production boards should not keep NOPASSWD sudo. One-time board setup so <code>deploy.sh run</code> works without prompts: <code>ssh-copy-id xilinx@&lt;board-ip&gt;</code> from the build host, and <code>echo 'xilinx ALL=(ALL) NOPASSWD: ALL' | sudo tee /etc/sudoers.d/magpie</code> on the board. The board user types the password for both.</p>
 <p>If the SD card has to be rewritten, use the official PYNQ-Z2 v3.0.1 image (<code>pynq_z2_v3.0.1.zip</code> from download.amd.com, linked from pynq.io) and a card writer such as balenaEtcher. Pick the target by its size, and never a fixed disk.</p>
 
-<p><code>fpga/pynq/run.sh</code> 在板上設定環境並以 sudo 執行 <code>magpie_run.py</code>；例如 <code>./run.sh uart_hello -t 5</code>。<code>deploy.sh run &lt;board-ip&gt; [example ...]</code> 先封裝、傳送並呼叫此腳本。</p><p class="note">交付注意：現有 <code>fpga/build.sh</code> 會 source <code>tools/env/throttle.sh</code>，但 release manifest 排除 <code>flow/</code>。在純交付樹中需先由整合者補齊或調整此依賴，才能直接使用此建置指令。</p>
+<p><code>fpga/pynq/run.sh</code> 在板上設定環境並以 sudo 執行 <code>magpie_run.py</code>；例如 <code>./run.sh uart_hello -t 5</code>。<code>deploy.sh run &lt;board-ip&gt; [example ...]</code> 先封裝、傳送並呼叫此腳本。</p><p class="note">交付注意：現有 <code>fpga/build.sh</code> 會 source <code>flow/lib/throttle.sh</code>，但 release manifest 排除 <code>flow/</code>。在純交付樹中需先由整合者補齊或調整此依賴，才能直接使用此建置指令。</p>
 </section>
 <section id="timing">
 <h2><span class="n">7</span>時脈與時序結果</h2>
@@ -151,7 +151,7 @@ sudo -E bash -c 'source /etc/profile.d/pynq_venv.sh; python3 magpie_run.py -i ua
 </section>
 <section id="clock-reset-irq">
 <h2><span class="n">8</span>時脈、重置與中斷</h2>
-<p>PL-only：125 MHz 輸入，MMCM 鎖定且 BTN0 未按下才釋放 reset；PS overlay：PS FCLK_CLK0 為 50 MHz，PS reset、CTRL.run 和 BTN0 共同控制 SoC reset；SoC 內同步 reset。來源：兩個 <code>fpga/boards/pynq_z2*/</code> top 與 board.tcl。</p><p>SoC 中斷與 PLIC 對應見 <code>docs/datasheet/magpie_m1a_soc_datasheet.html</code>；PYNQ 控制區塊以 STATUS 輪詢結果。板外 I/O 時序未宣告保證，XDC 將其列為 false path。</p>
+<p>PL-only：125 MHz 輸入，MMCM 鎖定且 BTN0 未按下才釋放 reset；PS overlay：PS FCLK_CLK0 為 50 MHz，PS reset、CTRL.run 和 BTN0 共同控制 SoC reset；SoC 內同步 reset。來源：兩個 <code>fpga/boards/pynq_z2*/</code> top 與 board.tcl。</p><p>SoC 中斷與 PLIC 對應見 <code>docs/html/datasheet/magpie_m1a_soc_datasheet.html</code>；PYNQ 控制區塊以 STATUS 輪詢結果。板外 I/O 時序未宣告保證，XDC 將其列為 false path。</p>
 </section>
 <section id="ppa">
 <h2><span class="n">9</span>FPGA 資源使用</h2>

@@ -60,9 +60,35 @@
 #define SOC_SYSCTL_ECC_CTRL_OFFSET           0x02Cu
 #define SOC_SYSCTL_ECC_CTRL_INJECT_MASK      0x00000003u
 #define SOC_SYSCTL_ECC_CTRL_IE_MASK          0x00000100u
-/* IPID -- 0x5359_0100 ("SY", v1.0) */
+/* SAFETY_STAT holds the 16 safety_evt flags (bit assignment: soc_resource_map), W1C:
+ * [7:0] = events 7..0: [0] lockstep [1] ECC UE [2] bus parity [3] XIP [4] watchdog [5] secure
+ * [6] I-cache [7] system integrity; [31:24] = events 15..8: [24] GPIO [25] Timer;
+ * [18:16] detail of [7]: debug seen / test mode seen / external request.
+ * SOC_SYSCTL_SAFETY_EVT(stat) gives the 16 event flags in safety_evt order. */
+#define SOC_SYSCTL_SAFETY_STAT_EVT_MASK      0xFF0000FFu
+#define SOC_SYSCTL_SAFETY_EVT(stat)          ((((stat) >> 16) & 0xFF00u) | ((stat) & 0xFFu))
+#define SOC_SYSCTL_SAFETY_STAT_SYSINT_MASK   0x00000080u
+#define SOC_SYSCTL_SAFETY_STAT_HAS_NMI_MASK  0x00000800u
+#define SOC_SYSCTL_SAFETY_STAT_HAS_SCRUB_MASK 0x00001000u
+#define SOC_SYSCTL_SAFETY_STAT_DBG_SEEN_MASK 0x00010000u
+#define SOC_SYSCTL_SAFETY_STAT_TEST_SEEN_MASK 0x00020000u
+#define SOC_SYSCTL_SAFETY_STAT_EXT_SEEN_MASK 0x00040000u
+#define SOC_SYSCTL_SAFETY_CTRL_DBG_IS_ERR_MASK 0x00000010u
+/* Per safety_evt bit [15:0]: EVT_EN = system reset reaction, INJ = self-test injection request,
+ * IE = interrupt on PLIC source 10, NMI_EN = NMI reaction. All frozen by SAFETY_CTRL.LOCK. */
+#define SOC_SYSCTL_SAFETY_EVT_EN_OFFSET      0x030u
+#define SOC_SYSCTL_SAFETY_INJ_OFFSET         0x034u
+#define SOC_SYSCTL_SAFETY_IE_OFFSET          0x038u
+#define SOC_SYSCTL_SAFETY_NMI_EN_OFFSET      0x03Cu
+/* SCRUB_CTRL -- [0] enable, [11:8] interval exponent n: one word every 2^(n+4) clocks */
+#define SOC_SYSCTL_SCRUB_CTRL_OFFSET         0x050u
+#define SOC_SYSCTL_SCRUB_CTRL_EN_MASK        0x00000001u
+#define SOC_SYSCTL_SCRUB_CTRL_EXP_SHIFT      8u
+#define SOC_SYSCTL_SCRUB_CTRL_EXP_MASK       0x00000F00u
+#define SOC_SYSCTL_SCRUB_STAT_OFFSET         0x054u       /* [15:0] completed SRAM passes */
+/* IPID -- 0x5359_0101 ("SY", v1.1: safety registers 0x030..0x054) */
 #define SOC_SYSCTL_IPID_OFFSET        0xFFCu
-#define SOC_SYSCTL_IPID_RESET         0x53590100u
+#define SOC_SYSCTL_IPID_RESET         0x53590101u
 
 typedef struct {
     volatile uint32_t RST_CAUSE;  /* 0x000 */
@@ -77,7 +103,14 @@ typedef struct {
     volatile uint32_t ECC_ADDR;      /* 0x024 RO */
     volatile uint32_t ECC_CNT;       /* 0x028 */
     volatile uint32_t ECC_CTRL;      /* 0x02C */
-    uint32_t _rsv0[1011];
+    volatile uint32_t SAFETY_EVT_EN; /* 0x030 */
+    volatile uint32_t SAFETY_INJ;    /* 0x034 */
+    volatile uint32_t SAFETY_IE;     /* 0x038 */
+    volatile uint32_t SAFETY_NMI_EN; /* 0x03C */
+    uint32_t _rsv1[4];               /* 0x040..0x04C secure */
+    volatile uint32_t SCRUB_CTRL;    /* 0x050 */
+    volatile uint32_t SCRUB_STAT;    /* 0x054 RO */
+    uint32_t _rsv0[1001];
     volatile uint32_t IPID;       /* 0xFFC RO */
 } soc_sysctl_regs_t;
 

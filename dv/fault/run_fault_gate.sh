@@ -5,7 +5,7 @@
 #
 # run_fault_gate.sh [work]  — cheap fault / speculation checks for tools/run_merge_gate.sh
 #   1. SoC suite (LOCKSTEP=1, MEM_ECC=1, t28 memories) under predictor chaos, two settings:
-#      rate 7 near targets, rate 11 inverted predictions. Every test must pass with no lockstep /
+#      rate 7 near targets, rate 11 inverted predictions, rate 13 near targets (irq-at-WB timing). Every test must pass with no lockstep /
 #      ECC alarm (the prediction is a hint), and the ERRATA-0028 cells of the speculation x event
 #      cross must be hit. (Far targets, mode 3, run nightly only: wrong-path fetches into unmapped
 #      space are logged by the SoC bus-error unit, so test bus_errors cannot pass there — see the
@@ -16,12 +16,12 @@
 # Core-level chaos (random lockstep vs Spike, arch-test) is dv/regress/run_bp_chaos.sh.
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd); cd "$ROOT"
-source tools/env/env.sh >/dev/null
+source flow/lib/env.sh >/dev/null
 W=$(readlink -m "${1:-$ROOT/flow/sim/work/fault_gate}"); rm -rf "$W"; mkdir -p "$W"
 SHIM_PATH="$ROOT/dv/fault/shim:$PATH"
 rc=0
 LS="-pvalue+tb_magpie_soc.dut.LOCKSTEP=1 -pvalue+tb_magpie_soc.dut.MEM_ECC=1 soc/dv/lockstep_mon.sv -top lockstep_mon"
-for cfg in "7 0" "11 1"; do
+for cfg in "7 0" "11 1" "13 0"; do   # 13 0: covers alu:wb_irq on v1.4 (16-entry DM BTB timing)
   set -- $cfg
   tag=chaos$1_m$2
   if PATH="$SHIM_PATH" FAULT_VCS_ADD="$ROOT/dv/cov/spec_cross_cov.sv $ROOT/dv/fault/bp_chaos_bind.sv" \
@@ -29,8 +29,8 @@ for cfg in "7 0" "11 1"; do
        BP_CHAOS=$1 BP_CHAOS_MODE=$2 SPEC_COV_FILE="$W/$tag.tsv" SOC_WORK="$W/$tag" SOC_MEM=t28 SOC_VCS_EXTRA="$LS" \
        bash soc/dv/run_soc_tests.sh > "$W/$tag.log" 2>&1 && \
      grep -q "BP_CHAOS " "$W/$tag"/uart_tx/sim.log && \
-     ! ls "$W/$tag"/*/sim.log | grep -v /safety/ | xargs grep -l "LOCKSTEP_ERR" > /dev/null; then
-    # (test 'safety' raises a lockstep error on purpose: its self-test)
+     ! ls "$W/$tag"/*/sim.log | grep -v -e /safety/ -e /safety_cfg/ | xargs grep -l "LOCKSTEP_ERR" > /dev/null; then
+    # (tests safety and safety_cfg raise safety errors on purpose: self-test, pins, reset reaction)
     echo "PASS soc $tag"
   else
     echo "FAIL soc $tag (see $W/$tag.log)"; rc=1

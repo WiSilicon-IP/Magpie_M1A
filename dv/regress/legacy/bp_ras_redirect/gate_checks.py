@@ -48,44 +48,48 @@ def test_phase_01_04_evidence_directory_exists():
 def test_bp_structure_is_two_way_set_associative_with_saturating_counters():
     text = _read(RTL_DIR / "bp.v")
     for required in [
-        "localparam IDX_BITS = 5;",
-        "localparam IDX_LSB  = 1;",
-        "localparam TAG_LSB  = IDX_LSB + IDX_BITS;",
+        "parameter integer ENTRIES        = 16,",
+        "parameter integer WAYS           = 1,",
+        "localparam integer IDX_LSB  = 1;",
+        "localparam integer TAG_LSB  = IDX_LSB + IDX_BITS;",
         "reg                 valid0",
-        "reg [TAG_BITS-1:0]  tag0",
+        "reg [TW-1:0]        tag0",
         "reg [31:0]          target0",
         "reg [1:0]           counter0",
         "reg                 valid1",
-        "reg [TAG_BITS-1:0]  tag1",
+        "reg [TW-1:0]        tag1",
         "reg [31:0]          target1",
         "reg [1:0]           counter1",
         "reg                 lru",
         "assign bp_predict_taken  = predict_from_way0 | predict_from_way1;",
-        "assign bp_predict_target = rd_hit1 ? target1[rd_idx] : target0[rd_idx];",
-        "wire [1:0] cnt_inc = (cur_cnt == 2'b11) ? 2'b11 : cur_cnt + 2'd1;",
-        "wire [1:0] cnt_dec = (cur_cnt == 2'b00) ? 2'b00 : cur_cnt - 2'd1;",
+        "assign bp_predict_target = rd_hit1 ? rd_tgt1 : target0[rd_idx];",
+        "wire [1:0] cnt_inc  = (cur_cnt == 2'b11) ? 2'b11 : cur_cnt + 2'd1;",
+        "wire [1:0] cnt_dec  = (cur_cnt == 2'b00) ? 2'b00 : cur_cnt - 2'd1;",
         "wire [1:0] cnt_next",
-        "wire lru_next = ~wr_way;",
+        "lru[wr_idx] <= ~wr_way;",
     ]:
         assert required in text, f"missing {required!r}"
 
 
-def test_ras_structure_supports_top_push_pop_and_same_cycle_replace():
+def test_ras_structure_counts_depth_and_keeps_stack_on_same_cycle_push_pop():
+    # 有效項數與寫入指標分開記錄：滿 8 項時 top 仍有效（舊版 3-bit ptr 回零會顯示空），
+    # 同拍 push（EX 的 JAL ra）＋ pop（IF 的 RET）依程式順序淨效果為 stack 不變。
     text = _read(RTL_DIR / "ras.v")
     for required in [
-        "localparam DEPTH = 8;",
+        "localparam DEPTH    = 8;",
         "reg [31:0]         stack [0:DEPTH-1];",
         "reg [PTR_BITS-1:0] ptr;",
-        "assign ras_top = (ptr == 0) ? 32'h0 : stack[top_idx];",
-        "if (push && pop) begin",
-        "stack[top_idx] <= push_val;",
-        "end else if (push) begin",
+        "reg [CNT_BITS-1:0] count;",
+        "assign ras_valid = (count != {CNT_BITS{1'b0}});",
+        "assign ras_top   = ras_valid ? stack[top_idx] : 32'h0;",
+        "end else if (push && !pop) begin",
         "stack[ptr] <= push_val;",
-        "ptr <= ptr + 3'd1;",
-        "end else if (pop) begin",
-        "if (ptr != 0) ptr <= ptr - 3'd1;",
+        "if (count != DEPTH[CNT_BITS-1:0]) count <= count + 4'd1;",
+        "end else if (pop && !push) begin",
+        "count <= count - 4'd1;",
     ]:
         assert required in text, f"missing {required!r}"
+    assert "stack[top_idx] <= push_val" not in text, "same-cycle push+pop must not replace the caller's entry"
 
 
 def test_core_predicts_returns_and_updates_ras_on_call_link():
@@ -96,7 +100,8 @@ def test_core_predicts_returns_and_updates_ras_on_call_link():
         "(instr_assembled[11:7]  == 5'b00000)",
         "(instr_assembled[19:15] == 5'b00001)",
         "wire if_is_ret_16  = is_16bit_w && (cinstr == 16'h8082);",
-        "wire        ras_valid      = (ras_top != 32'h0);",
+        "wire        ras_valid;",
+        ".ras_valid(ras_valid)",
         "wire        ras_predict_ret = if_is_ret && ras_valid && !any_stall && !pc_redirect;",
         "assign ras_pop = ras_predict_ret;",
         "assign ras_push     = if_ex_valid && id_is_jal && (id_rd_idx == 5'd1)",

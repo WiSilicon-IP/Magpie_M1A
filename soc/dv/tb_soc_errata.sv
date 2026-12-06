@@ -164,7 +164,7 @@ initial begin
    jtag_dmi_write(7'h39,32'h20000004);
    jtag_dmi_read(7'h3c,v); if(v !== 32'h12345678) $fatal(1,"CPU did not observe SBA write %h",v);
    jtag_dmi_write(7'h39,32'h10007ffc);
-   jtag_dmi_read(7'h3c,v); if(v !== 32'h53590100) $fatal(1,"SBA IPID %h",v);
+   jtag_dmi_read(7'h3c,v); if(v !== 32'h53590101) $fatal(1,"SBA IPID %h",v);
    jtag_dmi_write(7'h39,32'h00000000);
    jtag_dmi_read(7'h3c,v); if(v !== 32'h200000b7) $fatal(1,"SBA ROM %h",v);
    jtag_dmi_write(7'h38,32'h00040000);

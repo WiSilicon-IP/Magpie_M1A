@@ -4,10 +4,11 @@
 // Modifications Copyright (c) 2026 WiSilicon.
 //
 // Adapted for Magpie_M1 ADR-0024 from Ibex rtl/ibex_pmp.sv.
+// m1a3 copy of rtl/pmp.v (module pmp, M1A v2.0 P1.6 step 3).
 // Origin: adapted. Scope: RV32 M-mode PMP, no Smepmp/MSECCFG/debug bypass.
 
-`ifndef MAGPIE_M1_PMP_V
-`define MAGPIE_M1_PMP_V
+`ifndef MAGPIE_M1A3_PMP_V
+`define MAGPIE_M1A3_PMP_V
 
 module pmp #(
     parameter PMP_ENTRIES = 0,

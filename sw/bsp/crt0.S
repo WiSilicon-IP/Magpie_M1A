@@ -3,8 +3,8 @@
 // Magpie_M1A — see LICENSE for terms.
 /*
  * crt0.S -- Magpie M1A reset entry and trap vector.
- * Reset PC = 0x0000_0000 (ROM). Code and rodata execute in place from ROM;
- * .data is copied to SRAM, .bss is zeroed, the SRAM mailbox is kept across
+ * Reset PC = 0x0000_0000 (ROM). Code executes in place from ROM;
+ * .rodata and .data (one load image, magpie_rom.ld) are copied to SRAM, .bss is zeroed, the SRAM mailbox is kept across
  * watchdog/debugger resets and zeroed after power-on/pin reset.
  */
     .section .text.start, "ax"

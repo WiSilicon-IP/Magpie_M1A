@@ -134,7 +134,12 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:5px;paddi
 <tr><td class="num"><code>0x00C</code></td><td><code>FEED</code></td><td>W1P</td><td class="num"><code>0x00000000</code></td><td>餵狗。寫入 0xFEEDC0DE 時計數器重新載入 LOAD；其他值被忽略並設定 IS.BADFEED。讀回 0。</td></tr>
 <tr><td class="num"><code>0x010</code></td><td><code>IS</code></td><td>W1C</td><td class="num"><code>0x00000000</code></td><td>中斷狀態，寫 1 清除。irq_o = IS.TO &amp; CTRL.IE。</td></tr>
 <tr><td class="num"><code>0x014</code></td><td><code>LOCK</code></td><td>W1P/RO</td><td class="num"><code>0x00000000</code></td><td>寫入 0xC0DE5AFE 解鎖；寫入其他任何值鎖定 LOAD 與 CTRL。重置後為解鎖。讀回 bit 0 = LOCKED。</td></tr>
-<tr><td class="num"><code>0xFFC</code></td><td><code>IPID</code></td><td>RO</td><td class="num"><code>0x57440100</code></td><td>IP 識別碼。</td></tr>
+<tr><td class="num"><code>0x018</code></td><td><code>WINDOW</code></td><td>RW</td><td class="num"><code>0xFFFFFFFF</code></td><td>SAFETY=1：窗口（HSR-WDT-01）。計數值 &gt; WINDOW 時餵狗視為窗口違規。重置值 = 無窗口。</td></tr>
+<tr><td class="num"><code>0x01C</code></td><td><code>WARN</code></td><td>RW</td><td class="num"><code>0x00000000</code></td><td>SAFETY=1：預警門檻（HSR-WDT-05）。計數到 WARN 時設 IS.WARN；0 = 不預警。</td></tr>
+<tr><td class="num"><code>0x020</code></td><td><code>CLKMON</code></td><td>RW</td><td class="num"><code>0x00FFFFFF</code></td><td>SAFETY=1：pclk 端判定 wdt_clk 停止的門檻（pclk 週期，HSR-WDT-04）。應大於數個 wdt_clk 週期。</td></tr>
+<tr><td class="num"><code>0x024</code></td><td><code>SFT_STAT</code></td><td>RO</td><td class="num"><code>0x00000000</code></td><td>SAFETY=1 狀態（唯讀）。</td></tr>
+<tr><td class="num"><code>0x028</code></td><td><code>FAILCLR</code></td><td>W1P</td><td class="num"><code>0x00000000</code></td><td>SAFETY=1：寫 1 清除 POR 域保存的失效狀態並 re-arm（safety_req_o、wdt_err_o、wdt_cause_o 回到正常）。</td></tr>
+<tr><td class="num"><code>0xFFC</code></td><td><code>IPID</code></td><td>RO</td><td class="num"><code>0x57440101</code></td><td>IP 識別碼。</td></tr>
 <!-- regtool:summary:end -->
 </table></div>
 </section>

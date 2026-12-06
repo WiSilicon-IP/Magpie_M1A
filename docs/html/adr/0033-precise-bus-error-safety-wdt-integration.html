@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+     Copyright (c) 2026 WiSilicon. All rights reserved. Magpie_M1A — see LICENSE for terms. -->
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADR-0033 精確匯流排錯誤（BUS_ERR_EN）與安全看門狗整合（SAFETY_WDT、WDT_CAUSE）</title>
+<style>
+:root{--bg:#fff;--fg:#1b2026;--muted:#5b6672;--line:#d6dbe0;--panel:#f5f7f8}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--fg:#e4e8ec;--muted:#9aa5b0;--line:#2e3740;--panel:#1b2127}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.7 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:28px 16px 64px}h1{font-size:23px}h2{font-size:17px;margin-top:26px;border-top:1px solid var(--line);padding-top:8px}
+code{font-family:Consolas,monospace;font-size:.9em}table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--panel);color:var(--muted)}
+.meta{color:var(--muted);font-size:13px}
+</style></head><body><main>
+<h1>ADR-0033 精確匯流排錯誤（BUS_ERR_EN）與安全看門狗整合（SAFETY_WDT、WDT_CAUSE）</h1>
+<p class="meta">狀態：Accepted（實作與驗證完成，待 Hans 核准 CPU 介面部分隨 tag 發佈）· 2026-11-29 · 前一版 ADR-0032（ASIL B SoC 安全基礎）· 依據 <code>docs/html/reports/dcls_r10_soc.html</code>、periph-b 934b827</p>
+<h2>決策</h2>
+<table><tr><th>項目</th><th>內容</th></tr>
+<tr><td>BUS_ERR_EN（HSR-CPU-05、HSR-MEM-04）</td><td>SoC 參數，預設 0。設 1 時 AXI SLVERR／DECERR 與 ECC 不可更正字在 core 產生精確的 instruction／load／store access fault（mcause 1／5／7），含 RV32A 的 LR／SC／AMO；快速路徑與 AXI 路徑都有效。預設 0 與 develop 逐拍相同（yosys 序向等價）。SAFETY_STAT[13] 表示本版有建置。</td></tr>
+<tr><td>快速路徑部分寫入</td><td>sb／sh 遇不可更正字時寫入回應已先送出，只經 ECC 事件回報，不產生精確 fault（已知限制，不改）。</td></tr>
+<tr><td>SAFETY_WDT</td><td>SoC 參數，預設 0；1 時 apb_wdt 以 SAFETY=1 實例化（窗口、雙鍵序列、時脈監看、POR 域失效狀態）。<b>必須搭配 SAFETY_WDT_ASYNC=1</b>：wdt_rst_o 為 flop，保持到 WDT 看見 presetn 為低，同步路徑會讓系統停在重置；頂層對此組合報 $error。接法：wdt_por_n ← por_rst_n、wdt_rst_o → wdt_arst_req_a_i、safety_req_o → wdt_safety_req_a_i（旗標 [4] 由 rstgen 設定）、wdt_err_o ≠ 2'b01 → wdt_err_a_i。lc_prod_i 先接 0，secure 整合時改接 lifecycle。</td></tr>
+<tr><td>SYSCTL 0x058 WDT_CAUSE</td><td>唯讀 [4:0] = {cnterr, clkstop, sequence, window, timeout}，鏡像 wdt_cause_o；在 WDT 的 POR 域保存，WDT FAILCLR 清除；非 SAFETY 版本讀 0。</td></tr></table>
+<h2>驗證</h2>
+<p>SoC 韌體測試 wdt_safety（窗口違規 → 系統重置 → WDT_CAUSE=0x02、SFT_STAT.FAIL、旗標[4] → FAILCLR 後歸零），合併關卡步驟 <code>soc_wdts</code>（SAFETY_WDT=1、SAFETY_WDT_ASYNC=1、BUS_ERR_EN=1，加跑 sysctl／safety／safety_cfg／bus_errors）；pydv soc_sysctl 240/240（含 WDT_CAUSE）。</p>
+<h2>後果</h2>
+<p>CPU 介面新增 ibus_err／dbus_err（可不接）；預設組態不變。ADR 編號：原有兩份 ADR-0032（ASIL B 基礎與 secure），secure 那份已改為 ADR-0034（2026-11-29），ASIL B 基礎維持 0032。</p>
+</main></body></html>

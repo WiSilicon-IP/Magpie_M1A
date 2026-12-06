@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+     Copyright (c) 2026 WiSilicon. All rights reserved. Magpie_M1A — see LICENSE for terms. -->
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADR-0035 BSP 開機把 .rodata 複製到 SRAM</title>
+<style>
+:root{--bg:#fff;--fg:#1b2026;--muted:#5b6672;--line:#d6dbe0;--panel:#f5f7f8}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--fg:#e4e8ec;--muted:#9aa5b0;--line:#2e3740;--panel:#1b2127}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.7 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:28px 16px 64px}h1{font-size:23px}h2{font-size:17px;margin-top:26px;border-top:1px solid var(--line);padding-top:8px}
+code{font-family:Consolas,monospace;font-size:.9em}table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--panel);color:var(--muted)}
+.meta{color:var(--muted);font-size:13px}
+</style></head><body><main>
+<p class="note">Experimental project: the user decides at the end whether to redo this item.</p>
+
+<h1>ADR-0035 BSP 開機把 .rodata 複製到 SRAM</h1>
+<p class="meta">狀態：Accepted · 2026-11-29 · 決策者：Hans（cmsg_0142ruhzA738HLaFxYUiMjdRXZWzSQ97Rt17vnQtesAnSj）· 實作 lane/rodata</p>
+<h2>決策</h2>
+<p><code>sw/bsp/magpie_rom.ld</code> 把 <code>.rodata</code>、<code>.srodata</code> 放進 <code>.data</code> 載入映像，由 crt0 既有的複製迴圈在每次開機複製到 SRAM（crt0 邏輯不變）。ROM 只剩 <code>.text</code> 與映像。</p>
+<h2>量測（CoreMark，週期數；10 次 -O3，含冷啟動）</h2>
+<table><tr><th>組態</th><th>.rodata 在 ROM／flash</th><th>.rodata 在 SRAM</th><th>差</th></tr>
+<tr><td>快速路徑（ROM 16 KB）</td><td>2,760,724 拍</td><td>2,753,716 拍</td><td>0.25%</td></tr>
+<tr><td>直接接法</td><td>1,418,051 拍</td><td>1,415,715 拍</td><td>0.16%</td></tr>
+</table>
+<p>v2.0 組態：v2.0 flash XIP + 16 KB I-cache 實測 1.13 CoreMark/MHz（8,821,207 拍，10 次迭代，-O2 rv32imc，DIRECT=0，M1_BENCH cycles=8821207；證據 <code>_runs/v2_coremark/ic16384/coremark.log</code>）；XIP 無快取 0.048（207,710,182 拍）；v1.4 SRAM 快速路徑 1.49 另列。直接接法版本不屬於 v2.0；先前 2.75 數字沒有已提交的日誌，已撤回。</p>
+<p>SRAM／ROM 本地組態沒有明顯差別。CoreMark 的 CRC（seedcrc 0xe9f5、list 0xe714、matrix 0x1fd7、state 0x8e3a）兩種配置一致；輸出的 "Errors detected" 只因模擬時間不到 10 秒。代價：SRAM 用量增加 .rodata 大小（CoreMark 約 2.5 KB）、開機多一次複製。</p>
+</main></body></html>

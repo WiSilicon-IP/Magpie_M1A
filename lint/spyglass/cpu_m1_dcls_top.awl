@@ -2,5 +2,7 @@
 # Copyright (c) 2026 WiSilicon. All rights reserved.
 # Magpie_M1A — see LICENSE for terms.
 # reviewer: V3 sign-off lane, reviewed 2026-11-27
+# reviewer: P1.7 sign-off lane, re-reviewed 2026-12-06 against the M1A v2.0 RTL
 # cpu_m1_dcls_top (LOCKSTEP=1) waivers additional to lint/spyglass/cpu_m1_top.awl
-waive -du {cpu_m1_lockstep} -rules {W528} -msg {Variable '(s_bp_o_unused|s_bp_tgt_o_unused).*' set but not read.*} -regexp -comment {Shadow core predictor outputs deliberately left unconnected (named *_unused); the comparator checks architectural bus outputs only.}
+# (v1 waiver for s_bp_o_unused / s_bp_tgt_o_unused removed: those signals no longer exist.)
+waive -du {cpu_m1_lockstep} -rules {W287b} -msg {Instance output port 'bp_pred_(taken|target|slot|len32)_o' is not connected} -regexp -comment {u_shadow prediction outputs are left open by design (cpu_m1_lockstep.v): with SHADOW_BP=0 the shadow takes the main core's prediction through bp_ext_*_i, with SHADOW_BP=1 its own BTB prediction is internal state; the comparator checks the architectural outputs (bus, trap, debug, dbg_*) only.}

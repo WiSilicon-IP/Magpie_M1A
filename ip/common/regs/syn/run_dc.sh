@@ -10,8 +10,8 @@ IP=${1:?usage: run_dc.sh <ip> [period_ns]}
 PER=${2:-2.5}
 ROOT=$(cd "$(dirname "$0")/../../../.." && pwd)   # package root, script-relative
 cd "$ROOT"
-source tools/env/env.sh >/dev/null
-set -a; . "$MAGPIE_ROOT/tools/env/process.cfg"; set +a   # macro / helper-cell names
+source flow/lib/env.sh >/dev/null
+set -a; . "$MAGPIE_ROOT/tech/process.cfg"; set +a   # macro / helper-cell names
 B=$ROOT/build/syn/$IP
 rm -rf "$B"; mkdir -p "$B"
 DB=$(ls "$LIB_NLDM"/*/"$LIB_SS".db "$LIB_NLDM"/"$LIB_SS".db 2>/dev/null | head -1 || true)

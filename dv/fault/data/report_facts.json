@@ -1,0 +1,160 @@
+{
+ "date": "2026-11-27",
+ "commit": "e34f226、22ff50f 及之後",
+ "gate_runtime": "2.5 分鐘",
+ "gate_fault_runtime": "約 2 分鐘",
+ "gate_dir_runtime": "約 27 秒",
+ "cov_runs": [
+  {
+   "label": "base",
+   "setting": "真實預測器，現有全部 suite",
+   "req": 29,
+   "note": "非分支各列全為 0"
+  },
+  {
+   "label": "chaos7",
+   "setting": "BP_CHAOS=7（core 層 mode 4、SoC mode 0）",
+   "req": 85,
+   "note": "legacy 12 個失敗全部分診為 TB 假象或 ERRATA-0029"
+  },
+  {
+   "label": "storm5",
+   "setting": "BP_CHAOS=5 ＋ DBG_STORM=150，riscv-dv 10 seeds ＋ irq storm",
+   "req": 109,
+   "note": "riscv-dv 30 seeds 與 Spike 比對 0 divergence"
+  },
+  {
+   "label": "flip11",
+   "setting": "反轉預測 1/11 ＋ DBG_STORM=400",
+   "req": 100,
+   "note": "同上"
+  },
+  {
+   "label": "directed",
+   "setting": "kitchen_sink 逐 PC 誤預測 354 次 ＋ lrsc_stale_btb",
+   "req": 27,
+   "note": "kitchen_sink 354/354 PASS"
+  },
+  {
+   "label": "formal_seeded",
+   "setting": "lane/formal xcells 的 77 條 cover trace 重播",
+   "req": 110,
+   "note": "77/77 命中目標格"
+  }
+ ],
+ "holes": [
+  "可達的 196 格已全部命中（formal 種子重播補上 77 格）。剩下的 45 格由 lane/formal（bb212e6，formal/fpv/xcells）以無界 PDR 證明不可達，報表視為 waived。",
+  "這 77 格目前只靠 formal trace 重播命中，trace 的指令流與輸入是 solver 選的、不是真實程式；後續可把常見的幾類（例外、MRET、WFI × 預測回復）改寫成可讀的 directed 程式，並放進 riscv-dv 的 RV32A 組態（inject_amo）一起跑。",
+  "SoC 層 6/12：armed × ECC、SBA、系統 reset 尚未命中；FI 的 ECC campaign 與 SBA 測試目前沒有和 SoC 覆蓋一起編譯，後續把 soc_spec_cov 加進 run_fi.py 與 SBA 測試即可量到。"
+ ],
+ "tb_findings": [
+  [
+   "chaos 的目標落在 testbench 未初始化（X）的記憶體時，錯誤路徑取指把 X 帶進管線，模擬無法恢復",
+   "dcls lane 原先「BP_CHAOS 小於約 10 會餓死管線、fence_directed 逾時」的說法其實就是這個假象；改用只往回跳的 mode 4 後，速率 1/3 也能通過",
+   "core 層與 JTAG errata 測試平台一律用 mode 4；SoC 測試的映像檔完整，維持 mode 0"
+  ],
+  [
+   "legacy misalign_trap 的 ibus_rdata 晚一拍（cpu_m1_top 要求 ready 同拍給資料）",
+   "程式整體錯位一個字，每次轉向後第一條指令執行兩次，測試只是剛好容忍；我第一次回報時誤寫成 11 個測試，複查後確認其餘 10 個的讀取模型正確",
+   "cpuv lane 已修正（a3d2033）"
+  ],
+  [
+   "多個 legacy 測試檢查的是時序細節（debug corner 命中數、在 load-use 時注入中斷、store 當下的 IF 端 PC、停止後多 commit 一條）",
+   "在 chaos 下失敗，但不是設計錯誤",
+   "chaos 的通過條件只用架構層檢查（Spike 比對、韌體自我檢查），legacy 只做覆蓋與分診"
+  ],
+  [
+   "soc_power_irq（POWER_MTIME_LOOP）在 chaos 1/7 下少收 3 個以上計時器 tick",
+   "mtime 讀值單調、迴圈長度正確，是 CPU 被 chaos 拖慢後中斷服務來不及的即時餘裕問題；1/23 時通過",
+   "記為觀察，不是錯誤"
+  ],
+  [
+   "power_wfi 在 debug storm 下檢查碼 7 失敗",
+   "debug halt 請求依規格會喚醒 WFI，喚醒次數多於 tick 是預期行為",
+   "storm 結果中排除"
+  ],
+  [
+   "legacy run.sh 的 <code>! grep -q 'FAIL:'</code> 在 <code>set -e</code> 下不會讓腳本失敗（否定指令不觸發 errexit）",
+   "少數 FAIL 訊息可能被忽略（其他 grep 通常仍會擋下）",
+   "建議 cpuv 改成 <code>if grep -q ...; then exit 1; fi</code>"
+  ]
+ ],
+ "limits": [
+  "79/79 是這組工作負載與抽樣下的實測結果，95% 雙尾信賴下限約 95.4%；它不是 DC 宣稱。依 2026-11-27 的決議，本 IP 不對 DC 或 ASIL 做任何宣稱。",
+  "flop 清單來自 v1.3b-final 的 cpu_m1_top 網表（lane/dcls 的全暫存器 reset 之前）；168 個暫存器名稱在目前的 RTL 全部對得上，但顆數可能與 lane/dcls 網表略有差異。",
+  "工作負載是 SoC 的韌體測試（3k–60k 拍），比真實應用短，safe 的比例會偏高；配對 DC 只看危險故障，受影響較小。",
+  "stuck-at 每個（訊號，值）只跑一個隨機工作負載，所以有些顯示為 safe 只是沒被觸發；release 版應每個故障跑全部測試。",
+  "沒有模擬組合邏輯暫態（SET）、flop 多位元翻轉、時脈與 reset 樹故障（cpu_clk_en 除外）。共用輸入與時脈屬於鎖步比對範圍外的共因故障：meip 卡 1、cpu_clk_en 卡 0 在 LOCKSTEP=1 下未被偵測，需要 watchdog、輸入合理性檢查等機制，並在 DFA 中處理。",
+  "寫入串流會受時序影響的測試（clint、timer、can）只比較不受時序影響的部分，這些測試上可能漏判少量 SDC。",
+  "debug storm 不用在 LOCKSTEP=1 的組態，也不用在本身會驅動 debug 介面的測試。",
+  "覆蓋矩陣裡疑似不可達的格子還沒有正式證明（見 4.3）。",
+  "後續工作：FMEDA（以本測試集的 campaign 為故障注入依據，依單元 flop 數加權，補上組合邏輯與 SoC 周邊）與 DFA（共因故障：共用輸入、時脈、reset、電源；本報告已量到 meip 卡 1、cpu_clk_en 卡 0 兩項）。在完成之前，報告中的數字只代表測試集的實測。"
+ ],
+ "files": [
+  [
+   "dv/cov/spec_cross_cov.sv",
+   "core 層推測 × 事件覆蓋（bind core）"
+  ],
+  [
+   "dv/cov/soc_spec_cov.sv",
+   "SoC 層推測狀態 × SoC 事件覆蓋（bind magpie_soc_top）"
+  ],
+  [
+   "dv/cov/spec_cov_report.py",
+   "合併 TSV、印矩陣、--require 檢查"
+  ],
+  [
+   "dv/fault/bp_chaos_bind.sv",
+   "執行時期預測器 chaos（6 種模式）"
+  ],
+  [
+   "dv/fault/dbg_storm_bind.sv",
+   "隨機 debug halt／單步／resume"
+  ],
+  [
+   "dv/fault/shim/vcs",
+   "PATH shim：在不轉發選項的腳本裡附加觀察器"
+  ],
+  [
+   "dv/fault/run_spec_cov.sh",
+   "全部 suite 掛上觀察器與注入器"
+  ],
+  [
+   "dv/fault/mispredict_sweep.sh",
+   "legacy 測試逐 PC 誤預測掃描"
+  ],
+  [
+   "dv/fault/directed/",
+   "tb_spec_directed.v、kitchen_sink.S、lrsc_stale_btb.S（ERRATA-0029，XFAIL）、run.sh"
+  ],
+  [
+   "dv/fault/run_fi.py, fi_harness.sv, gen_fault_list.py, data/cpu_m1_top_flops.json",
+   "故障注入 campaign"
+  ],
+  [
+   "dv/fault/run_fault_gate.sh, run_fault_nightly.sh",
+   "merge gate 與 nightly"
+  ],
+  [
+   "dv/fault/make_report.py, data/report_facts.json",
+   "產生本報告"
+  ],
+  [
+   "tools/run_merge_gate.sh",
+   "新增 fault、spec_dir 兩步"
+  ]
+ ],
+ "commands": [
+  "# merge gate 的兩步（單獨跑）",
+  "bash dv/fault/run_fault_gate.sh flow/sim/work/fault_gate",
+  "bash dv/fault/directed/run.sh flow/sim/work/spec_directed",
+  "# nightly（約 3-4 小時）",
+  "bash dv/fault/run_fault_nightly.sh flow/sim/work/fault_nightly",
+  "# 單項",
+  "BP_CHAOS=7 bash dv/fault/run_spec_cov.sh flow/sim/work/spec/chaos7",
+  "BP_CHAOS=5 DBG_STORM=150 bash dv/fault/run_spec_cov.sh flow/sim/work/spec/storm5 rdv_irq soc_beh",
+  "bash dv/fault/mispredict_sweep.sh rv32a_directed",
+  "python3.12 dv/fault/run_fi.py flow/sim/work/fi/x --profile nightly --scale 4 --jobs 4",
+  "python3.12 dv/cov/spec_cov_report.py -o all.json base='base/*.tsv' chaos7='chaos7/*.tsv'"
+ ]
+}

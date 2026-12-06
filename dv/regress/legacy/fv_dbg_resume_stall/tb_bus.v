@@ -24,6 +24,7 @@ module tb_bus;
     .dm_acc_en(1'b0), .dm_acc_write(1'b0), .dm_acc_regno(16'b0), .dm_acc_wdata(32'b0),
     .dm_acc_rdata(), .dm_acc_err(), .dbg_pc(), .dbg_instr(), .dbg_state());
   reg [31:0] saved_dpc;
+  generate if (`M1A_FETCH_DECOUPLED == 0) begin : g_legacy
   initial begin
     if (!$value$plusargs("ILAT=%d",ilat)) ilat=6;
     repeat(4) @(negedge clk); resetn=1;
@@ -44,5 +45,25 @@ module tb_bus;
     if (halted || dut.u_core.if_pc !== saved_dpc) $fatal(1,"resume PC=%h expected=%h",dut.u_core.if_pc,saved_dpc);
     $display("PASS: delayed instruction bus resume ILAT=%0d",ilat); $finish;
   end
+  end else begin : g_decoupled
+  // Decoupled fetch: the wrapper never stalls the core for fetch, so the legacy state
+  // (mem_stall with i_busy at resume) cannot occur. The same hazard is a fetch issued
+  // before the halt whose delayed response arrives after resume: it must be dropped
+  // and the first instruction executed after resume must come from dpc.
+  initial begin
+    if (!$value$plusargs("ILAT=%d",ilat)) ilat=6;
+    repeat(4) @(negedge clk); resetn=1;
+    repeat(12) @(negedge clk); halt_req=1;
+    @(negedge clk); halt_req=0;
+    wait(halted); @(negedge clk);
+    if (!dut.g_fetch_adapt.u_fetch_adapt.busy) $fatal(1,"no outstanding delayed instruction request");
+    saved_dpc=dut.u_core.dpc_o; resume_req=1;
+    @(negedge clk); resume_req=0;
+    while (!dut.u_core.if_ex_valid) @(negedge clk);
+    if (halted || dut.u_core.if_ex_pc !== saved_dpc)
+      $fatal(1,"resume PC=%h expected=%h",dut.u_core.if_ex_pc,saved_dpc);
+    $display("PASS: delayed instruction bus resume ILAT=%0d (decoupled fetch)",ilat); $finish;
+  end
+  end endgenerate
   initial begin #10000; $fatal(1,"timeout"); end
 endmodule

@@ -6,7 +6,7 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT"
-source tools/env/env.sh
+source flow/lib/env.sh
 jobs=6
 while getopts ':j:' opt; do
   case "$opt" in j) jobs=$OPTARG ;; *) echo "Usage: $0 [-j 1..6] [example ...]" >&2; exit 2 ;; esac

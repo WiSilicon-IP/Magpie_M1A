@@ -1,0 +1,49 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+     Copyright (c) 2026 WiSilicon. All rights reserved. Magpie_M1A — see LICENSE for terms. -->
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADR-0034 Security：lifecycle 除錯鎖定、token 認證、硬體 SHA-256 與 secure boot ROM</title>
+<style>
+:root{--bg:#fff;--fg:#1b2026;--muted:#5b6672;--line:#d6dbe0;--panel:#f5f7f8}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--fg:#e4e8ec;--muted:#9aa5b0;--line:#2e3740;--panel:#1b2127}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.7 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:28px 16px 64px}h1{font-size:23px}h2{font-size:17px;margin-top:26px;border-top:1px solid var(--line);padding-top:8px}
+code{font-family:Consolas,monospace;font-size:.9em}table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}th{background:var(--panel)}
+.meta{color:var(--muted);font-size:13px}
+</style></head><body><main>
+<h1>ADR-0034 Security：lifecycle 除錯鎖定、token 認證、硬體 SHA-256 與 secure boot ROM</h1>
+<p class="meta">狀態：Proposed（lane/secure，待整合線合併；編號待整合線確認）· 2026-11-28 · 決策者：Hans（2026-11-28 核准新埠與參數；PROD 依 HSR-DBG-01 永遠鎖死；Fable review H-7、H-9）· HSR：HSR-DBG-01、HSR-DBG-02、HSR-XIP-05</p>
+<p>全部自行實作，未參考或複製任何第三方 RTL 或程式碼（AX45MPV 與一個第三方參考 SoC 只作功能參考）。</p>
+
+<h2>背景</h2>
+<p>ASIL B 規劃（m1a_asil_b_safety_plan.html §7、§8）指出：JTAG 除錯沒有認證且 SBA 可以讀寫整個匯流排，開機 ROM 不驗證映像，SoC 沒有 OTP / lifecycle 介面，也沒有密碼硬體。SG-5 要求量產狀態下除錯不能改變系統行為，HSR-XIP-05 要求安全組態下從 ROM 開機、XIP 映像先驗證才執行。</p>
+
+<h2>決策</h2>
+<table><tr><th>項目</th><th>決定</th></tr>
+<tr><td>開關</td><td><code>magpie_soc_top.SECURE</code>（預設 0，不產生邏輯）；<code>dm/dtm.AUTH</code>（預設 0，行為不變，Formality 證明等價）</td></tr>
+<tr><td>OTP 介面</td><td>五個頂層輸入：lc_state_i[7:0]、otp_valid_i、otp_rot_key_hash_i[255:0]、otp_dbg_unlock_hash_i[255:0]、otp_min_version_i[31:0]。OTP 本體由整合方提供（AOU-OTP-1）</td></tr>
+<tr><td>Lifecycle 編碼</td><td>8 位元，0xA5 DEV、0x5A PROD、0xC3 RMA，兩兩漢明距離 ≥ 4；其他值當 PROD（失效時偏向安全）並送 safety_evt[5]</td></tr>
+<tr><td>除錯政策</td><td>DEV 全開；PROD 永遠未認證、SBA 關閉、不受理 token（HSR-DBG-01 原文，Hans 確認）；RMA 以每顆晶片獨立的 256 位元 token 解鎖（H-7），硬體 SHA-256 後比對 OTP 雜湊；失敗計數在 POR 網域，等待時間加倍，8 次後鎖到 POR</td></tr>
+<tr><td>硬體 SHA-256</td><td>新 IP <code>ip/sys/soc_sec</code>（APB slot 10、PLIC 12），一拍一回合，雙緩衝訊息區；除錯認證與軟體共用引擎，軟體雜湊鏈獨立</td></tr>
+<tr><td>Secure boot</td><td>ROM 信任根，ECDSA P-256 + SHA-256（P3），公鑰雜湊在 OTP，映像版本防回滾；跳轉前 PMP 鎖 ROM 與 XIP 暫存器、KEY_LOCK、BOOT_LOCK；失敗進入 WFI 安全狀態，原因留在 POR 網域的 BOOT_STAT</td></tr>
+<tr><td>抗量子掛點</td><td>映像標頭預留 LMS 公鑰與簽章位置（H-9），ROM 留掛點，本版不驗證 LMS</td></tr>
+<tr><td>ROM 大小</td><td>ROM 程式 3,968 位元組，16 KB ROM 就放得下；32 KB（R17）留給之後的 LMS 或挑戰回應</td></tr>
+<tr><td>不做</td><td>U-mode（P9）、ISO 21434 工作產品（P6）、XIP 即時解密</td></tr>
+</table>
+
+<h2>替代方案</h2>
+<table><tr><th>方案</th><th>不採用的原因</th></tr>
+<tr><td>PROD 也接受 token</td><td>違反 HSR-DBG-01 原文；Hans 決定 PROD 永遠鎖死</td></tr>
+<tr><td>SHA 引擎不分軟體與認證狀態</td><td>除錯認證會破壞軟體正在算的雜湊鏈；多 256 個正反器換取正確性</td></tr>
+<tr><td>只在 SYSCTL 放 4 個暫存器</td><td>SHA 需要 16 字訊息與 8 字摘要，改用 APB slot 10（整合線已登記）</td></tr>
+<tr><td>ECDSA 硬體加速</td><td>軟體驗證在預算內，面積留給 SHA</td></tr>
+</table>
+
+<h2>影響</h2>
+<ul>
+<li>SECURE=0（預設）：RTL 不變；dm/dtm 多出未使用的輸入埠，AUTH=0 與原版 Formality 等價。</li>
+<li>SECURE=1：整合線依 <code>ip/sys/soc_sec/integration/patch_top_secure.py</code> 接線，另接 safety_evt[5] 與 safety WDT 的 lc_prod_i。</li>
+<li>應用程式映像需以 <code>sw/secboot/tools/mkimage.py</code> 簽章，連結在 0x3000_0200，並自行設定 mtvec。</li>
+<li>文件：<code>ip/sys/soc_sec/docs/soc_sec.html</code>（IP 手冊與 security manual）。</li>
+</ul>
+</main></body></html>

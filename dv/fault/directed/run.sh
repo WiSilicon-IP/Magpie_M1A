@@ -12,7 +12,7 @@ ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 HERE="$ROOT/dv/fault/directed"
 W=$(readlink -m "${1:-$ROOT/flow/sim/work/spec_directed}"); shift || true
 TESTS=("$@"); [ ${#TESTS[@]} -eq 0 ] && TESTS=($(cd "$HERE" && ls *.S | sed 's/\.S$//'))
-source "$ROOT/tools/env/env.sh" >/dev/null
+source "$ROOT/flow/lib/env.sh" >/dev/null
 mkdir -p "$W"
 vcs -full64 -sverilog -timescale=1ns/1ns +incdir+"$ROOT/rtl" -top tb_spec_directed -o "$W/simv" \
     $(bash "$ROOT/dv/regress/legacy/rtl_files.sh") "$HERE/tb_spec_directed.v" "$ROOT/dv/fault/bp_chaos_bind.sv" \

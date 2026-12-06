@@ -99,5 +99,5 @@ endmodule
 bind bp bp_chaos_ctl u_bp_chaos (
     .clk(clk), .resetn(resetn), .if_pc(if_pc),
     .real_taken(predict_from_way0 | predict_from_way1),
-    .real_target(rd_hit1 ? target1[rd_idx] : target0[rd_idx])
+    .real_target(rd_hit1 ? rd_tgt1 : target0[rd_idx])
 );

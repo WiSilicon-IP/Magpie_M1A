@@ -2,12 +2,14 @@
 // Copyright (c) 2026 WiSilicon. All rights reserved.
 // Magpie_M1A — see LICENSE for terms.
 // =============================================================================
-// cpu_m1_lockstep — dual-core lockstep checker for cpu_m1_top
+// cpu_m1_lockstep — dual-core lockstep checker for cpu_m1_top (M1A v2.0)
 //
-// Sits beside an unmodified main cpu_m1_top. It contains
-//   * the shadow cpu_m1_top (branch predictor outside the sphere of replication
-//     unless SHADOW_BP=1: the shadow takes the main core's prediction as a
-//     delayed input; every prediction is still verified by both cores),
+// Same structure and timing model as cpu_m1_lockstep (v1.x); only the observed pins
+// differ (cpu_m1_top has pipelined buses: req / gnt, then ready / rdata / err).
+// It sits beside an unmodified main cpu_m1_top and contains
+//   * the shadow cpu_m1_top (no BTB unless SHADOW_BP=1: the shadow takes the main core's
+//     fetch-address prediction as a delayed input; every prediction is still verified at
+//     execution by both cores, a wrong one costs only a redirect),
 //   * the input delay line  (OFFSET cycles, stored inverted),
 //   * the main-output delay line (OFFSET+1 cycles, stored inverted),
 //   * the comparator and the dual-rail, sticky error flag.
@@ -18,86 +20,101 @@
 //   shadow reset: asserts together with the main reset, releases OFFSET later
 //   compare at t: shadow outputs registered once  vs  main outputs of t-OFFSET-1
 //
-// Reset requirements: resetn_i low for at least OFFSET+4 clk_i cycles. The data
-// delay lines have no reset on purpose: cpu_m1_top samples its bus inputs during
-// reset (boot prime), so the shadow must see the same in-reset input history.
-// They are flushed with real data within OFFSET cycles while reset is held.
+// Reset requirements: resetn_i low for at least OFFSET+4 clk_i cycles. The data delay
+// lines have no reset on purpose, so the shadow sees the same in-reset input history.
 // reset_pc_i must be static.
 //
-// The main core is not touched: this module only observes its pins, so the
-// single-core configuration is simply "do not instantiate cpu_m1_lockstep".
+// The main core is not touched: this module only observes its pins (the SoC-side bus
+// adapters are outside the sphere of replication; their core-facing signals are inputs here).
 // =============================================================================
-
+`default_nettype none
 module cpu_m1_lockstep #(
     parameter [31:0] RESET_PC        = 32'h0000_0000,
-    parameter        RV32A           = 0,
+    parameter        RV32A           = 0,    // all feature parameters must match the main core
     parameter        PMP_ENTRIES     = 0,
     parameter        PMP_GRANULARITY = 0,
-    parameter [31:0] MIMPID          = 32'h0001_0300,
-    parameter integer OFFSET         = 2,   // temporal diversity, 1..3 cycles
-    parameter        SHADOW_BP       = 0    // 1 = shadow keeps its own branch predictor
+    parameter        NMI_EN          = 0,
+    parameter [31:0] NMI_CAUSE       = 32'h8000_0010,
+    parameter [31:0] MIMPID          = 32'h0002_0000,
+    parameter        BUS_ERR_EN      = 0,
+    parameter integer BTB_ENTRIES    = 16,
+    parameter integer OFFSET         = 2,    // temporal diversity, 1..3 cycles
+    parameter        SHADOW_BP       = 0     // 1 = shadow keeps its own BTB
 )(
-    input             clk_i,          // free-running clock (delay lines, comparator)
-    input             shadow_clk_i,   // shadow-core clock = clk_i gated by shadow_clk_en_o
-    output            shadow_clk_en_o,
-    input             resetn_i,       // same reset as the main core (sync, active low)
-    input      [31:0] reset_pc_i,     // static
-    input             main_clk_en_i,  // enable of the main core's clock gate (1 if ungated)
+    input  wire        clk_i,          // free-running clock (delay lines, comparator)
+    input  wire        shadow_clk_i,   // shadow-core clock = clk_i gated by shadow_clk_en_o
+    output wire        shadow_clk_en_o,
+    input  wire        resetn_i,       // same reset as the main core (sync, active low)
+    input  wire [31:0] reset_pc_i,     // static
+    input  wire        main_clk_en_i,  // enable of the main core's clock gate (1 if ungated)
 
     // ---- main core inputs (observed) ----
-    input             ibus_ready_i,
-    input      [31:0] ibus_rdata_i,
-    input             dbus_ready_i,
-    input      [31:0] dbus_rdata_i,
-    input             irq_external_pulse_i,
-    input             mtip_i,
-    input             msip_i,
-    input             meip_i,
-    input             dm_halt_req_i,
-    input             dm_resume_req_i,
-    input             dm_acc_en_i,
-    input             dm_acc_write_i,
-    input      [15:0] dm_acc_regno_i,
-    input      [31:0] dm_acc_wdata_i,
-    input             bp_pred_taken_i,     // main core prediction (ignored if SHADOW_BP=1)
-    input      [31:0] bp_pred_target_i,
+    input  wire        ibus_gnt_i,
+    input  wire        ibus_ready_i,
+    input  wire [31:0] ibus_rdata_i,
+    input  wire        ibus_err_i,
+    input  wire        dbus_gnt_i,
+    input  wire        dbus_ready_i,
+    input  wire [31:0] dbus_rdata_i,
+    input  wire        dbus_err_i,
+    input  wire        irq_external_pulse_i,
+    input  wire        mtip_i,
+    input  wire        msip_i,
+    input  wire        meip_i,
+    input  wire        nmi_i,
+    input  wire        dm_halt_req_i,
+    input  wire        dm_resume_req_i,
+    input  wire        dm_acc_en_i,
+    input  wire        dm_acc_write_i,
+    input  wire [15:0] dm_acc_regno_i,
+    input  wire [31:0] dm_acc_wdata_i,
+    input  wire        bp_pred_taken_i,     // main core prediction (ignored if SHADOW_BP=1)
+    input  wire [31:0] bp_pred_target_i,
+    input  wire        bp_pred_slot_i,
+    input  wire        bp_pred_len32_i,
 
     // ---- main core outputs (observed, compared) ----
-    input             trap_i,
-    input             core_wfi_i,
-    input             ibus_req_i,
-    input      [31:0] ibus_addr_i,
-    input             dbus_req_i,
-    input      [31:0] dbus_addr_i,
-    input             dbus_we_i,
-    input      [ 3:0] dbus_wstrb_i,
-    input      [31:0] dbus_wdata_i,
-    input             dm_hart_halted_i,
-    input             debug_mode_i,
-    input      [31:0] dm_acc_rdata_i,
-    input             dm_acc_err_i,
-    input      [31:0] dbg_pc_i,
-    input      [31:0] dbg_instr_i,
-    input      [ 2:0] dbg_state_i,
+    input  wire        trap_i,
+    input  wire        core_wfi_i,
+    input  wire        ibus_req_i,
+    input  wire [31:0] ibus_addr_i,
+    input  wire        dbus_req_i,
+    input  wire [31:0] dbus_addr_i,
+    input  wire        dbus_we_i,
+    input  wire [ 3:0] dbus_wstrb_i,
+    input  wire [31:0] dbus_wdata_i,
+    input  wire        dm_hart_halted_i,
+    input  wire        debug_mode_i,
+    input  wire [31:0] dm_acc_rdata_i,
+    input  wire        dm_acc_err_i,
+    input  wire [31:0] dbg_pc_i,
+    input  wire [31:0] dbg_instr_i,
+    input  wire [ 2:0] dbg_state_i,
 
     // ---- control / status ----
-    input             test_mode_i,        // scan/test: comparison masked
-    input             selftest_i,         // 1-cycle pulse: flip one compared bit (rotating index)
-    input             err_clr_i,          // clear the sticky error (system reset also clears it)
-    output            cmp_en_o,           // comparison active
-    output     [ 1:0] err_o,              // dual rail: 2'b01 = no error, anything else = error
-    output            err_pulse_o         // raw mismatch, one cycle per mismatching cycle
+    input  wire        test_mode_i,        // scan/test: comparison masked
+    input  wire        selftest_i,         // 1-cycle pulse: flip one compared bit (rotating index)
+    input  wire        err_clr_i,          // clear the sticky error (system reset also clears it)
+    output wire        cmp_en_o,           // comparison active
+    output wire [ 1:0] err_o,              // dual rail: 2'b01 = no error, anything else = error
+    output wire        err_pulse_o         // raw mismatch, one cycle per mismatching cycle
 );
 
-    localparam integer IW = 156;   // input vector width
+    localparam integer IW = 163;   // input vector width
     localparam integer OW = 207;   // compared output vector width
+
+    initial if (OFFSET < 1 || OFFSET > 3) begin
+        $display("cpu_m1_lockstep: OFFSET must be 1..3 (got %0d)", OFFSET); $finish;
+    end
 
     // ------------------------------------------------------------------ inputs
     wire [IW-1:0] in_vec = {
+        dbus_err_i, ibus_err_i,
+        nmi_i,
         main_clk_en_i,
-        bp_pred_taken_i, bp_pred_target_i,
-        ibus_ready_i, ibus_rdata_i,
-        dbus_ready_i, dbus_rdata_i,
+        bp_pred_taken_i, bp_pred_target_i, bp_pred_slot_i, bp_pred_len32_i,
+        ibus_gnt_i, ibus_ready_i, ibus_rdata_i,
+        dbus_gnt_i, dbus_ready_i, dbus_rdata_i,
         irq_external_pulse_i, mtip_i, msip_i, meip_i,
         dm_halt_req_i, dm_resume_req_i,
         dm_acc_en_i, dm_acc_write_i, dm_acc_regno_i, dm_acc_wdata_i
@@ -113,15 +130,16 @@ module cpu_m1_lockstep #(
     end
     wire [IW-1:0] s_in = ~in_dly_n[OFFSET-1];
 
-    wire        s_clk_en, s_bp_taken;
+    wire        s_dbus_err, s_ibus_err, s_nmi, s_clk_en, s_bp_taken, s_bp_slot, s_bp_len32;
     wire [31:0] s_bp_target;
-    wire        s_ibus_ready, s_dbus_ready;
+    wire        s_ibus_gnt, s_ibus_ready, s_dbus_gnt, s_dbus_ready;
     wire [31:0] s_ibus_rdata, s_dbus_rdata;
     wire        s_irq_ext, s_mtip, s_msip, s_meip;
     wire        s_halt_req, s_resume_req, s_acc_en, s_acc_write;
     wire [15:0] s_acc_regno;
     wire [31:0] s_acc_wdata;
-    assign {s_clk_en, s_bp_taken, s_bp_target, s_ibus_ready, s_ibus_rdata, s_dbus_ready, s_dbus_rdata,
+    assign {s_dbus_err, s_ibus_err, s_nmi, s_clk_en, s_bp_taken, s_bp_target, s_bp_slot, s_bp_len32,
+            s_ibus_gnt, s_ibus_ready, s_ibus_rdata, s_dbus_gnt, s_dbus_ready, s_dbus_rdata,
             s_irq_ext, s_mtip, s_msip, s_meip, s_halt_req, s_resume_req,
             s_acc_en, s_acc_write, s_acc_regno, s_acc_wdata} = s_in;
 
@@ -144,30 +162,29 @@ module cpu_m1_lockstep #(
     wire        s_hart_halted, s_debug_mode, s_acc_err;
     wire [31:0] s_acc_rdata, s_dbg_pc, s_dbg_instr;
     wire [ 2:0] s_dbg_state;
-    wire        s_bp_o_unused;
-    wire [31:0] s_bp_tgt_o_unused;
 
     cpu_m1_top #(
-        .RESET_PC(RESET_PC), .RV32A(RV32A), .PMP_ENTRIES(PMP_ENTRIES),
-        .PMP_GRANULARITY(PMP_GRANULARITY), .MIMPID(MIMPID),
-        .BP_EXTERNAL(SHADOW_BP ? 0 : 1)
+        .RESET_PC(RESET_PC), .RV32A(RV32A), .PMP_ENTRIES(PMP_ENTRIES), .PMP_GRANULARITY(PMP_GRANULARITY),
+        .NMI_EN(NMI_EN), .NMI_CAUSE(NMI_CAUSE), .MIMPID(MIMPID), .BUS_ERR_EN(BUS_ERR_EN),
+        .BTB_ENTRIES(BTB_ENTRIES), .BP_EXTERNAL(SHADOW_BP ? 0 : 1)
     ) u_shadow (
         .clk(shadow_clk_i), .resetn(shadow_resetn), .reset_pc(reset_pc_i),
         .trap(s_trap), .core_wfi(s_core_wfi),
-        .ibus_req(s_ibus_req), .ibus_addr(s_ibus_addr),
-        .ibus_ready(s_ibus_ready), .ibus_rdata(s_ibus_rdata),
+        .ibus_req(s_ibus_req), .ibus_addr(s_ibus_addr), .ibus_gnt(s_ibus_gnt),
+        .ibus_ready(s_ibus_ready), .ibus_rdata(s_ibus_rdata), .ibus_err(s_ibus_err),
         .dbus_req(s_dbus_req), .dbus_addr(s_dbus_addr), .dbus_we(s_dbus_we),
-        .dbus_wstrb(s_dbus_wstrb), .dbus_wdata(s_dbus_wdata),
-        .dbus_ready(s_dbus_ready), .dbus_rdata(s_dbus_rdata),
-        .irq_external_pulse(s_irq_ext), .mtip(s_mtip), .msip(s_msip), .meip(s_meip),
+        .dbus_wstrb(s_dbus_wstrb), .dbus_wdata(s_dbus_wdata), .dbus_gnt(s_dbus_gnt),
+        .dbus_ready(s_dbus_ready), .dbus_rdata(s_dbus_rdata), .dbus_err(s_dbus_err),
+        .irq_external_pulse(s_irq_ext), .mtip(s_mtip), .msip(s_msip), .meip(s_meip), .nmi_i(s_nmi),
         .dm_halt_req(s_halt_req), .dm_resume_req(s_resume_req),
         .dm_hart_halted(s_hart_halted), .debug_mode(s_debug_mode),
         .dm_acc_en(s_acc_en), .dm_acc_write(s_acc_write),
         .dm_acc_regno(s_acc_regno), .dm_acc_wdata(s_acc_wdata),
         .dm_acc_rdata(s_acc_rdata), .dm_acc_err(s_acc_err),
         .dbg_pc(s_dbg_pc), .dbg_instr(s_dbg_instr), .dbg_state(s_dbg_state),
-        .bp_pred_taken_o(s_bp_o_unused), .bp_pred_target_o(s_bp_tgt_o_unused),
-        .bp_ext_taken_i(s_bp_taken), .bp_ext_target_i(s_bp_target)
+        .bp_pred_taken_o(), .bp_pred_target_o(), .bp_pred_slot_o(), .bp_pred_len32_o(),
+        .bp_ext_taken_i(s_bp_taken), .bp_ext_target_i(s_bp_target),
+        .bp_ext_slot_i(s_bp_slot), .bp_ext_len32_i(s_bp_len32)
     );
 
     // ----------------------------------------------------------------- outputs
@@ -253,3 +270,4 @@ module cpu_m1_lockstep #(
     assign err_pulse_o = err_pulse_q;
 
 endmodule
+`default_nettype wire

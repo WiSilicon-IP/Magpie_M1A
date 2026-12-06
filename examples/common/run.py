@@ -62,7 +62,7 @@ try:
         if run(cmd,build/'vcs.stdout',build): fail('simulator build; see build/%s/vcs.stdout' % mem)
     # Use the shared throttle in the development workspace; delivered copies
     # fall back to the same load-average rule without site-specific files.
-    throttle = root/'tools/env'
+    throttle = root/'flow/lib'
     if (throttle/'throttle.py').exists():
         sys.dont_write_bytecode = True
         sys.path.insert(0,str(throttle))

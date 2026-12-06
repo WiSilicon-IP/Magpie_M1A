@@ -177,9 +177,10 @@ module tb_ras_recovery_coverage;
                 ras_edge_push = 1'b0;
                 ras_edge_pop = 1'b0;
                 @(posedge clk);
-                if (u_ras_edge.ptr !== 3'd0 || u_ras_edge.stack[0] !== 32'h1111_1111) begin
-                    $display("FAIL: empty push+pop edge ptr=%0d stack0=%08x",
-                             u_ras_edge.ptr, u_ras_edge.stack[0]);
+                // 同拍 push+pop 依程式順序為「先 push 再 pop」：空 stack 仍為空
+                if (u_ras_edge.ptr !== 3'd0 || u_ras_edge.count !== 4'd0 || u_ras_edge.ras_valid !== 1'b0) begin
+                    $display("FAIL: empty push+pop edge ptr=%0d count=%0d valid=%b",
+                             u_ras_edge.ptr, u_ras_edge.count, u_ras_edge.ras_valid);
                     $fatal(1);
                 end
 
@@ -201,8 +202,9 @@ module tb_ras_recovery_coverage;
                 ras_edge_push = 1'b0;
                 ras_edge_pop = 1'b0;
                 @(posedge clk);
-                if (u_ras_edge.ptr !== 3'd1 || ras_edge_top !== 32'h3333_3333) begin
-                    $display("FAIL: non-empty push+pop replace edge ptr=%0d top=%08x",
+                // 非空時同拍 push+pop 不得蓋掉呼叫者的返回位址
+                if (u_ras_edge.ptr !== 3'd1 || ras_edge_top !== 32'h2222_2222) begin
+                    $display("FAIL: non-empty push+pop keep-top edge ptr=%0d top=%08x",
                              u_ras_edge.ptr, ras_edge_top);
                     $fatal(1);
                 end

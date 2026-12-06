@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magpie_M1A 版本一覽</title>
+<meta name="magpie:doc" content="versions-errata">
+<meta name="magpie:ip" content="magpie_m1a">
+<meta name="magpie:version" content="2026-11-26">
+<style>
+:root{--bg:#ffffff;--fg:#1b2026;--muted:#5b6672;--line:#d6dbe0;--panel:#f5f7f8;--accent:#0f6e6a;
+--ok:#2d7a3a;--okbg:#e3f2e5;--warn:#a45a00;--warnbg:#fbefdc;--bad:#b0322b;--badbg:#f8e4e2}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--fg:#e4e8ec;--muted:#9aa5b0;--line:#2e3740;--panel:#1b2127;
+--accent:#4cc2b9;--ok:#6fcf7e;--okbg:#173320;--warn:#f0a94a;--warnbg:#3a2a12;--bad:#f07a72;--badbg:#3d1c1a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.65 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+main{max-width:1060px;margin:0 auto;padding:28px 16px 64px}
+header{border-bottom:2px solid var(--accent);padding-bottom:14px;margin-bottom:6px}
+.brand{font:600 12px/1 Consolas,monospace;letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+h1{font-size:28px;margin:6px 0 2px}
+.sub{color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--muted);margin-top:8px}
+h2{font-size:18px;margin:34px 0 10px;padding-top:6px;border-top:1px solid var(--line)}
+h2 .n{color:var(--accent);font-family:Consolas,monospace;margin-right:8px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--panel);color:var(--muted);font-size:12px;letter-spacing:.03em}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:5px;margin:8px 0}
+code{font-family:Consolas,"IBM Plex Mono",monospace;font-size:.9em}
+.chip{display:inline-block;font-size:11.5px;font-weight:700;padding:0 8px;border-radius:10px;line-height:20px;white-space:nowrap}
+.ok{background:var(--okbg);color:var(--ok)}.warn{background:var(--warnbg);color:var(--warn)}.bad{background:var(--badbg);color:var(--bad)}
+.note{background:var(--warnbg);border-radius:4px;padding:10px 14px}
+td.c{text-align:center}
+@media print{h2{break-after:avoid}.tw{break-inside:avoid}}
+</style>
+</head>
+<body><main>
+
+<header>
+  <div class="brand">Magpie_M1A · Release</div>
+  <h1>版本一覽</h1>
+  <div class="sub">CPU 核、參考 SoC 與各 IP 的版本，以及每一版修正了哪些 errata。errata 的完整描述、觸發條件與狀態以 <a href="../errata/index.html">Errata 一覽</a> 為準，本頁不重複。</div>
+  <div class="meta">
+    <span>更新 2026-11-30</span>
+    <span>CPU 現行版本 <span class="chip ok">v1.4（待 Hans 決定 tag）</span></span>
+    <span>前一版 <span class="chip bad">v1.3b</span></span>
+  </div>
+</header>
+
+<section id="cpu-versions">
+<h2><span class="n">1</span>CPU 核版本</h2>
+<div class="tw"><table>
+<tr><th>版本</th><th>狀態</th><th>內容</th><th>修正的 errata</th><th>依據</th></tr>
+<tr><td><b>v1.0</b></td><td><span class="chip bad">停用</span></td><td>舊環境凍結版（tag <code>m1a-rtl-freeze-v1.0</code>）</td><td>ERRATA-0001、0002（凍結前已修）</td><td>CPU datasheet 第 13 節</td></tr>
+<tr><td><b>v1.1</b></td><td><span class="chip bad">已被取代</span></td><td>取指位址 mux 改為 redirect 優先</td><td>ERRATA-0003</td><td><a href="../adr/0027-cpu-v1.1-errata-0003.html">ADR-0027</a></td></tr>
+<tr><td><b>v1.2</b></td><td><span class="chip bad">已被取代</span></td><td>中斷時 WB 指令照常 commit；CSR 寫後讀改為 stall；中斷進入時 mtval = 0；debug CSR 讀取改 <code>always @*</code>；SoC 的 mtip/msip/meip 進核前打一拍</td><td>ERRATA-0004、0005、0010</td><td><a href="../adr/0028-cpu-v1.2.html">ADR-0028</a></td></tr>
+<tr><td><b>v1.3a</b></td><td><span class="chip bad">已被取代</span></td><td>PMP 安全修正（鎖定 TOR、保留編碼、pmpcfg[6:5]、34 位元比較，形式驗證等價證明）；AMO 結果鎖存與 store 後不接中斷；非對齊 LR.W cause；debug 進入 cause/dpc（部分）。SoC：DTM 同步、DM 重置遮罩、PLIC/匯流排錯誤/WRAP 修正</td><td>ERRATA-0006、0007、0013～0016、0020、0008（部分）；SOC-ERRATA-0001～0003</td><td><a href="../adr/0029-cpu-v1.3a.html">ADR-0029</a></td></tr>
+<tr><td><b>v1.3b</b></td><td><span class="chip bad">已被取代</span></td><td>trigger 合法化、其餘 debug/AMO/CSR 修正、WFI 與需核准的 ISA/介面項目、DM SBA</td><td>ERRATA-0008（餘）、0009、0011、0012、0017～0019、0021～0024；SOC-ERRATA-0004～0007</td><td><a href="../errata/index.html">Errata 一覽</a></td></tr>
+<tr><td><b>v1.4</b></td><td><span class="chip ok">現行（develop）</span></td><td>BTB 預設改為 16 項直接映射（完整 tag、只在 taken 配置；設 64/2/26/0 即為 v1.3b 行為）；SoC 記憶體快速路徑 <code>MEM_FASTPATH</code>；<code>.rodata</code> 在開機時複製到 SRAM；trigger 移除 debug CSR 寫入旁路（修 dm_acc_regno→dm_acc_rdata 的 I2O 時序）；fault gate 加入 chaos 5/mode 0 以維持 alu:wb_irq 覆蓋</td><td>無新增；ERRATA-0029（RV32A=1 的 LR/SC 與舊 BTB 項目）<b>尚未修正</b>，預設 RV32A=0 不受影響</td><td><a href="../adr/0031-cpu-v1.4-btb-fastpath.html">ADR-0031</a>、<a href="../adr/0035-rodata-copied-to-sram.html">ADR-0035</a></td></tr>
+</table></div>
+<p>交付預設組態為 <code>RV32A=0</code>、<code>PMP_ENTRIES=0</code>（<code>config/magpie_soc.json</code>）。v1.3 規劃中的 errata 有不少只在 <code>RV32A=1</code> 或 <code>PMP_ENTRIES=4/8</code> 出現，哪一個組態受影響見 errata 一覽的「組態」欄。</p>
+</section>
+
+<section id="v12-verification">
+<h2><span class="n">2</span>v1.2 驗證摘要</h2>
+<p>依 <a href="../adr/0028-cpu-v1.2.html">ADR-0028</a>：合併門檻 <code>tools/run_merge_gate.sh</code>（完整模式）通過；非同步中斷 riscv-dv lockstep 406,109 條指令、2,044 次中斷、0 分歧；長跑 107/107 seeds（預設組態）；套用到 develop 後 quick gate 9/9 PASS。完整數字與證據路徑見 ADR 與 <a href="../datasheet/magpie_m1a_cpu_datasheet.html#verification">CPU datasheet 第 10 節</a>。</p>
+<p class="note">v1.2 的副作用：連續 CSR 寫入會延後中斷（120 條連續 csrw 約 107 拍），CSR 寫後立刻讀同一 CSR 多 1–2 拍。v1.3 會把延後範圍縮小到 trap 相關 CSR。</p>
+</section>
+
+<section id="soc-versions">
+<h2><span class="n">3</span>SoC 與 IP 版本</h2>
+<div class="tw"><table>
+<tr><th>元件</th><th>版本</th><th>文件</th></tr>
+<tr><td>參考 SoC <code>magpie_soc_top</code>（含 CPU v1.2）</td><td>見 SoC datasheet 標頭</td><td><a href="../datasheet/magpie_m1a_soc_datasheet.html">SoC datasheet</a></td></tr>
+<tr><td>AXI crossbar <code>axi_xbar</code>、AXI→APB bridge <code>axi2apb</code></td><td>見各 <code>ip.json</code></td><td><code>ip/bus/*/docs/</code></td></tr>
+<tr><td>APB 周邊 UART / I2C / SPI / GPIO / Timer / WDT / CAN</td><td>見各 <code>ip.json</code></td><td><code>ip/periph/apb_*/docs/*_datasheet.html</code></td></tr>
+<tr><td>記憶體 <code>soc_mem</code></td><td>見 <code>ip/sys/soc_mem/docs/</code></td><td><code>ip/sys/soc_mem/docs/</code></td></tr>
+</table></div>
+<p>機器可讀的版本來源：根目錄 <code>ip.json</code>（CPU）、<code>config/magpie_soc.json</code>（SoC 組態）、各 IP 的 <code>ip.json</code>；IP-XACT 的版本由 <code>config/magpie_soc.json</code> 產生。</p>
+</section>
+
+<section id="known-limits">
+<h2><span class="n">4</span>不屬於 errata 的已知限制</h2>
+<ul>
+  <li>CPU 沒有匯流排錯誤輸入：SLVERR / DECERR 不產生精確的 access fault，SoC 由 SYSCTL 記錄並經 PLIC source 8 中斷（非精確）。</li>
+  <li>非法 16-bit 指令的 <code>mtval</code> 寫 0，非法 32-bit 指令寫指令內容（皆符合 privileged spec）。</li>
+  <li>只有 M-mode；<code>WFI</code>、<code>ECALL</code>、<code>EBREAK</code> 在 M1A 上是非法指令；<code>mtvec</code> 只支援 direct 模式。</li>
+  <li>DRAFT - pending Hans：I-cache / XIP refill 錯誤（flash line CRC 錯或匯流排錯誤）以 0 字組加 safety_evt[6]/[3] 交付，核心觸發 illegal-instruction 例外（mcause=2），不是 access fault；失敗的 line 不配置。見 SOC-ERRATA-0012、HSR-XIP-03、AOU-XIP-1。其他限制：safety_inj[3]/[6] 未接線；cache en/inv/clr 固定（無 SYSCTL 暫存器）；FMEDA 對 refill 錯誤路徑的涵蓋率尚待降低或限定（open item，未給數字）；SpyGlass CDC Reset_check07（xip_qspi_regs r_ctrl_crc_en）仍為 open。</li>
+  <li><code>PMP_ENTRIES</code> 只支援 0、4、8（ADR-0024）。匯流排單一 outstanding。</li>
+</ul>
+</section>
+
+<section id="revision">
+<h2><span class="n">5</span>修訂紀錄</h2>
+<div class="tw"><table>
+<tr><th>日期</th><th>內容</th></tr>
+<tr><td>2026-11-30</td><td>v2.0 文件定稿：故障注入 88,400 次（CPU / lockstep / I-cache 無逃逸；WDT、SYS、ECC 與無機制 partition 有 residual，見 SoC datasheet 第 10 節）；頻率建議 450 MHz，後端未做，v2.0 post-route LVT+SVT 僅為未收斂參考；<strong>由使用者最後決定是否重做</strong></td></tr>
+<tr><td>2026-11-30</td><td>新增 v2.0 已知限制：I-cache/XIP refill 錯誤交付方式（DRAFT - pending Hans，SOC-ERRATA-0012）</td></tr>
+<tr><td>2026-11-30</td><td>CPU v1.4 併入 develop 成為現行版：簽核重跑（DC + Formality、SBY、FPV、debug 回歸）與完整 merge gate 通過；CoreMark 以現有架構的量測數字呈現（見 CPU datasheet 第 9 節）</td></tr>
+<tr><td>2026-11-26</td><td>初版：v1.0–v1.3 版本表與 errata 表</td></tr>
+<tr><td>2026-11-26</td><td>CPU v1.3a（ADR-0029）併入 develop，成為現行版</td></tr>
+<tr><td>2026-11-26</td><td>CPU v1.2 成為現行交付版；errata 細節改以 Errata 一覽為唯一來源，本頁只留版本對照</td></tr>
+</table></div>
+</section>
+
+</main></body>
+</html>

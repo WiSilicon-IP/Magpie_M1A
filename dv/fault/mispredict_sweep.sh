@@ -13,7 +13,7 @@
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 T=${1:?legacy test}; W=$(readlink -m "${2:-$ROOT/flow/sim/work/sweep/$T}"); G=${3:-8}
-source "$ROOT/tools/env/env.sh" >/dev/null
+source "$ROOT/flow/lib/env.sh" >/dev/null
 export MAGPIE_ROOT=$ROOT
 rm -rf "$W"; mkdir -p "$W"
 export PATH="$ROOT/dv/fault/shim:$PATH" FAULT_VCS_ADD="$ROOT/dv/fault/bp_chaos_bind.sv"

@@ -10,18 +10,21 @@
 #   -r NAME  : result directory name (default "dev")
 #   -g REV   : take rtl/ from git revision REV (default: working tree rtl/); e.g. -r v11 -g aab6e1b
 #   FPV_OVERLAY="a.v b.v" : replace rtl files by basename (candidate fixes), rtl/ is never touched
-#   jobs   : core_a0p0 core_a0p8 core_a1p0 core_a1p8 pmp_ref csr_blk  (or "all")
+#   jobs   : pmp_ref csr_blk lockstep_cmp ecc_codec  (or "all")
+#   M1A v2.0: the 4-stage core harness (core_*, core_bpfree_*, unr_*) is retired; the 3-stage core
+#   properties live in formal/cpu (run.sh).
 #
 # Results: build/formal/fpv/<rtl>/<job>_<mode>/  + build/formal/fpv/<rtl>/summary.tsv
 # Tools : $FPV_OSS (default ~/tools/oss/oss-cad-suite) — OSS CAD Suite, user install, no sudo.
-# Load  : honours tools/env/throttle.sh (magpie_throttle) and runs every solver under nice.
+# Load  : honours flow/lib/throttle.sh (magpie_throttle) and runs every solver under nice.
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 FPV="$ROOT/formal/fpv"
 OSS="${FPV_OSS:-$HOME/tools/oss/oss-cad-suite}"
+[ -x "$OSS/bin/sby" ] || OSS="$ROOT/../../tools/oss/oss-cad-suite"   # project-tree install
 export PATH="$OSS/bin:$PATH"
 # shellcheck disable=SC1091
-source "$ROOT/tools/env/throttle.sh"
+source "$ROOT/flow/lib/throttle.sh"
 
 REV=dev; GITREV=""; DEPTH=""; MODE=bmc; ENGINE=""; DEFS=(); TIMEOUT="${FPV_TIMEOUT:-7200}"
 while getopts "r:g:d:m:e:D:t:" o; do
@@ -32,7 +35,7 @@ while getopts "r:g:d:m:e:D:t:" o; do
 done
 shift $((OPTIND-1))
 JOBS=("$@"); [ ${#JOBS[@]} -eq 0 ] && JOBS=(all)
-[ "${JOBS[0]}" = all ] && JOBS=(pmp_ref csr_blk core_a0p0 core_a0p8 core_a1p0)
+[ "${JOBS[0]}" = all ] && JOBS=(pmp_ref csr_blk lockstep_cmp ecc_codec)
 
 command -v sby >/dev/null || { echo "sby not found (FPV_OSS=$OSS)"; exit 127; }
 
@@ -56,30 +59,16 @@ for ov in ${FPV_OVERLAY:-}; do cp "$ov" "$RTL/$(basename "$ov")" || exit 4; echo
 perl -pi -e "s/\bfunction\s+(?!automatic)/function automatic /" "$RTL"/*.v
 
 defs_slang=""; for d in "${DEFS[@]:-}"; do [ -n "$d" ] && defs_slang+=" -D $d"; done
-CORE_SRC="rtl/def.vh rtl/rfu.v rtl/alu.v rtl/bmu.v rtl/idu.v rtl/ifu.v rtl/lsu.v rtl/csr.v rtl/trigger.v rtl/mul.v rtl/div.v rtl/forward.v rtl/hazard.v rtl/bp.v rtl/ras.v rtl/cdec.v rtl/pmp.v rtl/core.v"
+# Core sources = rtl/core.f (the 3-stage core without the cpu_m1_top wrapper).
+CORE_SRC=$(grep -E '^rtl/.*\.(v|vh)$' "$ROOT/rtl/core.f" | tr '\n' ' ')
 
 mk_sby() {  # job mode depth engine -> stdout
-  local job=$1 mode=$2 depth=$3 engine=$4 top params files script extra="" post=""
+  local job=$1 mode=$2 depth=$3 engine=$4 top params files script post=""
   case $job in
-    core_a*p*)
-      local a=${job#core_a}; a=${a%%p*}; local p=${job##*p}
-      top=fv_core; params="-G RV32A=$a -G PMP_ENTRIES=$p"
-      files="$CORE_SRC core/fv_core.sv core/core_props.sv core/async_ready_props.sv" ;;
-    unr_a*p*)
-      local a=${job#unr_a}; a=${a%%p*}; local p=${job##*p}
-      top=fv_core; params="-G RV32A=$a -G PMP_ENTRIES=$p -D FV_UNR"
-      files="$CORE_SRC core/fv_core.sv core/core_props.sv ${UNR_PROPS:-unr/unr_props.sv}" ;;
     pmp_ref)
-      top=fv_pmp; params=""; files="rtl/def.vh rtl/pmp.v pmp/fv_pmp.sv"; extra="pmp.v" ;;
+      top=fv_pmp; params=""; files="rtl/def.vh rtl/pmp.v pmp/fv_pmp.sv" ;;
     csr_blk)
       top=fv_csr; params="-G PMP_ENTRIES=8"; files="rtl/def.vh rtl/csr.v csr/fv_csr.sv" ;;
-    core_bpfree_a*p*)
-      # Lockstep gate G0: the branch predictor outputs are cut points (free inputs), so the core
-      # properties must hold for ANY prediction — the predictor is a hint outside the sphere of replication.
-      local a=${job#core_bpfree_a}; a=${a%%p*}; local p=${job##*p}
-      top=fv_core; params="-G RV32A=$a -G PMP_ENTRIES=$p"
-      files="$CORE_SRC core/fv_core.sv core/core_props.sv core/async_ready_props.sv"
-      post=$'cutpoint w:u_core.bp_predict_taken w:u_core.bp_predict_target\nopt_clean' ;;
     lockstep_cmp)
       # Lockstep comparator / error logic with the shadow core's outputs as cut points.
       top=fv_lockstep; params=""
@@ -101,7 +90,7 @@ $engine
 
 [script]
 plugin -i slang
-read_slang -D SYNTHESIS -D FORMAL$defs_slang -I . --top $top $params ${extra:-} $(for f in $files; do echo -n "$(basename "$f") "; done | sed 's/def.vh //; s/pmp.v //')
+read_slang -D SYNTHESIS -D FORMAL$defs_slang -I . --top $top $params $(for f in $files; do echo -n "$(basename "$f") "; done | sed 's/def.vh //')
 ${FPV_SCRIPT_PRE:-}
 prep -top $top
 ${post:-}
@@ -115,8 +104,7 @@ EOF
 SUM="$OUT/summary.tsv"
 for job in "${JOBS[@]}"; do
   case $job in
-    core_*|unr_*) d=${DEPTH:-20} ;;
-    *)      d=${DEPTH:-4} ;;
+    *) d=${DEPTH:-4} ;;
   esac
   case $MODE in
     bmc)   e=${ENGINE:-"smtbmc --keep-going bitwuzla"} ;;

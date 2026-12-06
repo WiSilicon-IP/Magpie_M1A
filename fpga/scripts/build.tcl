@@ -34,6 +34,7 @@ if {$ps_bd} {
     generate_target all $bd
     read_verilog [make_wrapper -files $bd -top]
     set hwh [glob -nocomplain $outdir/bd/magpie_ps/hw_handoff/*.hwh]
+    lappend generics CLK_HZ=[expr {int($vco_mhz * 1e6 + 0.5)}]
 } else {
     lappend generics CLK_DIV=$clk_div
 }

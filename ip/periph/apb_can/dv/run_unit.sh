@@ -5,7 +5,7 @@ set -e
 IP=apb_can
 ROOT=$(cd "$(dirname "$0")/../../../.." && pwd)
 export IP_DIR=$ROOT/ip/periph/$IP
-[ -f "$ROOT/tools/env/env.sh" ] && source "$ROOT/tools/env/env.sh" >/dev/null 2>&1 || true
+[ -f "$ROOT/flow/lib/env.sh" ] && source "$ROOT/flow/lib/env.sh" >/dev/null 2>&1 || true
 W=$IP_DIR/work; mkdir -p $W; cd $W
 # APB BFM: testbench/common/apb_if.sv (from lane/tbref until merged)
 APBIF=$ROOT/testbench/common

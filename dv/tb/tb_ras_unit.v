@@ -7,6 +7,7 @@ module tb_ras_unit;
     reg         clk;
     reg         resetn;
     wire [31:0] ras_top;
+    wire        ras_valid;
     reg         push;
     reg  [31:0] push_val;
     reg         pop;
@@ -17,6 +18,7 @@ module tb_ras_unit;
 
     reg [31:0] g_stack [0:7];
     reg [2:0]  g_ptr;
+    reg [3:0]  g_cnt;   // 有效項數 0..8（飽和）
 
     reg [31:0] addr_memmap [0:15];
     reg [31:0] full_range_patterns [0:5];
@@ -25,6 +27,7 @@ module tb_ras_unit;
         .clk(clk),
         .resetn(resetn),
         .ras_top(ras_top),
+        .ras_valid(ras_valid),
         .push(push),
         .push_val(push_val),
         .pop(pop)
@@ -37,7 +40,7 @@ module tb_ras_unit;
 
     function [31:0] golden_top;
         begin
-            golden_top = (g_ptr == 3'd0) ? 32'h0000_0000 : g_stack[g_ptr - 3'd1];
+            golden_top = (g_cnt == 4'd0) ? 32'h0000_0000 : g_stack[g_ptr - 3'd1];
         end
     endfunction
 
@@ -45,10 +48,10 @@ module tb_ras_unit;
         input [8*80-1:0] tag;
         begin
             vectors = vectors + 1;
-            if (ras_top !== golden_top()) begin
+            if (ras_top !== golden_top() || ras_valid !== (g_cnt != 4'd0)) begin
                 errors = errors + 1;
-                $error("FAIL[%0d] %0s ras_top got=%h exp=%h ptr=%0d",
-                       vectors, tag, ras_top, golden_top(), g_ptr);
+                $error("FAIL[%0d] %0s ras_top got=%h exp=%h valid got=%b cnt=%0d ptr=%0d",
+                       vectors, tag, ras_top, golden_top(), ras_valid, g_cnt, g_ptr);
             end
         end
     endtask
@@ -57,21 +60,16 @@ module tb_ras_unit;
         input        do_push;
         input [31:0] val;
         input        do_pop;
-        reg [2:0] top_idx;
         begin
-            top_idx = g_ptr - 3'd1;
-            if (do_push && do_pop) begin
-                if (g_ptr != 3'd0) begin
-                    g_stack[top_idx] = val;
-                end else begin
-                    g_stack[0] = val;
-                end
-            end else if (do_push) begin
+            // 同拍 push+pop = 先 push（EX 的 JAL ra）再 pop（IF 的 RET）：stack 不變
+            if (do_push && !do_pop) begin
                 g_stack[g_ptr] = val;
-                g_ptr = g_ptr + 3'd1;
-            end else if (do_pop) begin
-                if (g_ptr != 3'd0) begin
+                g_ptr = g_ptr + 3'd1;                 // 滿時覆寫最舊項
+                if (g_cnt != 4'd8) g_cnt = g_cnt + 4'd1;
+            end else if (do_pop && !do_push) begin
+                if (g_cnt != 4'd0) begin
                     g_ptr = g_ptr - 3'd1;
+                    g_cnt = g_cnt - 4'd1;
                 end
             end
         end
@@ -104,6 +102,7 @@ module tb_ras_unit;
             push_val = 32'h0000_0000;
             pop      = 1'b0;
             g_ptr    = 3'd0;
+            g_cnt    = 4'd0;
             for (i = 0; i < 8; i = i + 1) begin
                 g_stack[i] = 32'h0000_0000;
             end
@@ -154,6 +153,7 @@ module tb_ras_unit;
             g_stack[i] = 32'h0000_0000;
         end
         g_ptr = 3'd0;
+        g_cnt = 4'd0;
 
         reset_dut();
 
@@ -180,14 +180,25 @@ module tb_ras_unit;
                         "fixed full-range push payload");
         end
 
-        // Fill all eight storage slots. The implemented 3-bit pointer wraps to
-        // zero on the eighth push, so ras_top reflects the RTL's empty encoding.
+        // 前面的 payload sweep 已讓 stack 飽和（count=8）。先 pop 到空，
+        // 再從空開始逐層檢查深度 7／8／9 的邊界。
         for (i = 0; i < 8; i = i + 1) begin
-            drive_cycle(1'b1, addr_memmap[i], 1'b0, "depth-8 fill / pointer wrap");
+            drive_cycle(1'b0, 32'h0000_0000, 1'b1, "drain saturated stack");
         end
+        drive_cycle(1'b0, 32'h0000_0000, 1'b1, "empty pop no-op");
 
-        // Empty pop is a no-op and keeps ras_top at zero.
-        drive_cycle(1'b0, 32'h0000_0000, 1'b1, "empty pop no-op after wrap");
+        // 深度 8：第 8 次 push 後 top 必須是第 8 個值、valid=1（舊版會回到空）。
+        for (i = 0; i < 8; i = i + 1) begin
+            drive_cycle(1'b1, addr_memmap[i], 1'b0, "depth-8 fill keeps top valid");
+        end
+        for (i = 0; i < 8; i = i + 1) begin
+            drive_cycle(1'b0, 32'h0000_0000, 1'b1, "pop all 8 from full");
+        end
+        drive_cycle(1'b0, 32'h0000_0000, 1'b1, "empty pop no-op after full drain");
+
+        // 零位址是合法返回位址：push 0 後 valid=1、top=0。
+        drive_cycle(1'b1, 32'h0000_0000, 1'b0, "push zero address is valid");
+        drive_cycle(1'b0, 32'h0000_0000, 1'b1, "pop zero address back to empty");
 
         // Push and pop seven visible entries to verify LIFO behavior while ptr
         // is non-zero, covering every non-empty top index.
@@ -198,21 +209,28 @@ module tb_ras_unit;
             drive_cycle(1'b0, 32'h0000_0000, 1'b1, "visible pop for LIFO sweep");
         end
 
-        // Wrap/overwrite: push through slot 7 and then back to slot 0/1.
+        // 深度 9／10：覆寫最舊項後，pop 8 次依序取回最新的 8 個值，第 9 次為空。
         for (i = 0; i < 10; i = i + 1) begin
             drive_cycle(1'b1, addr_memmap[(i * 3) & 4'hf], 1'b0,
                         "push 9-10 circular overwrite sweep");
         end
+        for (i = 0; i < 9; i = i + 1) begin
+            drive_cycle(1'b0, 32'h0000_0000, 1'b1, "pop after overwrite (newest 8, then empty)");
+        end
+        for (i = 0; i < 3; i = i + 1) begin
+            drive_cycle(1'b1, addr_memmap[i + 4], 1'b0, "refill before same-cycle checks");
+        end
 
-        // Same-cycle push+pop replaces the current top when non-empty.
-        drive_cycle(1'b1, 32'h0000_2A54, 1'b1, "same-cycle replace non-empty top");
+        // 同拍 push+pop：stack 不變（呼叫者的返回位址不得被蓋掉）。
+        drive_cycle(1'b1, 32'h0000_2A54, 1'b1, "same-cycle push-pop keeps non-empty stack");
 
         // Pop back to zero, then same-cycle push+pop from empty covers slot 0
         // write with ptr unchanged and visible top still zero.
         for (i = 0; i < 2; i = i + 1) begin
             drive_cycle(1'b0, 32'h0000_0000, 1'b1, "pop toward empty before empty both");
         end
-        drive_cycle(1'b1, 32'h0000_15A8, 1'b1, "same-cycle push-pop empty");
+        drive_cycle(1'b0, 32'h0000_0000, 1'b1, "pop to empty");
+        drive_cycle(1'b1, 32'h0000_15A8, 1'b1, "same-cycle push-pop empty stays empty");
         drive_cycle(1'b0, 32'h0000_0000, 1'b1, "empty pop final");
 
         if (errors == 0) begin

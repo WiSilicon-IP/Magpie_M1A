@@ -16,12 +16,13 @@ ${MAGPIE_HOME}/rtl/forward.v
 ${MAGPIE_HOME}/rtl/hazard.v
 ${MAGPIE_HOME}/rtl/bp.v
 ${MAGPIE_HOME}/rtl/ras.v
+${MAGPIE_HOME}/rtl/bp_fa.v
+${MAGPIE_HOME}/rtl/fetch.v
+${MAGPIE_HOME}/rtl/ibus_pipe2legacy.v
 ${MAGPIE_HOME}/rtl/cdec.v
 ${MAGPIE_HOME}/rtl/pmp.v
 ${MAGPIE_HOME}/rtl/core.v
 ${MAGPIE_HOME}/rtl/cpu_m1_top.v
-${MAGPIE_HOME}/rtl/cpu_m1_lockstep.v
-${MAGPIE_HOME}/rtl/cpu_m1_dcls_top.v
 ${MAGPIE_HOME}/rtl/axil_bridge.v
 ${MAGPIE_HOME}/rtl/soc/clint.v
 ${MAGPIE_HOME}/rtl/soc/dm.v
@@ -56,11 +57,8 @@ ${MAGPIE_HOME}/ip/periph/apb_can/rtl/apb_can.v
 ${MAGPIE_HOME}/soc/rtl/soc_mem.v
 ${MAGPIE_HOME}/ip/sys/soc_mem/rtl/magpie_spram_model.v
 ${MAGPIE_HOME}/ip/sys/soc_mem/rtl/soc_mem_t28.v
-${MAGPIE_HOME}/ip/sys/soc_mem/rtl/soc_secded_39_32.v
-${MAGPIE_HOME}/ip/sys/soc_mem/rtl/soc_mem_ecc.v
 ${MAGPIE_HOME}/soc/rtl/soc_rstgen.v
 ${MAGPIE_HOME}/soc/rtl/axi4_to_reg.v
 ${MAGPIE_HOME}/soc/rtl/soc_plic.v
-${MAGPIE_HOME}/soc/rtl/soc_icg.v
 ${MAGPIE_HOME}/soc/rtl/soc_sysctl.v
 ${MAGPIE_HOME}/soc/rtl/magpie_soc_top.v

@@ -10,7 +10,7 @@ IP=${1:?usage: run_vcs.sh <ip> [--cov]}
 COV=${2:-}
 ROOT=$(cd "$(dirname "$0")/../../../.." && pwd)   # package root, script-relative
 cd "$ROOT"
-[ -f tools/env/env.sh ] && source tools/env/env.sh >/dev/null
+[ -f flow/lib/env.sh ] && source flow/lib/env.sh >/dev/null
 PY=${PYTHON:-python3}
 IPD=ip/periph/$IP
 B=build/sim/$IP

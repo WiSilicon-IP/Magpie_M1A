@@ -2,7 +2,7 @@
 # DC trial synthesis for the bus-line IPs (indicative only, not sign-off)
 #   cd ip/bus/axi_xbar/syn && TOP=<axi_xbar|axi2apb|bus_sys> dc_shell -f dc.tcl
 # Library: 28 nm STDCELL_SVT, SS 0.81 V 125 C (decision D5), from
-#          the site tech config (tech/*.cfg, not delivered) via tools/env/env.sh (LIB_NLDM, LIB_SS).
+#          the site tech config (tech/*.cfg, not delivered) via flow/lib/env.sh (LIB_NLDM, LIB_SS).
 # Clock  : PERIOD (ns, default 1.40 = ~714 MHz, M1A core class)
 # I/O    : input/output delay = 30 % of period on all ports (block budget)
 # =============================================================================
@@ -20,7 +20,7 @@ set_app_var target_library $lib
 set_app_var link_library   [list * $lib]
 
 define_design_lib WORK -path $out/WORK
-set files [list $bus/axi_xbar/rtl/axi_xbar_decerr.v $bus/axi_xbar/rtl/axi_xbar.v \
+set files [list $bus/axi_xbar/rtl/axi_par_lib.v $bus/axi_xbar/rtl/axi_xbar_decerr.v $bus/axi_xbar/rtl/axi_xbar.v \
                 $bus/axi2apb/rtl/axi2apb.v]
 set dtop $top
 if {$top eq "bus_sys"} {
@@ -28,8 +28,10 @@ if {$top eq "bus_sys"} {
     set dtop bus_sys_lint_top
 }
 analyze -format verilog $files
-elaborate $dtop
-current_design $dtop
+set par [expr {[info exists env(PARITY)] ? $env(PARITY) : 0}]
+if {$par > 0 && $top eq "axi2apb"} { elaborate $dtop -parameters "PARITY=$par,APB_PARITY=1" } elseif {$par > 0} { elaborate $dtop -parameters "PARITY=$par" } else { elaborate $dtop }
+set out $here/work/${top}_p$par; file mkdir $out
+if {$par == 0} { current_design $dtop }   ;# a parameterised elaborate leaves its design current
 link
 uniquify
 

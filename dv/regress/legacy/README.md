@@ -22,7 +22,7 @@ dv/regress/legacy/<test>/
 
 | var | meaning |
 |---|---|
-| `MAGPIE_ROOT` | repo root (set by `source tools/env/env.sh`) |
+| `MAGPIE_ROOT` | repo root (set by `source flow/lib/env.sh`) |
 | `WORK` | empty scratch dir for ALL outputs (build, firmware, logs). Never write into the source dir. |
 | `VCS_EXTRA` | extra VCS compile options (coverage: `-cm ... -cm_dir ...`). Append to the vcs command line. |
 | `SIM_EXTRA` | extra simv runtime options (coverage: `-cm ... -cm_name ...`). Append to every simv invocation. |
@@ -38,4 +38,4 @@ Rules for `run.sh`:
   The only accepted DUT/Spike difference is mtval = 0 on an illegal 16-bit instruction.
 - Must run in < 5 min and in parallel with other tests (no fixed paths outside `$WORK`).
 
-Run everything: `source tools/env/env.sh && python3.12 dv/regress/legacy/run_all.py [-j 4] [--cov] [tests...]`
+Run everything: `source flow/lib/env.sh && python3.12 dv/regress/legacy/run_all.py [-j 4] [--cov] [tests...]`

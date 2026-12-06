@@ -1,0 +1,193 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+     Copyright (c) 2026 WiSilicon. All rights reserved. Magpie_M1A — see LICENSE for terms. -->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>Magpie M1A pydv — Python cocotb + pyuvm 驗證環境使用手冊</title>
+<style>
+body{font:15px/1.65 system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif;margin:0;color:#1c2330;background:#fafbfc}
+header{background:#1f2a3a;color:#fff;padding:22px 36px}
+header h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.75;font-size:13px}
+main{max-width:1040px;padding:8px 36px 60px}
+h2{font-size:19px;margin:34px 0 10px;padding-bottom:4px;border-bottom:1px solid #d8dde5}
+h3{font-size:16px;margin:22px 0 6px}
+code,pre{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:13px}
+code{background:#eef1f5;padding:1px 5px;border-radius:3px}
+pre{background:#1f2a3a;color:#e8edf4;padding:12px 16px;border-radius:6px;overflow:auto}
+table{border-collapse:collapse;margin:8px 0 16px;font-size:14px;background:#fff}
+th,td{border:1px solid #d8dde5;padding:5px 10px;text-align:left;vertical-align:top}
+th{background:#eef1f5}
+.note{background:#fff8e6;border-left:4px solid #d9a21b;padding:8px 14px;margin:12px 0}
+svg text{font-family:system-ui,"Noto Sans TC",sans-serif}
+</style>
+</head>
+<body>
+<header>
+<h1>pydv — Python cocotb + pyuvm 驗證環境</h1>
+<p>Magpie M1A APB 周邊（UART、I2C、SPI、GPIO、Timer、WDT、CAN、SYSCTL、AXI→APB bridge）· 與既有 SV/VCS 測試平台並存</p>
+</header>
+<main>
+
+<h2>1. 這是什麼、為什麼</h2>
+<p><code>pydv/</code> 是一套以 Python 撰寫的 UVM 風格驗證環境：<b>cocotb 2.1</b> 負責與模擬器連線，<b>pyuvm 5.0</b> 提供 UVM 元件（agent、driver、monitor、sequencer、sequence、phase、ConfigDB）。
+預設用開源模擬器（Icarus Verilog 12、Verilator 5.040），<b>不佔用 VCS 授權</b>；需要 VCS 時加一個參數即可，並自動帶上 <code>+vcs+lic+wait</code>。</p>
+<p>它不取代 <code>ip/*/dv</code> 與 <code>testbench/</code> 的 SV 測試平台，而是在旁邊多一條流程，專門用來推動周邊功能與功能覆蓋率收斂（coverage closure）。</p>
+
+<h2>2. 架構</h2>
+<svg viewBox="0 0 960 330" width="100%" role="img" aria-label="pydv 架構圖">
+ <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5a6b85"/></marker></defs>
+ <rect x="10" y="10" width="940" height="310" rx="10" fill="#fff" stroke="#c9d1dd"/>
+ <text x="26" y="34" font-size="14" font-weight="600" fill="#1f2a3a">MagpieTest（pyuvm uvm_test）</text>
+ <rect x="30" y="50" width="250" height="120" rx="8" fill="#e8f0fb" stroke="#7a9cc9"/>
+ <text x="44" y="72" font-size="13" font-weight="600">ApbAgent</text>
+ <text x="44" y="94" font-size="12">sequencer → ApbDriver</text>
+ <text x="44" y="114" font-size="12">ApbMonitor → analysis port</text>
+ <text x="44" y="134" font-size="12">PCLKEN 固定 1 或隨機</text>
+ <text x="44" y="154" font-size="12">落緣驅動／取樣</text>
+ <rect x="330" y="50" width="270" height="120" rx="8" fill="#eaf6ee" stroke="#6aa57d"/>
+ <text x="344" y="72" font-size="13" font-weight="600">RegModel（RAL-like）</text>
+ <text x="344" y="94" font-size="12">由 regs/*.yaml|json 經 regtool 建立</text>
+ <text x="344" y="114" font-size="12">mirror、存取型態語意、byte strobe</text>
+ <text x="344" y="134" font-size="12">read/write hooks → IP 參考模型</text>
+ <text x="344" y="154" font-size="12">未映射位址 PSLVERR 檢查</text>
+ <rect x="650" y="50" width="280" height="120" rx="8" fill="#fbf1e6" stroke="#c99a5e"/>
+ <text x="664" y="72" font-size="13" font-weight="600">IP 參考模型 + Scoreboard</text>
+ <text x="664" y="94" font-size="12">週期準確（暫存器邊界）模型</text>
+ <text x="664" y="114" font-size="12">expect / observe 命名資料流</text>
+ <text x="664" y="134" font-size="12">irq、腳位、FIFO、狀態檢查</text>
+ <text x="664" y="154" font-size="12">結束時檢查剩餘項目</text>
+ <rect x="30" y="200" width="250" height="100" rx="8" fill="#f3eefb" stroke="#9a83c4"/>
+ <text x="44" y="222" font-size="13" font-weight="600">協定 agent（agents/）</text>
+ <text x="44" y="244" font-size="12">uart、spi、i2c、can、gpio、axi4</text>
+ <text x="44" y="264" font-size="12">BFM 驅動對端、monitor 解碼</text>
+ <text x="44" y="284" font-size="12">可重用於 SoC 層</text>
+ <rect x="330" y="200" width="270" height="100" rx="8" fill="#eef1f5" stroke="#8a97ab"/>
+ <text x="344" y="222" font-size="13" font-weight="600">DUT（RTL 不修改）</text>
+ <text x="344" y="244" font-size="12">直接當頂層，或 pydv/tb/&lt;ip&gt;/tb_*.sv</text>
+ <text x="344" y="264" font-size="12">（open-drain、CAN 線與、SPI 對端）</text>
+ <rect x="650" y="200" width="280" height="100" rx="8" fill="#e6f4f6" stroke="#5f9fa8"/>
+ <text x="664" y="222" font-size="13" font-weight="600">Covergroup → JSON</text>
+ <text x="664" y="244" font-size="12">每個測試輸出 &lt;test&gt;.&lt;seed&gt;.cov.json</text>
+ <text x="664" y="264" font-size="12">run.py 合併、計分、列出未命中 bin</text>
+ <text x="664" y="284" font-size="12">HTML 報告</text>
+ <line x1="280" y1="110" x2="328" y2="110" stroke="#5a6b85" marker-end="url(#a)"/>
+ <line x1="600" y1="110" x2="648" y2="110" stroke="#5a6b85" marker-end="url(#a)"/>
+ <line x1="155" y1="170" x2="420" y2="198" stroke="#5a6b85" marker-end="url(#a)"/>
+ <line x1="280" y1="250" x2="328" y2="250" stroke="#5a6b85" marker-end="url(#a)"/>
+ <line x1="790" y1="170" x2="790" y2="198" stroke="#5a6b85" marker-end="url(#a)"/>
+</svg>
+
+<h3>目錄</h3>
+<table>
+<tr><th>路徑</th><th>內容</th></tr>
+<tr><td><code>pydv/magpie_dv/apb.py</code></td><td>APB4 agent：<code>ApbItem</code>、<code>ApbBus</code>（不依賴 UVM 的傳輸引擎）、<code>ApbDriver</code>、<code>ApbMonitor</code>、<code>ApbAgent</code>、<code>ApbXferSeq</code></td></tr>
+<tr><td><code>pydv/magpie_dv/ral.py</code></td><td><code>RegModel</code>：直接 import <code>ip/common/regs/regtool.py</code> 的 <code>build_model()</code>，模型與 RTL 產生器同源，不會漂移</td></tr>
+<tr><td><code>pydv/magpie_dv/scoreboard.py</code></td><td>命名、依序比對的 scoreboard</td></tr>
+<tr><td><code>pydv/magpie_dv/cov.py</code></td><td>輕量 covergroup（coverpoint、cross、illegal bin），JSON 匯出、合併、計分</td></tr>
+<tr><td><code>pydv/magpie_dv/env.py</code></td><td><code>MagpieEnv</code>、<code>MagpieTest</code> 基底；共用暫存器測試（reset、bit-bash、byte strobe、未映射）</td></tr>
+<tr><td><code>pydv/magpie_dv/agents/</code></td><td>各協定 agent</td></tr>
+<tr><td><code>pydv/tb/&lt;ip&gt;/</code></td><td>每個 IP 的測試模組（參考模型、covergroup、測試）與必要的 SV wrapper</td></tr>
+<tr><td><code>pydv/ips.yaml</code></td><td>IP 表：頂層、filelist、來源、測試模組、參數、預設 seed 數</td></tr>
+<tr><td><code>pydv/run.sh</code> / <code>run.py</code></td><td>回歸執行器、覆蓋率合併、HTML 報告</td></tr>
+</table>
+
+<h2>3. 快速開始</h2>
+<p>在 EDA_Server（edauser）中，從 repo 根目錄：</p>
+<pre>pydv/run.sh                                   # 全部 IP，Icarus，ips.yaml 的預設 seed 數
+pydv/run.sh --ip apb_gpio --seeds 5           # 單一 IP
+pydv/run.sh --ip apb_uart --test uart_rand --seeds 1 --seed0 1234   # 重現單一 seed
+pydv/run.sh --sim verilator --cov             # Verilator + line/toggle 程式碼覆蓋率
+pydv/run.sh --sim vcs --cov                   # VCS（+vcs+lic+wait）+ urg
+pydv/run.sh --pclken random --idle 3 --scale 4    # 壓力選項：隨機 PCLKEN、閒置週期、迭代倍數
+pydv/run.sh --waves                           # 存波形
+pydv/run.sh --report-only                     # 只重產報告</pre>
+<p>報告：<code>pydv/out/&lt;sim&gt;/report/index.html</code>。每筆測試的 log 在 <code>pydv/out/&lt;sim&gt;/runs/&lt;ip&gt;/&lt;test&gt;.&lt;seed&gt;/sim.log</code>。</p>
+<div class="note"><b>共用伺服器 CPU 規範：</b>預設 <code>--jobs 2</code>；每次 build 或啟動模擬前都會呼叫 <code>flow/lib/throttle.py</code> 的 <code>wait_for_load()</code>（1 分鐘負載低於 <code>MAGPIE_LOAD_FRAC</code>×核心數，預設 0.70）。建議再加 <code>nice -n 10</code>。</div>
+
+<h3>環境安裝（已完成，換機時參考）</h3>
+<pre>/usr/bin/python3.12 -m venv ~/tools/venv/pydv
+~/tools/venv/pydv/bin/pip install "cocotb>=2.0" pyuvm cocotb-coverage pytest pyyaml
+# Icarus 12（v12-branch）與 Verilator 5.040 從原始碼裝到 ~/tools/oss/{iverilog,verilator}
+# Verilator 安裝缺 help2man：放一個空的 ~/tools/bin/help2man，並用
+#   make installbin installredirect installdata</pre>
+<p><code>pydv/run.sh</code> 會 source <code>flow/lib/env.sh</code>、啟用 venv（可用 <code>PYDV_VENV</code> 覆寫），並把 <code>~/tools/oss/*/bin</code> 加進 PATH。</p>
+
+<p><b>廠商記憶體模型（客戶自備）。</b>I2C EEPROM 與 SPI flash 的板級測試平台需要廠商提供的 Verilog 模型（例如 Microchip 24xx01H、ST M24xxx 系列 EEPROM、Macronix MX66U2G45G flash）。這些模型受各廠商授權約束，不隨交付包提供；請自行向廠商下載，放到 <code>pydv/vendor/&lt;模型目錄&gt;/</code>（目錄名稱見 <code>pydv/ips.yaml</code> 中各測試平台的 filelists／includes）。<code>pydv/vendor/</code> 不可提交到版本控制，也不會被交付工具匯出。沒有模型時，只有這些板級 EEPROM/flash 測試平台無法建置，其餘測試不受影響。</p>
+<h2>4. 模擬器選擇</h2>
+<table>
+<tr><th>--sim</th><th>授權</th><th>程式碼覆蓋率</th><th>用途</th></tr>
+<tr><td>icarus（預設）</td><td>不需要</td><td>無</td><td>日常開發、Codex 工作、4 態（X）檢查</td></tr>
+<tr><td>verilator</td><td>不需要</td><td>line + toggle（<code>verilator_coverage</code> 合併、annotate）</td><td>大量 seed、覆蓋率</td></tr>
+<tr><td>vcs</td><td>VCS（自動 <code>+vcs+lic+wait</code>、<code>SNPSLMD_QUEUE</code>、<code>VCS_ARCH_OVERRIDE=linux</code>）</td><td>line/cond/fsm/tgl/branch（urg）</td><td>簽核用的覆蓋率數字</td></tr>
+</table>
+
+<h2>5. 時序約定</h2>
+<ul>
+<li>所有 agent 在<b>時脈落緣</b>驅動與取樣；DUT 只用升緣，因此有半個週期的建立／保持時間，也避開了各模擬器「升緣後讀到新值或舊值」不一致的問題。</li>
+<li>要看升緣後的 DUT 狀態時：<code>await RisingEdge(clk); await ReadOnly()</code>，之後同一時間點不可再寫訊號。</li>
+<li>APB monitor 在落緣的 ReadOnly 階段看到 <code>PSEL&amp;PENABLE&amp;PREADY&amp;PCLKEN</code> 時發布交易；暫存器寫入在接下來的升緣生效。週期準確模型因此把 predictor 收到的寫入排入「下一個升緣」才套用（見 GPIO 範例）。</li>
+</ul>
+
+<h2>6. 暫存器模型（RegModel）</h2>
+<table>
+<tr><th>存取型態</th><th>mirror 行為</th><th>讀取比對</th></tr>
+<tr><td>RW / WO / W1S</td><td>依軟體寫入更新（遵守 PSTRB）</td><td>RW 比對；WO 讀回 0</td></tr>
+<tr><td>W1C</td><td>寫 1 清除；硬體可設定</td><td>預設 volatile，由 IP 模型 read hook 提供期望值</td></tr>
+<tr><td>RO（有 <code>value:</code>）</td><td>常數</td><td>永遠比對</td></tr>
+<tr><td>RO（硬體輸入）</td><td>—</td><td>預設 volatile，由 IP 模型 read hook 提供期望值</td></tr>
+<tr><td>W1P</td><td>無儲存</td><td>讀回 0</td></tr>
+</table>
+<pre>ral = self.ral
+await ral.write("CTRL", 0x0F)                 # 前門寫入（經 APB sequencer）
+v = await ral.read("STATUS")
+await ral.write_fields("CTRL", TXEN=1, DBITS="BITS7")   # 以 mirror 做 read-modify-write
+ral.read_hooks["IS"]  = lambda reg, it: (model.is_, 0xFFFFFFFF)   # (期望值, 比對遮罩)
+ral.write_hooks["TXDATA"] = lambda reg, it: model.push_tx(it.data)
+ral.set_volatile("DOUT.VAL")
+ral.wprot = lambda: model.locked              # WDT LOCK 之類的寫入保護</pre>
+<p>共用測試（<code>MagpieTest</code> 方法）：<code>reg_reset_check()</code>、<code>reg_bitbash(exclude=...)</code>、<code>reg_strobe_check()</code>、<code>unmapped_check(n)</code>。另外每個 IP 自動產生一個暫存器存取 covergroup（每個暫存器的 rd/wr、未映射 PSLVERR）。</p>
+
+<h2>7. 新增一個 IP 測試平台</h2>
+<ol>
+<li>在 <code>pydv/ips.yaml</code> 加一筆（top、filelists/sources、module）。</li>
+<li>建立 <code>pydv/tb/&lt;ip&gt;/test_&lt;ip&gt;.py</code>：繼承 <code>MagpieTest</code>，設定 <code>SPEC</code>（regs 檔），實作 <code>build_model()</code>（模型、agent、covergroup）、<code>connect_model()</code>（RAL hooks）、<code>post_reset()</code>（啟動檢查 coroutine），每個測試是一個 <code>@pyuvm.test()</code> 類別，內容寫在 <code>async def body()</code>。</li>
+<li>需要對端（open-drain、線與匯流排）時寫一個 <code>tb_*.sv</code> wrapper，APB 埠名稱照抄 DUT。</li>
+<li><code>pydv/run.sh --ip &lt;ip&gt;</code>，看報告中未命中的 bin，補測試直到覆蓋率收斂。</li>
+</ol>
+<p>參考範例：<code>pydv/tb/apb_gpio/test_apb_gpio.py</code>。</p>
+
+<h2>8. 覆蓋率</h2>
+<pre>cg = Covergroup("uart.cfg", "UART 格式")
+cg.point("dbits", {"5": 0, "6": 1, "7": 2, "8": 3})
+cg.point("div", {"min": 1, "small": (2, 15), "big": (16, 0xFFFF)})
+cg.point("par", {"none": lambda s: not s["paren"], "odd": lambda s: s["paren"] and s["parodd"]})
+cg.cross("dbits_x_par", ["dbits", "par"])
+cg.sample(dbits=3, div=53, paren=1, parodd=0)</pre>
+<p>為何不只用 cocotb-coverage：它以 decorator 宣告，執行期依規格動態建立（例如每個暫存器一個 bin）不方便，且其合併不保留從未命中的 bin 定義。<code>cov.py</code> 的 JSON 保留所有 bin，所以任意組合的測試結果都能正確合併、計算收斂。cocotb-coverage 仍已安裝，可選用。</p>
+
+<h2>9. RTL 問題回報</h2>
+<p>驗證環境不修改 RTL。發現疑似 RTL 錯誤時保留失敗的檢查，於 <code>flow/jobs/&lt;job&gt;/rtl_bug_&lt;n&gt;.html</code> 記錄規格引用、觀察值與期望值、可重現的指令（測試 + seed），再交給整合線處理。</p>
+
+<h2>10. 已知限制</h2>
+<ul>
+<li>Icarus 沒有程式碼覆蓋率；要數字請用 <code>--sim verilator --cov</code> 或 <code>--sim vcs --cov</code>。</li>
+<li>Verilator 的 toggle 計算方式與 VCS 不同，數字不可直接比較。</li>
+<li>RegModel 是本專案自己的輕量實作（以 regtool 規格為準），不是 pyuvm 的 <code>uvm_reg</code>；API 刻意保持小而明確。</li>
+</ul>
+
+<h2>11. 與 IEEE 1800.2（UVM）的關係，以及選配的 SV UVM 環境</h2>
+<p>pyuvm 是以 Python 重新實作的 IEEE 1800.2 UVM API（component、phase、TLM port、sequence/sequencer、ConfigDB、factory、report），
+用法與 SV UVM 一一對應，但它不是 Accellera／VCS 內建的 SystemVerilog class library。</p>
+<p><b>選配（尚未建置，2026-11-26 Hans 決定列為日後需要時再做）：</b>以 VCS 內建的 SV UVM（IEEE 1800.2-2017）class library 建立對應的 SV 環境，
+例如客戶交付要求 SV UVM 時。建議做法：沿用 pydv 的分層（APB agent、各協定 agent、scoreboard、covergroup），
+暫存器模型由同一份 regtool 規格產生 <code>uvm_reg</code>（或經 IP-XACT 由 ralgen 產生），
+pydv 的參考模型與測試計畫則作為規格與對照基準。</p>
+
+<h2>12. 板級測試（廠商記憶體模型）</h2>
+<p><code>board_i2c_*</code> 與 <code>board_spi_flash</code> 把我們的 I2C／SPI 控制器與廠商 EEPROM／flash 的 Verilog 模型接在同一條匯流排上驗證。
+廠商模型受其授權約束：以 <code>pydv/tools/fetch_vendor_models.sh</code> 複製到 <code>pydv/vendor/</code>（gitignored，不提交、不隨發行版輸出）。
+ST M24xxx 原始檔有 <code>`ifdef "NAME"</code> 與以 <code>bit</code> 為變數名稱的寫法，腳本會另外產生只改前置處理行的模擬用副本 <code>st_m24xxx_sim/</code>。</p>
+</main>
+</body>
+</html>

@@ -18,10 +18,13 @@ while getopts "b:d:f:" o; do
 done
 shift $((OPTIND - 1)); STEP=${1:-all}; shift || true
 
-VCO=$(sed -n 's/^set vco_mhz *//p' "$ROOT/fpga/boards/$BOARD/board.tcl")
-# PS boards run from a fixed FCLK (divider 1); PL-only boards default to the MMCM divider 20.
+# MAGPIE_FCLK_MHZ overrides the board clock (PS boards: FCLK_CLK0, read by board.tcl; default 40 MHz on
+# the PYNQ-Z2 overlay: the M1A v2.0 X-stage data-trigger -> redirect path misses 50 MHz on the -1 part).
+VCO=${MAGPIE_FCLK_MHZ:-$(sed -n 's/^set vco_mhz *//p' "$ROOT/fpga/boards/$BOARD/board.tcl")}
+# PS boards run from a fixed FCLK (divider 1); PL-only boards default to the MMCM divider 25 (1000 MHz VCO:
+# 40 MHz, same reason as above).
 if [ -z "$DIV" ]; then
-  if grep -q '^set ps_bd *1' "$ROOT/fpga/boards/$BOARD/board.tcl"; then DIV=1; else DIV=20; fi
+  if grep -q '^set ps_bd *1' "$ROOT/fpga/boards/$BOARD/board.tcl"; then DIV=1; else DIV=25; fi
 fi
 HZ=$(awk -v v="$VCO" -v d="$DIV" 'BEGIN { printf "%d", v / d * 1e6 + 0.5 }')
 OUT="$ROOT/build/fpga/${BOARD}_$((HZ / 1000000))mhz"
@@ -33,8 +36,8 @@ if ! command -v vivado >/dev/null || ! command -v updatemem >/dev/null; then
   set +u; source "$XILINX_VIVADO_SETTINGS"; set -u
 fi
 
-# Shared server (keep load < 70 %): tools/env/throttle.sh waits for load < 0.7 x nproc.
-source "$ROOT/tools/env/throttle.sh"
+# Shared server (keep load < 70 %): flow/lib/throttle.sh waits for load < 0.7 x nproc.
+source "$ROOT/flow/lib/throttle.sh"
 wait_load() { magpie_throttle; }
 do_fw()  { bash "$ROOT/fpga/scripts/build_fw.sh" "$HZ" "$OUT/fw" "$@"; }
 do_bit() {

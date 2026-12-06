@@ -149,7 +149,7 @@ code{font-family:Consolas,"IBM Plex Mono",monospace;font-size:.9em}
 
 <section id="operation">
 <h2><span class="n">6</span>功能說明與操作流程</h2>
-<p>Master 模式下，TX FIFO 不空就自動開始傳輸：拉低 CS（自動模式），半個 SCK 週期後送出第一個邊緣；每個訊框結束後若 TX FIFO 還有資料就接著傳、CS 保持，否則釋放 CS。收到的訊框放進 RX FIFO（RXDIS=1 時丟棄）。Slave 模式下，CS 被拉低即開始，以預看方式從 TX FIFO 取得回應資料，第一個取樣邊緣才彈出。</p>
+<p>Master 模式下，TX FIFO 不空就自動開始傳輸：拉低 CS（自動模式），一個 SCK 週期後送出第一個邊緣；每個訊框結束後若 TX FIFO 還有資料就接著傳、CS 保持，否則釋放 CS。收到的訊框放進 RX FIFO（RXDIS=1 時丟棄）。Slave 模式下，CS 被拉低即開始，以預看方式從 TX FIFO 取得回應資料，第一個取樣邊緣才彈出。</p>
 <pre><code>#include "apb_spi_regs.h"
 #define SPI ((volatile uint32_t *)0x10002000u)
 void spi_xfer8(const uint8_t *tx, uint8_t *rx, int n)   /* n &lt;= 8 */
@@ -172,9 +172,9 @@ void spi_xfer8(const uint8_t *tx, uint8_t *rx, int n)   /* n &lt;= 8 */
 <div class="tw"><table>
 <tr><th>項目</th><th>數值（pclk = 100 MHz 時）</th></tr>
 <tr><td>SCK 頻率</td><td>pclk / (2 × (DIV+1))：DIV=0 → 50 MHz，DIV=4 → 10 MHz</td></tr>
-<tr><td>CS 拉低 → 第一個 SCK 邊緣</td><td>半個 SCK 週期</td></tr>
-<tr><td>最後一個 SCK 邊緣 → CS 釋放</td><td>半個 SCK 週期；CS 高準位至少再保持半個週期</td></tr>
-<tr><td>連續訊框間隔（CS 保持）</td><td>半個 SCK 週期</td></tr>
+<tr><td>CS 拉低 → 第一個 SCK 邊緣</td><td>1 個 SCK 週期（2×(DIV+1) 個 pclk；DIV=4 實測 100 ns）</td></tr>
+<tr><td>最後一個 SCK 邊緣 → CS 釋放</td><td>半個 SCK 週期；CS 高準位至少保持半個週期加 1 個 pclk</td></tr>
+<tr><td>連續訊框間隔（CS 保持）</td><td>上一框最後邊緣到下一框第一邊緣 1 個 SCK 週期（SCK 多停半個週期）</td></tr>
 <tr><td>Master MISO 取樣</td><td>在 SCK 邊緣同一個 pclk 週期取樣（相對 MISO 有半個 SCK 週期的建立時間）</td></tr>
 <tr><td>Slave SCK 上限</td><td>pclk / 8（輸入同步 + 邊緣偵測約 3 個 pclk，需在半週期內更新 MISO）</td></tr>
 </table></div>
@@ -219,7 +219,7 @@ void spi_xfer8(const uint8_t *tx, uint8_t *rx, int n)   /* n &lt;= 8 */
 <h2><span class="n">11</span>限制與已知問題</h2>
 <ul>
   <li>Slave 模式外部 SCK ≤ pclk/8。</li>
-  <li>CS 建立、保持與訊框間隔固定為半個 SCK 週期，不可程式化。</li>
+  <li>CS 建立（1 個 SCK 週期）、保持（半個週期）與訊框間隔（1 個週期）固定，不可程式化。</li>
   <li>只有單線資料（無 Dual / Quad）。</li>
   <li><code>pclken</code> 只限定 APB 存取；SCK 除頻以 pclk 計數。</li>
   <li>無其他已知問題（截至 commit <code>abba4c3</code>）。</li>

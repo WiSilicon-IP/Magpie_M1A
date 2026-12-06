@@ -5,7 +5,7 @@
   <spirit:vendor>wisilicon.com</spirit:vendor>
   <spirit:library>magpie</spirit:library>
   <spirit:name>magpie_soc_design</spirit:name>
-  <spirit:version>1.3b</spirit:version>
+  <spirit:version>2.0</spirit:version>
   <spirit:componentInstances>
     <spirit:componentInstance>
       <spirit:instanceName>u_xbar</spirit:instanceName>
@@ -14,7 +14,7 @@
         <spirit:configurableElementValue spirit:referenceId="MODELPARAM_VALUE.NM">NM</spirit:configurableElementValue>
         <spirit:configurableElementValue spirit:referenceId="MODELPARAM_VALUE.NS">NS</spirit:configurableElementValue>
         <spirit:configurableElementValue spirit:referenceId="MODELPARAM_VALUE.IDW">IDW</spirit:configurableElementValue>
-        <spirit:configurableElementValue spirit:referenceId="MODELPARAM_VALUE.CONN">{5'b11111, 5'b11111, 5'b00011}</spirit:configurableElementValue>
+        <spirit:configurableElementValue spirit:referenceId="MODELPARAM_VALUE.CONN">{5'b11111, 5'b00011}</spirit:configurableElementValue>
       </spirit:configurableElementValues>
     </spirit:componentInstance>
     <spirit:componentInstance>

@@ -88,6 +88,13 @@ module axi_master_bfm
         while (outstanding != 0) @(posedge clk);
     endtask
 
+    // drop every queued / outstanding transaction (used around a TB reset)
+    function automatic void flush();
+        aw_q.delete(); w_q.delete(); ar_q.delete();
+        wr_pend.delete(); rd_pend.delete(); done_q.delete();
+        outstanding = 0;
+    endfunction
+
     function automatic bit coin(int unsigned pct);
         return ($urandom_range(99) < pct);
     endfunction
@@ -118,7 +125,7 @@ module axi_master_bfm
         cur = null; beat = 0;
         forever begin
             @(posedge clk);
-            if (!rst_n) begin wvalid <= 0; cur = null; continue; end
+            if (!rst_n) begin wvalid <= 0; cur = null; beat = 0; continue; end
             if (wvalid && !wready) continue;
             if (wvalid && wready) begin
                 beat++;

@@ -9,13 +9,16 @@
 //     load data is allowed (strictly more behaviours than a real memory);
 //   * the property checker reads core internals by hierarchical reference
 //     (needs the yosys-slang front end: `read_slang`).
-// Property ids (Cxx/Sxx) are the ids used in docs/reports/formal_report.html.
+// Property ids (Cxx/Sxx) are the ids used in docs/html/reports/formal_report.html.
 `include "def.vh"
 
 module fv_core #(
     parameter RV32A       = 0,
-    parameter PMP_ENTRIES = 0
+    parameter PMP_ENTRIES = 0,
+    parameter BUS_ERR_EN  = 0     // 1: i_mem_err / d_mem_err are free (job core_buserr_*)
 ) (
+    input  wire        i_mem_err,
+    input  wire        d_mem_err,
     input  wire        clk,
     input  wire        mem_stall,
     input  wire [31:0] i_mem_rdata,
@@ -53,8 +56,11 @@ module fv_core #(
     core #(
         .RESET_PC   (32'h0000_0000),
         .RV32A      (RV32A),
-        .PMP_ENTRIES(PMP_ENTRIES)
+        .PMP_ENTRIES(PMP_ENTRIES),
+        .BUS_ERR_EN (BUS_ERR_EN)
     ) u_core (
+        .i_mem_err         (i_mem_err),
+        .d_mem_err         (d_mem_err),
         .clk               (clk),
         .resetn            (resetn),
         .trap              (trap),
@@ -109,6 +115,9 @@ module fv_core #(
     always @* assume (!mem_stall);
 `endif
 
+`ifdef FV_BUS_ERR
+    bus_err_props u_bus_err_props (.clk(clk), .resetn(resetn));
+`endif
     core_props #(.RV32A(RV32A), .PMP_ENTRIES(PMP_ENTRIES)) u_props (
         .clk        (clk),
         .resetn     (resetn),

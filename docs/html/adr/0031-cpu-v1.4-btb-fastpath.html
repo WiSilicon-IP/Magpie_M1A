@@ -1,0 +1,75 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+     Copyright (c) 2026 WiSilicon. All rights reserved. Magpie_M1A — see LICENSE for terms. -->
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADR-0031 CPU/SoC v1.4：BTB 參數化與記憶體快速路徑</title>
+<style>
+:root{--bg:#fff;--fg:#1b2026;--muted:#5b6672;--line:#d6dbe0;--panel:#f5f7f8}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--fg:#e4e8ec;--muted:#9aa5b0;--line:#2e3740;--panel:#1b2127}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.7 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:28px 16px 64px}h1{font-size:23px}h2{font-size:17px;margin-top:26px;border-top:1px solid var(--line);padding-top:8px}
+code{font-family:Consolas,monospace;font-size:.9em}table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--panel);color:var(--muted)}
+.meta{color:var(--muted);font-size:13px}
+</style></head><body><main>
+<h1>ADR-0031 CPU/SoC v1.4：BTB 參數化（預設 16 項直接映射）與記憶體快速路徑</h1>
+<p class="meta">狀態：Accepted（整合線併入 develop，v1.4）· 2026-11-27 · 決策者：Hans（取指等 1 拍、BTB 16 項直接映射、P1-1 到 P1-6 介面變更）· 前一版 ADR-0030 · 依據 <a href="../reports/m1a_perf_optimization.html">效能優化分析</a>、<a href="../reports/m1a_perf_phase1_plan.html">第一期計畫</a></p>
+<p>全部自行實作，未參考或複製任何第三方 RTL。</p>
+
+<h2>背景</h2>
+<p>v1.3b 的 SoC 每次取指等 4 拍、讀資料等 4 拍、寫資料等 3 拍，CoreMark 只有 0.60/MHz，而核心本身在理想記憶體下是 2.92。<strong style="background:#fbefdc;padding:1px 4px">Note: measured 2.877 (-O2, v1.4 @ fd07abf, 10 iter); 2.92 not reproduced - may be a v1.3b value.</strong>原因是 ROM 與 SRAM 都在 AXI 互連後面。另一方面，64 項 2-way 的 BTB 佔 CPU 面積 41%，但 CoreMark 掃描顯示 16 項直接映射只少 1.5–2.3% 的效能。</p>
+
+<h2>決策</h2>
+<table><tr><th>項目</th><th>說明</th></tr>
+<tr><td>BTB 參數化</td><td><code>rtl/bp.v</code> 新增參數 <code>ENTRIES</code>、<code>WAYS</code>（1 或 2）、<code>TAG_BITS</code>、<code>ALLOC_ON_TAKEN</code>。各 CPU 頂層（<code>core</code>、<code>cpu_m1_top</code>、<code>cpu_m1_axil_top</code>、<code>cpu_m1_dcls_top</code>、<code>cpu_m1_lockstep</code>）對應新增 <code>BTB_ENTRIES</code>、<code>BTB_WAYS</code>、<code>BTB_TAG_BITS</code>、<code>BTB_ALLOC_ON_TAKEN</code>。</td></tr>
+<tr><td>BTB 預設值改變</td><td>新預設 16 / 1 / 27（完整 tag）/ 1。設成 64 / 2 / 26 / 0 即為 v1.3b 的行為，CoreMark 週期數逐拍相同。<code>TAG_BITS</code> 可設較小值（部分 tag）；ERRATA-0028 修正後預測只是提示，部分 tag 是安全的，但預設仍用完整 tag，等 G0 的 formal 證明補齊後再調整。</td></tr>
+<tr><td>只在 taken 時配置</td><td>BTB miss 時，只有 taken 的分支或 JAL 才配置新項目。不 taken 的分支本來就會被預測為不跳。</td></tr>
+<tr><td>記憶體快速路徑</td><td>新模組 <code>soc/rtl/soc_mem_fastpath.v</code>，位於 <code>cpu_m1_top</code> 的原生匯流排與 <code>axil_bridge</code> 之間。ROM 與 SRAM 位址區段的存取直接送到記憶體的 register bus，其餘位址照舊走 AXI。<code>magpie_soc_top</code> 新增參數 <code>MEM_FASTPATH</code>（預設 0，行為與 v1.3b 相同）。</td></tr>
+<tr><td>等待拍數（<code>MEM_FASTPATH=1</code>、同步讀記憶體）</td><td>取指 1 拍、讀資料 1 拍、寫資料 0 拍。ECC 記憶體的 busy、rhold 握手照常生效。周邊存取不變。</td></tr>
+<tr><td>退路參數</td><td><code>FASTPATH_FETCH_REG</code>（預設 0）。設 1 時取指位址先進暫存器，取指等 2 拍。用於佈線後時序不足的情況。</td></tr>
+<tr><td>仲裁</td><td>每塊記憶體每拍一筆存取。AXI 進入（除錯器 SBA 與其他 AXI master）最優先，其次資料埠，最後取指埠。<b>這和計畫書不同</b>：計畫書寫 AXI 進入最低優先並加老化計數。實作時發現 <code>axi4_to_reg</code> 的 <code>reg_en</code> 是不可延長的單拍脈衝，讓它等待就必須把晚到的取指位址解碼接進它的 busy，會拉長關鍵路徑。改成 AXI 進入優先後，busy 只看暫存器狀態；AXI 進入最多每 3 拍一筆，不會餓死 CPU（formal F08）。<b>Hans approved 2026-11-27</b>（SBA 優先、CPU 被擋一拍）。</td></tr>
+<tr><td>寫 ROM</td><td>CPU 對 ROM 區段的寫入不走快速路徑，仍經 AXI 回報 SLVERR，匯流排錯誤的行為不變。</td></tr>
+<tr><td>ROM 預讀</td><td>每次新的取指都會先讀 ROM，不等位址解碼；解碼只決定資料用不用。這讓 ROM 的致能不在取指位址解碼之後。</td></tr>
+</table>
+
+<h2>介面變更（Hans 已核准 P1-1 到 P1-6）</h2>
+<table><tr><th>編號</th><th>變更</th><th>相容性</th></tr>
+<tr><td>P1-1</td><td><code>magpie_soc_top</code> 參數 <code>MEM_FASTPATH</code></td><td>預設 0</td></tr>
+<tr><td>P1-2</td><td><code>magpie_soc_top</code> 參數 <code>FASTPATH_FETCH_REG</code></td><td>預設 0</td></tr>
+<tr><td>P1-3</td><td>CPU 頂層的四個 <code>BTB_*</code> 參數</td><td><b>預設值改變</b>，CPU 版本升為 v1.4</td></tr>
+<tr><td>P1-4</td><td>ROM、SRAM 存取變快</td><td>只在 <code>MEM_FASTPATH=1</code>；韌體的 delay loop 需重新校正</td></tr>
+<tr><td>P1-5</td><td>CPU 的記憶體存取不再出現在 AXI 上</td><td>只在 <code>MEM_FASTPATH=1</code></td></tr>
+<tr><td>P1-6</td><td>SBA 優先：SBA 存取記憶體時，CPU 對同一塊記憶體的存取被擋一拍（原稿是 SBA 等待；修訂內容見上方「仲裁」；Hans approved 2026-11-27）</td><td>只在 <code>MEM_FASTPATH=1</code>；SBA 本身不需等待</td></tr>
+</table>
+
+<h2>結果</h2>
+<table><tr><th>項目</th><th>v1.3b</th><th>v1.4，<code>MEM_FASTPATH=0</code></th><th>v1.4，<code>MEM_FASTPATH=1</code></th><th>來源</th></tr>
+<tr><td>CoreMark/MHz（-O2，真實 SoC RTL，同步讀記憶體模型）</td><td>0.61</td><td>0.60</td><td><b>1.49</b>（退路參數 1.02）</td><td>VCS 模擬</td></tr>
+<tr><td>CPU 面積 µm²（<code>u_cpu</code>）</td><td>30,591</td><td>21,487</td><td>21,494</td><td>DC 試合成，SVT，SS −40 °C，2.0 ns</td></tr>
+<tr><td>BP 面積 µm²</td><td>12,505</td><td>3,182</td><td>3,181</td><td>同上</td></tr>
+<tr><td>SoC 面積 µm²</td><td>289,551</td><td>280,639</td><td>280,887</td><td>同上</td></tr>
+<tr><td>fastpath 面積 µm²</td><td>—</td><td>—</td><td>235</td><td>同上</td></tr>
+<tr><td>合成時序 2.0 ns</td><td>達標</td><td>達標</td><td>達標</td><td>同上</td></tr>
+<tr><td>合成時序 1.8 ns</td><td>—</td><td>達標</td><td>達標（面積 +166 µm²）</td><td>同上</td></tr>
+</table>
+<p>合成是佈局前、不含繞線。v1.3b 的經驗是合成達標而佈線後只剩 +0.8 ps，所以取指位址到記憶體這條路徑仍要由實體線在佈線後確認。合成時取指位址在 CPU 邊界的到達時間由 1.79 ns 提前到 1.45 ns，表示這條路徑可以被優化到滿足記憶體 setup。</p>
+
+<h2>驗證</h2>
+<table><tr><th>項目</th><th>結果</th></tr>
+<tr><td>BTB 參數等價</td><td>64/2/26/0 的 CoreMark 週期數與 v1.3b 相同（-O2 3,424,314、-O3 3,210,605）；16/1/27/1、16/1/12/1、32/2/27/1 與先前的分析模型逐拍相同</td></tr>
+<tr><td>BP 單元測試</td><td><code>tb_bp_unit</code>（64 項 2-way）1318/1318；新增 <code>tb_bp_dm_unit</code>（直接映射四種設定，對 golden model 逐拍比對 40,001 拍，含 2,723 次部分 tag 誤命中）</td></tr>
+<tr><td>fastpath 單元測試</td><td><code>soc/dv/unit/run_fastpath.sh</code>：同步讀、組合讀、ECC 記憶體 × <code>FETCH_REG</code> 0/1 共 6 種全過。取指、資料、AXI 進入三方隨機存取，ECC 設定含單位元錯注入</td></tr>
+<tr><td>fastpath formal</td><td><code>formal/fpv/fastpath/run.sh</code>：F01–F07、F09、F10 以 k-induction 證明；有界回應 F08 以 BMC 深度 40；cover C1–C6 全部可達</td></tr>
+<tr><td>SoC 測試</td><td>11 種組態共 165/165 通過：<code>MEM_FASTPATH</code> 0/1 × 行為與同步讀記憶體，加上 <code>FASTPATH_FETCH_REG</code>、<code>LOCKSTEP=1</code>、<code>MEM_ECC=1</code> 及兩者併用。鎖步組態無比對器不符。<code>MEM_FASTPATH=0</code> 的週期數與基準相同</td></tr>
+<tr><td>CPU 合併關卡</td><td><code>tools/run_merge_gate.sh --quick</code> 於 b986918：17/17 PASS（原有 14 步，加上新增的 fp_unit、fp_formal、soc_fast）。第一輪有 2 步失敗，都是測試本身綁定 64 項 2-way 的結構（<code>tb_bp_unit</code> 的實例、<code>bp_ras_redirect</code> 的原始碼字串檢查），已改為明確指定或跟隨新結構</td></tr>
+</table>
+
+<h2>未完成與交接</h2>
+<ul>
+<li><b>佈線後時序</b>：實體線以 <code>MEM_FASTPATH=1</code> 跑 APR 與 STA（正式版 SVT 加 LVT）。不足時先設 <code>FASTPATH_FETCH_REG=1</code>。</li>
+<li><b>develop 的合成基準</b>：<code>soc_mem_ecc.v</code> 在 <code>MEM_ECC=0</code> 時仍會被 analyze，需要定義 <code>MAGPIE_SRAM_ECC_CELL</code> 與 <code>MAGPIE_ROM_ECC_CELL</code>，否則 <code>magpie_soc_top.env</code> 的合成在 c06da08 上會失敗。試合成用的 env 檔暫時把它們指到 32 位元 macro。</li>
+<li><b>版本與簽核</b>：<code>ip.json</code> 升版、SpyGlass／Formality／SBY 簽核重錄、IP-XACT、資料手冊的效能與面積數字，由整合線與文件線處理。</li>
+<li><b>合併關卡</b>：建議加入 fastpath 單元測試、fastpath formal，以及 <code>MEM_FASTPATH=1</code> 的 SoC 測試。</li>
+<li><b>功耗</b>：尚未量測。每次取指都讀 ROM 一次，程式在 SRAM 或之後在 flash 執行時是多餘的讀取功耗，I-cache 階段再處理。</li>
+<li><b>做法 A（包裝層循序預讀）</b>：已做時序探針（只加入「取指位址和預讀指標比較後決定 ready 與資料來源」這條路徑，不是可用的 RTL，檔案在 <code>build/perf/probeA</code>，未進版控）。探針在 2.0 ns 與 1.8 ns 的試合成都達標，面積 +284 µm²。結論是值得實作；實際效益（模擬估 2.29 CoreMark/MHz）與佈線後時序要等真正的 RTL。</li>
+</ul>
+</main></body></html>

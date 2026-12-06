@@ -3,7 +3,7 @@
   "name": "axi2apb",
   "display_name": "AXI4 to APB4 bridge with PSEL decode",
   "kind": "bridge",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "maturity": "draft",
   "license": "Apache-2.0",
   "language": "Verilog-2001 (RTL), SystemVerilog (DV/SVA)",
@@ -36,7 +36,7 @@
   "verification": {
     "testbench": "dv/tb_axi2apb.sv",
     "checkers": ["sva/apb4_checker.sv", "../axi_xbar/sva/axi4_checker.sv"],
-    "run": "source tools/env/env.sh; make -C dv regress cov"
+    "run": "source flow/lib/env.sh; make -C dv regress cov"
   },
   "lint": "../axi_xbar/lint/lint.tcl with IP=axi2apb",
   "syn": "../axi_xbar/syn/dc.tcl with TOP=axi2apb",

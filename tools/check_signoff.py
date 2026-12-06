@@ -6,11 +6,14 @@
 
   python3 tools/check_signoff.py [tree]                 check: every criterion in
         release/signoff.json has a PASS result recorded for the RTL now in <tree>
+        (results live in release/signoff/<criterion>.json, one file per criterion, so
+        lanes recording different criteria never touch the same file; results still
+        present in release/signoff.json are read too, for older revisions)
   python3 tools/check_signoff.py --fingerprint [tree]   print the RTL fingerprint
   python3 tools/check_signoff.py --record ID --status PASS|FAIL --evidence PATH \
         [--summary TEXT] [--owner LANE] [--tool-version TEXT]
         record a result (run in the repo whose RTL was checked; evidence must be a
-        committed file, normally an HTML report under docs/)
+        committed file, normally an HTML report under docs/html/)
 
 The RTL fingerprint is a SHA-256 over every RTL source (rtl/, soc/rtl/, ip/*/*/rtl/:
 .v .sv .vh .svh .f), so a result only counts for exactly the RTL it was run on: any RTL
@@ -20,6 +23,7 @@ import argparse
 import datetime
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -37,14 +41,35 @@ def fingerprint(tree):
 
 
 def load(tree):
-    import os
-    if os.environ.get('SIGNOFF_JSON'):        # export passes the record committed at the exported rev
+    """Return (criteria_path, data) with data['results'] = legacy results + per-criterion files."""
+    if os.environ.get('SIGNOFF_JSON'):        # export passes the combined record committed at the exported rev
         p = Path(os.environ['SIGNOFF_JSON'])
         return p, json.loads(p.read_text(encoding='utf-8'))
     p = tree / 'release/signoff.json'
     if not p.is_file():
         p = ROOT / 'release/signoff.json'      # exported trees do not carry release/
-    return p, json.loads(p.read_text(encoding='utf-8'))
+    data = json.loads(p.read_text(encoding='utf-8'))
+    res = list(data.get('results', []))
+    d = p.parent / 'signoff'
+    for c in data['criteria']:
+        f = d / (c['id'] + '.json')
+        if f.is_file():
+            res += json.loads(f.read_text(encoding='utf-8')).get('results', [])
+    data['results'] = res
+    return p, data
+
+
+def combined_at_rev(git_show, rev):
+    """Combined criteria+results JSON text for an exported revision (git_show(spec) -> bytes)."""
+    data = json.loads(git_show(rev + ':release/signoff.json').decode('utf-8'))
+    res = list(data.get('results', []))
+    for c in data['criteria']:
+        try:
+            res += json.loads(git_show('%s:release/signoff/%s.json' % (rev, c['id'])).decode('utf-8')).get('results', [])
+        except Exception:
+            pass
+    data['results'] = res
+    return json.dumps(data, indent=2, ensure_ascii=False)
 
 
 def check(tree):
@@ -80,12 +105,15 @@ def record(a):
         sys.exit('unknown criterion %r (one of %s)' % (a.record, ids))
     if not (ROOT / a.evidence).is_file():
         sys.exit('evidence file not found: ' + a.evidence)
-    data.setdefault('results', []).append(dict(
+    f = path.parent / 'signoff' / (a.record + '.json')
+    f.parent.mkdir(exist_ok=True)
+    rec = json.loads(f.read_text(encoding='utf-8')) if f.is_file() else {'criterion': a.record, 'results': []}
+    rec['results'].append(dict(
         id=a.record, status=a.status, rtl_fingerprint=fp, rtl_files=n, evidence=a.evidence,
         summary=a.summary or '', owner=a.owner or '', tool_version=a.tool_version or '',
         date=datetime.date.today().isoformat()))
-    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
-    print('recorded %s %s for RTL %s' % (a.record, a.status, fp[:12]))
+    f.write_text(json.dumps(rec, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    print('recorded %s %s for RTL %s in %s' % (a.record, a.status, fp[:12], f.relative_to(ROOT)))
 
 
 def main():

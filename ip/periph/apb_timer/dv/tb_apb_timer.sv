@@ -19,7 +19,7 @@ module tb_apb_timer;
         .psel(bus.psel), .penable(bus.penable), .pwrite(bus.pwrite), .paddr(bus.paddr),
         .pwdata(bus.pwdata), .pstrb(bus.pstrb), .pprot(bus.pprot),
         .prdata(bus.prdata), .pready(bus.pready), .pslverr(bus.pslverr),
-        .dbg_halt_i(halt), .irq_o(irq)
+        .dbg_halt_i(halt), .irq_o(irq), .safety_req_o()
     );
 
     // shared APB4 protocol checker (ip/bus/axi2apb/sva/apb4_checker.sv)
@@ -75,7 +75,7 @@ module tb_apb_timer;
         // register map. CH_CTRL rw patterns set EN -> counters run on value 0
         // and set IS; harmless, IS cleared afterwards.
         apb_timer_regs_check_all(32'h0);
-        bus.apb_check(12'hFFC, 32'h544D_0100, 32'hFFFF_FFFF, "IPID");
+        bus.apb_check(12'hFFC, 32'h544D_0101, 32'hFFFF_FFFF, "IPID");
         bus.apb_write(A(0, IS), 1); bus.apb_write(A(1, IS), 1);
         expect_eq(irq, 0, "irq idle");
 

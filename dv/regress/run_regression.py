@@ -13,7 +13,7 @@ import shutil
 import subprocess
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools/env'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'flow/lib'))
 from throttle import wait_for_load
 
 from spike_commit import compare_commits, parse_dut_commits, parse_spike_commits, run_spike, write_commit_csv
@@ -114,7 +114,7 @@ def report(lock, arches, error):
     failures=[f"{x['test']}: {x['detail']}" for x in lock+arches if x['status']!='PASS']
     if error: failures.append(error)
     content='''<!doctype html><html><head><meta charset="utf-8"><title>M1 lockstep regression</title><style>body{font:15px sans-serif;max-width:1100px;margin:2em auto;line-height:1.5}table{border-collapse:collapse}td,th{border:1px solid #aaa;padding:.3em .6em;text-align:left}code{overflow-wrap:anywhere}</style></head><body><h1>M1A VCS lockstep and architecture regression</h1>'''
-    content+='<p>Run from repository root:</p><pre>source tools/env/env.sh\nmake -C dv/regress all</pre><p>Architecture suite setup (once):</p><pre>export ARCH_TEST="$MAGPIE_ROOT/build/deps/riscv-arch-test"\ngit clone https://github.com/riscv-non-isa/riscv-arch-test.git "$ARCH_TEST"\ngit -C "$ARCH_TEST" checkout '+REV+'</pre>'
+    content+='<p>Run from repository root:</p><pre>source flow/lib/env.sh\nmake -C dv/regress all</pre><p>Architecture suite setup (once):</p><pre>export ARCH_TEST="$MAGPIE_ROOT/build/deps/riscv-arch-test"\ngit clone https://github.com/riscv-non-isa/riscv-arch-test.git "$ARCH_TEST"\ngit -C "$ARCH_TEST" checkout '+REV+'</pre>'
     content+='<p>The port applies the legacy vendor changes to a disposable copy of the suite. A compatibility patch replaces an assembler-rejected address load to x0 in the JALR setup with two fixed-length no-effect instructions; the JALR operation remains intact. Per-commit comparison covers PC, instruction, destination register and writeback; the finite generated programs are not exhaustive. Architecture tests compare the DUT signature against one reconstructed from Spike stores. Logs, binaries and traces are under <code>flow/sim/work/m1-lockstep-01/</code>.</p>'
     content+='<h2>Ported files</h2><ul>'+''.join('<li><code>'+esc(f)+'</code></li>' for f in files)+'</ul><h2>Lockstep</h2>'+table(['Test','Seed','Retired','Divergent commits','Status','Detail'],[(x['test'],x['seed'] if x['seed'] is not None else 'directed',x['retired'],x['divergences'],x['status'],x['detail']) for x in lock])
     content+='<h2>Architecture tests</h2>'+table(['Extension','Test','Status','Signature words','Detail'],[(x['extension'],x['test'],x['status'],x.get('sig_words',''),x.get('detail','')) for x in arches])
@@ -124,7 +124,7 @@ def report(lock, arches, error):
 
 def main():
     lock=[lockstep(f'random_{seed}',seed=seed) for seed in range(20260607,20260627)]
-    lock += [lockstep(name,source=ROOT/'dv/tests'/f'{name}.S') for name in ['smoke_directed','fence_directed','wfi_directed']]
+    lock += [lockstep(name,source=ROOT/'dv/tests'/f'{name}.S') for name in ['smoke_directed','fence_directed','wfi_directed','smc_directed']]
     try: arches=arch(); error=''
     except Exception as e: arches=[]; error=str(e); print('Architecture ERROR:',e,flush=True)
     result=report(lock,arches,error)

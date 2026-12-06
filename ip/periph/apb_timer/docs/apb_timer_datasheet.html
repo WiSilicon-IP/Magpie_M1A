@@ -128,7 +128,10 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:5px;paddi
 <tr><td class="num"><code>0x024</code></td><td><code>CH_VALUE1</code></td><td>RO</td><td class="num"><code>0x00000000</code></td><td>通道 1 目前計數值。</td></tr>
 <tr><td class="num"><code>0x028</code></td><td><code>CH_CTRL1</code></td><td>RW</td><td class="num"><code>0x00000000</code></td><td>通道 1 控制。</td></tr>
 <tr><td class="num"><code>0x02C</code></td><td><code>CH_IS1</code></td><td>W1C</td><td class="num"><code>0x00000000</code></td><td>通道 1 中斷狀態，寫 1 清除。</td></tr>
-<tr><td class="num"><code>0xFFC</code></td><td><code>IPID</code></td><td>RO</td><td class="num"><code>0x544D0100</code></td><td>IP 識別碼。</td></tr>
+<tr><td class="num"><code>0x040</code></td><td><code>SFT_CTRL</code></td><td>RW</td><td class="num"><code>0x00000000</code></td><td>安全控制。上鎖後不可寫。</td></tr>
+<tr><td class="num"><code>0x044</code></td><td><code>SFT_LOCK</code></td><td>W1S</td><td class="num"><code>0x00000000</code></td><td>一次性鎖定（HSR-TMR-01）。LOCK 寫 1 後 CH_LOAD、CH_CTRL、SFT_CTRL 的寫入被忽略，直到重置。</td></tr>
+<tr><td class="num"><code>0x048</code></td><td><code>SFT_STAT</code></td><td>RO</td><td class="num"><code>0x00000000</code></td><td>安全狀態（唯讀）。CMPERR、PERR 保持到重置並送出 safety_req_o。</td></tr>
+<tr><td class="num"><code>0xFFC</code></td><td><code>IPID</code></td><td>RO</td><td class="num"><code>0x544D0101</code></td><td>IP 識別碼。</td></tr>
 <!-- regtool:summary:end -->
 </table></div>
 </section>

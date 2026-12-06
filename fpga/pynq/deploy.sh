@@ -10,7 +10,8 @@
 # SSH key and uses `sudo -n` on the board (passwordless sudo set up once by the user).
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-SRC="$ROOT/build/fpga/pynq_z2_ps_50mhz/bit"
+# MAGPIE_FPGA_BIT_DIR overrides the bitstream directory (e.g. .../pynq_z2_ps_50mhz_v2/bit for M1A v2.0)
+SRC="${MAGPIE_FPGA_BIT_DIR:-$ROOT/build/fpga/pynq_z2_ps_50mhz/bit}"
 PKG="$ROOT/build/fpga/magpie_pynq"
 STEP=${1:-package}; shift || true
 

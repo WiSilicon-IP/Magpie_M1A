@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magpie M1A 效能優化分析（TCM、cache、BTB、停頓時脈閘控、AXI）</title>
+<style>
+:root{--bg:#ffffff;--fg:#1b2026;--muted:#5b6672;--line:#d6dbe0;--panel:#f5f7f8;--accent:#0f6e6a;
+--m1a:#0f6e6a;--ibex:#b5651d;--est:#8a94a0;--c3:#5a5fb0;--warn:#a45a00;--warnbg:#fbefdc;--okbg:#e3f2e5;--ok:#2d7a3a;--bad:#b0322b;--badbg:#f8e4e2;--simbg:#e2ecf8;--sim:#245a9c}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--fg:#e4e8ec;--muted:#9aa5b0;--line:#2e3740;--panel:#1b2127;
+--accent:#4cc2b9;--m1a:#4cc2b9;--ibex:#e7a35a;--est:#7d8894;--c3:#9ea3ee;--warn:#f0a94a;--warnbg:#3a2a12;--okbg:#173320;--ok:#6fcf7e;--bad:#f07a72;--badbg:#3d1c1a;--simbg:#172a40;--sim:#8fbdf0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.7 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+main{max-width:1020px;margin:0 auto;padding:28px 16px 64px}
+header{border-bottom:2px solid var(--accent);padding-bottom:14px}
+.brand{font:600 12px/1 Consolas,monospace;letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+h1{font-size:27px;margin:6px 0 2px}
+.sub{color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:12.5px;color:var(--muted);margin-top:8px}
+h2{font-size:18px;margin:34px 0 10px;padding-top:6px;border-top:1px solid var(--line)}
+h2 .n{color:var(--accent);font-family:Consolas,monospace;margin-right:8px}
+h3{font-size:15px;margin:18px 0 6px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--panel);color:var(--muted);font-size:12px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:5px;margin:8px 0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+code{font-family:Consolas,monospace;font-size:.9em}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:0 7px;border-radius:9px;line-height:18px;white-space:nowrap}
+.t-meas{background:var(--okbg);color:var(--ok)}
+.t-sim{background:var(--simbg);color:var(--sim)}
+.t-est{background:var(--panel);color:var(--muted);border:1px solid var(--line)}
+.key{background:var(--panel);border-left:4px solid var(--accent);padding:10px 16px;border-radius:4px}
+.key li{margin:4px 0}
+.note{background:var(--warnbg);border-radius:4px;padding:10px 14px;margin:10px 0}
+.bad{background:var(--badbg);border-radius:4px;padding:10px 14px;margin:10px 0}
+.fig{border:1px solid var(--line);border-radius:5px;padding:12px;overflow-x:auto;background:var(--panel);margin:10px 0}
+.fig svg{display:block;width:100%;height:auto;min-width:640px}
+svg text{fill:var(--fg);font:12.5px system-ui,"Noto Sans TC",sans-serif}
+svg .s{fill:var(--muted);font-size:11px}
+svg .b{font-weight:700}
+svg .ax{stroke:var(--line);stroke-width:1}
+svg .grid{stroke:var(--line);stroke-width:1;stroke-dasharray:3 3}
+svg rect.m1a{fill:var(--m1a)} svg rect.now{fill:var(--ibex)} svg rect.est{fill:var(--est)} svg rect.c3{fill:var(--c3)}
+svg rect.bx{fill:var(--bg);stroke:var(--muted);stroke-width:1} svg rect.bw{fill:var(--warnbg);stroke:var(--warn);stroke-width:1} svg rect.bo{fill:var(--okbg);stroke:var(--ok);stroke-width:1}
+svg .pl{fill:none;stroke-width:2} svg .dot{stroke:none}
+svg .k1{stroke:var(--m1a)} svg .dot.k1{fill:var(--m1a)}
+svg .k2{stroke:var(--ibex)} svg .dot.k2{fill:var(--ibex)}
+svg .k3{stroke:var(--c3)} svg .dot.k3{fill:var(--c3)}
+svg .k4{stroke:var(--est);stroke-dasharray:5 4} svg .dot.k4{fill:var(--est)}
+.cap{font-size:12px;color:var(--muted);margin-top:4px}
+.legend span{display:inline-block;margin-right:14px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+@media print{h2{break-after:avoid}.tw,.fig{break-inside:avoid}}
+</style></head><body><main>
+<header>
+  <div class="brand">Magpie_M1A · 架構分析報告</div>
+  <h1>Magpie M1A 效能優化分析</h1>
+  <div class="sub">I/D-TCM、I/D-cache、BTB/BHT、停頓時脈閘控、AXI 多筆交易，以及 4 級對 3 級管線的比較</div>
+  <div class="meta"><span>M1A 版本 v1.3b（develop <code>6743dd9</code>，RTL 未改動）</span><span>分支 <code>lane/perf</code></span><span>日期 2026-11-27</span><span>狀態 draft，供 Hans 決定改善項目</span></div>
+</header>
+
+<h2><span class="n">0</span>結論摘要</h2>
+<div class="key"><ul>
+<li><b>瓶頸在取指路徑，不在核心。</b>SoC 實測每次取指等 4 拍、讀資料等 4 拍、寫資料等 3 拍 <span class="tag t-meas">實測</span>。同一顆核心在理想記憶體下是 2.92 CoreMark/MHz，在現在的 SoC 只有 0.61，約 80% 的週期在停頓 <span class="tag t-sim">模擬</span>。只把資料側變快幾乎沒有幫助（0.64），只把取指變快就到 1.66。</li>
+<li><b>500 MHz 下沒有真正「0 等待」的 TCM 或 cache。</b>SRAM 的 clk→Q 是 1.06 ns，ROM 是 0.94 ns <span class="tag t-meas">實測</span>，而 IF 與 EX 級邏輯本身已佔 1.83–1.85 ns。讀出資料一定要先進暫存器，所以理想記憶體的 2.92 在 500 MHz 達不到，可實現的上限約 2.51–2.67。</li>
+<li><b>建議的組合分三期。</b>第一期不改核心：ROM 與 SRAM 繞過 AXI 直接接到原生匯流排（每次存取等 1 拍），效能約為現在的 2.5 倍（1.51）。第二期把取指改成 2 拍管線化，到 2.51（約 4.1 倍）。第三期把 load 也管線化，估計到 2.67。</li>
+<li><b>BTB 可以縮小，但理由是面積和時序，不是功耗。</b>32 項 2-way 加上「只在 taken 時配置」的效能和現在的 64 項 2-way 相同（2.93 對 2.92），面積少約 6.1k µm²（CPU 面積的 20%）。先前報告的 BP 9.5 mW 是 SAIF 註記造成的假象：PrimeTime 把 BP 的 129 個 clock gate 當成一直開著，改成實際更新率後 BP 只有 0.32 mW，CPU busy 功耗由 14.3 mW 降為 5.1 mW <span class="tag t-meas">實測</span>。</li>
+<li><b>4 級管線是對的選擇。</b>在近理想記憶體下，假想的 3 級版本每 MHz 快約 9%，但 Fmax 估計低 17–35%，淨效能輸約 7–20%。在現在的記憶體系統下兩者差不到 2%。詳見第 4 節。</li>
+<li><b>I-cache 只有在程式放外部 flash 時才值得做。</b>程式在片上 ROM 或 SRAM 時，直接接法（TCM）用同一塊記憶體就能得到 cache 命中的效能，不需要多花 13–21k µm²。D-cache 與 AXI 多筆 outstanding 都不建議。</li>
+<li><b>找到一個功能缺陷，已有修正。</b>BTB 改用部分 tag 時（8 bit 以下），v1.3b 的 CoreMark 會進入非法指令 trap 或 CRC 錯誤。DCLS lane 查出根因：被預測為 taken 的 load 或 store，匯流排存取被取消但指令仍然退休（ERRATA-0028 候選）。在 lane/dcls <code>775c5e3</code> 的修正上重跑 48 組部分 tag 設定，全部通過且 CRC 正確。修正合併後，BTB 的 tag 可以縮到 10 位元，面積再省約 1.8k µm²。</li>
+</ul></div>
+<h2><span class="n">1</span>方法與資料來源</h2>
+<p>本報告沒有修改 develop 上的任何 RTL。所有數字分三類標示：<span class="tag t-meas">實測</span> 來自實際 RTL 模擬或 PrimeTime；<span class="tag t-sim">模擬</span> 是真實 v1.3b RTL 加上行為級的「記憶體等待拍數」模型；<span class="tag t-est">估算</span> 是由實測值推算。</p>
+<div class="tw"><table><tr><th>項目</th><th>作法</th><th>條件</th><th>標籤</th></tr><tr><td>SoC 匯流排等待拍數</td><td>VCS 跑 <code>magpie_soc_top</code>（T28 同步讀記憶體模型），以監看模組統計原生匯流排每筆交易的等待</td><td>power_cpu、uart_hello 兩個程式</td><td><span class="tag t-meas">實測</span></td></tr><tr><td>CoreMark 週期數</td><td>Verilator 跑真實 <code>cpu_m1_top</code> v1.3b，測試平台依設定決定每次存取等幾拍；管線、停頓與 BP 更新都是真實 RTL</td><td>10 次迭代，gcc 16.1，-O2 rv32imc 與 -O3 加 Zb*；所有結果 CRC 正確才採計</td><td><span class="tag t-sim">模擬</span></td></tr><tr><td>BP 掃描</td><td>以可在執行期設定的 BP 模型取代 <code>bp.v</code>；預設設定與原 RTL 的週期數完全相同（已比對）</td><td>項數、way 數、tag 位元數、配置策略、獨立 BHT</td><td><span class="tag t-sim">模擬</span></td></tr><tr><td>路徑延遲</td><td>PrimeTime 讀 v1.3b post-route netlist 與 SPEF，逐段查詢</td><td>SS 0.81 V −40 °C，derate 5%，2.0 ns</td><td><span class="tag t-meas">實測</span></td></tr><tr><td>BP 功耗</td><td>PrimeTime PX，同 signoff 設定，再把 BP clock gate 的 enable 機率改為實際更新率</td><td>TT 0.9 V 25 °C，500 MHz，RTL SAIF（power_cpu）</td><td><span class="tag t-meas">實測</span></td></tr><tr><td>面積</td><td>現有合成報告的階層面積；新增記憶體以現有 macro 的密度推估</td><td>28 nm STDCELL_SVT，新 macro 未實際產生</td><td><span class="tag t-meas">實測</span> / <span class="tag t-est">估算</span></td></tr></table></div>
+<p class="cap">限制：CoreMark 的程式碼只有 10.2 KB、資料約 2–3 KB，所以 cache 大小的結論偏樂觀，較大的韌體需要更大的 cache。記憶體模型只決定等待拍數，不檢查實際電路能否在 2.0 ns 內完成，時序可行性在第 3 節另外討論。</p>
+<h2><span class="n">2</span>現況：週期花在哪裡</h2>
+<p>下表把每條指令平均花的週期（CPI）拆開。理想記憶體下 CPI 是 1.203，核心本身最大的損失是 load-use 停頓，其次是 MUL 相依停頓與分支誤判。放進現在的 SoC 之後，匯流排等待每條指令多出 4.59 拍，是其他所有項目總和的 23 倍。</p>
+<div class="tw"><table><tr><th>CPI 組成（CoreMark -O2）</th><th>每條指令的拍數</th><th>說明</th><th>標籤</th></tr><tr><td>指令本身</td><td class="num">1.000</td><td>每條指令 1 拍</td><td><span class="tag t-sim">模擬</span></td></tr><tr><td>load-use 停頓</td><td class="num">0.076</td><td>load 的下一條指令用到結果時停 1 拍，發生在 7.6% 的指令</td><td><span class="tag t-sim">模擬</span></td></tr><tr><td>MUL 相依與 DIV 停頓</td><td class="num">0.034</td><td>pipelined 乘法結果下一拍才可用；除法為多拍</td><td><span class="tag t-sim">模擬</span></td></tr><tr><td>分支誤判</td><td class="num">0.062</td><td>誤判率 10.3%（每 100 個分支或 JAL），每次罰 3 拍</td><td><span class="tag t-sim">模擬</span></td></tr><tr><td>RVC 跨字邊界取指</td><td class="num">0.032</td><td>32 位元指令跨兩個字時多取一次</td><td><span class="tag t-sim">模擬</span></td></tr><tr><td>其他</td><td class="num">0.000</td><td>開機、trap 等</td><td><span class="tag t-sim">模擬</span></td></tr><tr><td><b>理想記憶體合計</b></td><td><b>1.203</b></td><td>IPC 0.831，2.92 CoreMark/MHz</td><td><span class="tag t-sim">模擬</span></td></tr><tr><td>匯流排等待（現在的 SoC）</td><td class="num">4.594</td><td>取指 4 拍、讀 4 拍、寫 3 拍，單一 outstanding</td><td><span class="tag t-sim">模擬</span></td></tr><tr><td><b>現在的 SoC 合計</b></td><td><b>5.777</b></td><td>IPC 0.173，0.61 CoreMark/MHz；power_cpu 程式在真實 SoC 實測 IPC 0.166</td><td><span class="tag t-sim">模擬</span></td></tr></table></div>
+<div class="fig"><svg viewBox="0 0 900 220" role="img">
+<line x1="330" y1="8" x2="330" y2="194" class="grid"/><text x="330" y="210" class="s" text-anchor="middle">0</text>
+<line x1="449" y1="8" x2="449" y2="194" class="grid"/><text x="449" y="210" class="s" text-anchor="middle">1</text>
+<line x1="568" y1="8" x2="568" y2="194" class="grid"/><text x="568" y="210" class="s" text-anchor="middle">2</text>
+<line x1="686" y1="8" x2="686" y2="194" class="grid"/><text x="686" y="210" class="s" text-anchor="middle">3</text>
+<line x1="330" y1="8" x2="330" y2="194" class="ax"/>
+<text x="322" y="25" text-anchor="end">理想 0 等待（500 MHz 做不到）</text>
+<rect x="330" y="13" width="346.8" height="16" rx="2" class="est"/>
+<text x="682.8" y="25" class="b">2.92</text>
+<text x="728.8" y="25" class="s">IPC 0.83</text>
+<text x="322" y="51" text-anchor="end">現在的 SoC：取指 4、讀 4、寫 3 拍</text>
+<rect x="330" y="39" width="72.2" height="16" rx="2" class="now"/>
+<text x="408.2" y="51" class="b">0.61</text>
+<text x="454.2" y="51" class="s">IPC 0.17，停頓 80%</text>
+<text x="322" y="77" text-anchor="end">只把資料側改成 0 等待</text>
+<rect x="330" y="65" width="76.2" height="16" rx="2" class="m1a"/>
+<text x="412.2" y="77" class="b">0.64</text>
+<text x="458.2" y="77" class="s">取指仍是瓶頸</text>
+<text x="322" y="103" text-anchor="end">只把取指改成 0 等待</text>
+<rect x="330" y="91" width="196.7" height="16" rx="2" class="m1a"/>
+<text x="532.7" y="103" class="b">1.66</text>
+<text x="578.7" y="103" class="s">停頓 43%</text>
+<text x="322" y="129" text-anchor="end">整條匯流排各等 3 拍</text>
+<rect x="330" y="117" width="90.1" height="16" rx="2" class="m1a"/>
+<text x="426.1" y="129" class="b">0.76</text>
+<text x="322" y="155" text-anchor="end">整條匯流排各等 2 拍</text>
+<rect x="330" y="143" width="119.8" height="16" rx="2" class="m1a"/>
+<text x="455.8" y="155" class="b">1.01</text>
+<text x="322" y="181" text-anchor="end">整條匯流排各等 1 拍</text>
+<rect x="330" y="169" width="178.9" height="16" rx="2" class="m1a"/>
+<text x="514.9" y="181" class="b">1.51</text>
+</svg><div class="cap">圖 1. CoreMark/MHz（-O2）<span class="tag t-sim">模擬</span>。每少等 1 拍的效益越來越大，從 4 拍降到 1 拍是 2.5 倍。</div></div>
+<h2><span class="n">3</span>關鍵時序事實：為什麼 500 MHz 沒有「0 等待」</h2>
+<p>M1A 核心的原生埠假設記憶體是「位址這一拍送出，資料下一拍就可直接使用」。這在 FPGA 的 BRAM 或低頻時成立，但在 28 nm、500 MHz、使用現有 macro 時不成立。下表是 v1.3b post-route netlist 的實測路徑延遲。</p>
+<div class="tw"><table><tr><th>路徑段</th><th>延遲 ns</th><th>含意</th></tr><tr><td>SRAM 8192×32 clk→Q</td><td class="num">1.06</td><td>讀出資料在週期過半後才出現；後面還有 bank 選擇多工</td></tr><tr><td>ROM 4096×32 clk→Q</td><td class="num">0.94</td><td>同上</td></tr><tr><td>SRAM 位址／資料 setup</td><td class="num">0.11</td><td>ROM 的 CEB setup 為 0.14 ns</td></tr><tr><td>IF 級：PC → BTB 查表 → <code>ibus_addr</code></td><td class="num">1.83</td><td>已接近 2.0 ns；BTB 查表在這條路徑上</td></tr><tr><td>ID+EX 級：<code>if_ex</code> → ALU → <code>ex_mem_alu_result</code></td><td class="num">1.85</td><td>已接近 2.0 ns</td></tr><tr><td>EX 級分支判斷 → <code>ex_mem_mispredict</code></td><td class="num">1.88</td><td></td></tr><tr><td>指令暫存器 <code>i_rdata_q</code> → 解碼 → <code>if_ex</code></td><td class="num">1.76</td><td>起點是正反器（clk→Q 約 0.09 ns）</td></tr><tr><td>load 資料 <code>d_rdata_q</code> → forward → ALU</td><td class="num">1.83</td><td>起點是正反器</td></tr><tr><td><code>ex_mem_mispredict</code> → redirect → <code>ibus_addr</code></td><td class="num">1.20</td><td>slack 0.66 ns，尚未被優化，本質約 0.5–0.6 ns</td></tr><tr><td><code>ex_mem_alu_result</code> → <code>dbus_addr</code></td><td class="num">0.54</td><td>資料位址來自暫存器，距 SRAM setup 很寬鬆</td></tr></table></div>
+<p class="cap">全部 <span class="tag t-meas">實測</span>，SS 0.81 V −40 °C，含 SPEF 與 5% derate。</p>
+<p>結論有三點。第一，如果把 SRAM 的輸出直接當成 <code>i_rdata_q</code> 或 <code>d_rdata_q</code> 使用，路徑會變成 1.06 ns 加上 1.7–1.8 ns，約 3.0 ns，只能跑到 330 MHz 左右 <span class="tag t-est">估算</span>。第二，讀出資料先進暫存器的話，SRAM 那一拍還剩約 0.8 ns，足夠放 bank 多工、cache 的 tag 比對，或 DCLS 需要的 SECDED 解碼。第三，資料側的位址來自 <code>ex_mem</code> 暫存器，直接接 SRAM 沒有問題；取指側的位址來自 IF 級的組合邏輯（1.83 ns），直接接 ROM 會差 0.05–0.1 ns，需要縮小 BTB 或用 LVT 來補。</p>
+<div class="fig"><svg viewBox="0 0 900 250" role="img"><text x="10" y="24" class="b">現在：經 AXI4-Lite</text>
+<rect x="250" y="8" width="58" height="24" rx="3" class="bx"/><text x="279.0" y="24" text-anchor="middle" class="s">送出</text>
+<rect x="312" y="8" width="58" height="24" rx="3" class="bw"/><text x="341.0" y="24" text-anchor="middle" class="s">AR</text>
+<rect x="374" y="8" width="82" height="24" rx="3" class="bw"/><text x="415.0" y="24" text-anchor="middle" class="s">xbar/a2r</text>
+<rect x="460" y="8" width="72" height="24" rx="3" class="bw"/><text x="496.0" y="24" text-anchor="middle" class="s">SRAM 讀</text>
+<rect x="536" y="8" width="66" height="24" rx="3" class="bw"/><text x="569.0" y="24" text-anchor="middle" class="s">R 回傳</text>
+<rect x="606" y="8" width="86" height="24" rx="3" class="bx"/><text x="649.0" y="24" text-anchor="middle" class="s">下一筆送出</text>
+<text x="250" y="48" class="s">每次取指 5 拍（等 4 拍）。IPC 0.17。</text><text x="10" y="82" class="b">A：直接接、等 1 拍（不改核心）</text>
+<rect x="250" y="66" width="86" height="24" rx="3" class="bx"/><text x="293.0" y="82" text-anchor="middle" class="s">送出位址</text>
+<rect x="340" y="66" width="106" height="24" rx="3" class="bw"/><text x="393.0" y="82" text-anchor="middle" class="s">SRAM 讀→暫存</text>
+<rect x="450" y="66" width="86" height="24" rx="3" class="bx"/><text x="493.0" y="82" text-anchor="middle" class="s">下一筆送出</text>
+<rect x="540" y="66" width="106" height="24" rx="3" class="bw"/><text x="593.0" y="82" text-anchor="middle" class="s">SRAM 讀→暫存</text>
+<text x="250" y="106" class="s">每次存取 2 拍。暫存那一拍可放 ECC 解碼。IPC 0.43。</text><text x="10" y="140" class="b">B：2 拍管線化取指（改核心 IF）</text>
+<rect x="250" y="124" width="76" height="24" rx="3" class="bx"/><text x="288.0" y="140" text-anchor="middle" class="s">位址 N</text>
+<rect x="330" y="124" width="76" height="24" rx="3" class="bx"/><text x="368.0" y="140" text-anchor="middle" class="s">位址 N+1</text>
+<rect x="410" y="124" width="76" height="24" rx="3" class="bx"/><text x="448.0" y="140" text-anchor="middle" class="s">位址 N+2</text>
+<rect x="490" y="124" width="76" height="24" rx="3" class="bx"/><text x="528.0" y="140" text-anchor="middle" class="s">位址 N+3</text>
+<text x="250" y="164" class="s">位址每拍送一筆，資料晚 2 拍到；只有 redirect 與 RAS 預測的 return 多 1 拍。IPC 0.72。</text><text x="10" y="198" class="b">理想 0 等待（僅 330 MHz 以下）</text>
+<rect x="250" y="182" width="76" height="24" rx="3" class="bo"/><text x="288.0" y="198" text-anchor="middle" class="s">位址 N</text>
+<rect x="330" y="182" width="76" height="24" rx="3" class="bo"/><text x="368.0" y="198" text-anchor="middle" class="s">位址 N+1</text>
+<rect x="410" y="182" width="76" height="24" rx="3" class="bo"/><text x="448.0" y="198" text-anchor="middle" class="s">位址 N+2</text>
+<rect x="490" y="182" width="76" height="24" rx="3" class="bo"/><text x="528.0" y="198" text-anchor="middle" class="s">位址 N+3</text>
+<text x="250" y="222" class="s">SRAM 輸出直接進解碼邏輯，500 MHz 時序無法收斂。IPC 0.83。</text></svg><div class="cap">圖 2. 四種取指時序。橘色是核心被凍結的等待拍。</div></div>
+<h2><span class="n">4</span>Hans 的問題：多一級管線划算嗎？</h2>
+<p>M1A 的 4 級是 IF、ID+EX、MEM、WB。和 3 級相比，多出來的 MEM 級做兩件事：把 ALU 算出的資料位址先存進暫存器再送記憶體，以及把分支判斷結果先存進暫存器再做 redirect。代價是 load-use 多停 1 拍，以及每次誤判多罰 1 拍。假想的 3 級版本是把這兩個暫存器拿掉，其他不變。</p>
+<div class="tw"><table><tr><th>情境（CoreMark -O2）</th><th>4 級 CPI</th><th>3 級 CPI</th><th>3 級每 MHz 優勢</th><th>標籤</th></tr><tr><td>近理想記憶體，有 BP（64 項 2-way + RAS）</td><td class="num">1.203</td><td class="num">1.107</td><td class="num">+8.7%</td><td><span class="tag t-sim">模擬</span> / <span class="tag t-est">估算</span></td></tr><tr><td>近理想記憶體，無 BP 無 RAS</td><td class="num">1.530</td><td class="num">1.323</td><td class="num">+15.6%</td><td><span class="tag t-sim">模擬</span> / <span class="tag t-est">估算</span></td></tr><tr><td>現在的記憶體系統，有 BP</td><td class="num">5.777</td><td class="num">5.681</td><td class="num">+1.7%</td><td><span class="tag t-sim">模擬</span> / <span class="tag t-est">估算</span></td></tr></table></div>
+<p class="cap">4 級的數字是模擬值。3 級的數字是由模擬的事件數推算：扣掉 load-use 停頓（每條指令 0.076 拍）並且每次 redirect 少 1 拍。</p>
+<p><b>Fmax 的代價。</b>3 級要把 ID+EX 級（實測 1.85 ns）和後面的邏輯放進同一拍。資料位址那段本質約 0.3 ns，redirect 到取指位址那段本質約 0.5–0.6 ns，再加記憶體 setup 0.11–0.14 ns。週期會從 2.0 ns 變成約 2.35–2.7 ns，也就是 Fmax 由 500 MHz 降到約 370–430 MHz，降幅 17–35% <span class="tag t-est">估算</span>。這個估計是把現有 netlist 的路徑段相加，沒有重新合成，重新合成後可能略好。</p>
+<div class="fig"><svg viewBox="0 0 900 168" role="img">
+<line x1="330" y1="8" x2="330" y2="142" class="grid"/><text x="330" y="158" class="s" text-anchor="middle">0</text>
+<line x1="442" y1="8" x2="442" y2="142" class="grid"/><text x="442" y="158" class="s" text-anchor="middle">500</text>
+<line x1="554" y1="8" x2="554" y2="142" class="grid"/><text x="554" y="158" class="s" text-anchor="middle">1000</text>
+<line x1="665" y1="8" x2="665" y2="142" class="grid"/><text x="665" y="158" class="s" text-anchor="middle">1500</text>
+<line x1="330" y1="8" x2="330" y2="142" class="ax"/>
+<text x="322" y="25" text-anchor="end">4 級 + BP，500 MHz（近理想記憶體）</text>
+<rect x="330" y="13" width="326.0" height="16" rx="2" class="m1a"/>
+<text x="662.0" y="25" class="b">1459</text>
+<text x="322" y="51" text-anchor="end">3 級 + BP，430 MHz（樂觀）</text>
+<rect x="330" y="39" width="304.8" height="16" rx="2" class="c3"/>
+<text x="640.8" y="51" class="b">1364</text>
+<text x="322" y="77" text-anchor="end">3 級 + BP，370 MHz（保守）</text>
+<rect x="330" y="65" width="262.3" height="16" rx="2" class="c3"/>
+<text x="598.3" y="77" class="b">1173</text>
+<text x="322" y="103" text-anchor="end">3 級無 BP，430 MHz</text>
+<rect x="330" y="91" width="255.0" height="16" rx="2" class="est"/>
+<text x="591.0" y="103" class="b">1141</text>
+<text x="637.0" y="103" class="s">類似 Ibex 的做法</text>
+<text x="322" y="129" text-anchor="end">4 級無 BP，500 MHz</text>
+<rect x="330" y="117" width="256.5" height="16" rx="2" class="est"/>
+<text x="592.5" y="129" class="b">1147</text>
+</svg><div class="cap">圖 3. 換算成 CoreMark 分數（頻率 ÷ CPI × 每 MHz 常數）<span class="tag t-est">估算</span>。這裡用理想記憶體的 CPI 做相對比較，絕對值在 500 MHz 達不到（見第 3 節）。</div></div>
+<div class="key"><ul>
+<li><b>記憶體近理想時，4 級淨效能領先 3 級約 7–20%。</b>3 級每 MHz 快 9%，但頻率低 17–35%。</li>
+<li><b>BP 沒有讓 4 級變差。</b>4 級加 BP（CPI 1.203）比 3 級不加 BP（CPI 1.323）每 MHz 還快 10%，頻率也較高。BP 讓 4 級的 CoreMark/MHz 從 2.30 提到 2.92（+27%）。</li>
+<li><b>4 級最大的成本是 load-use 停頓</b>（0.076 拍），不是分支誤判的多 1 拍（0.021 拍）。</li>
+<li><b>現在的記憶體系統下，管線深度無關緊要</b>（差 1.7%），因為每條指令有 4.6 拍在等匯流排。</li>
+<li><b>加上 TCM 或 cache 之後，方向其實是更深而不是更淺。</b>因為讀出資料必須先進暫存器，500 MHz 的實際做法是把取指變成 2 拍、load 變成 2 拍，等於 5–6 級。這時 BP 更有價值：2 拍取指下，沒有 BP 是 2.04，有 BP 是 2.51（+23%）。</li>
+</ul></div>
+<h2><span class="n">5</span>I-TCM 與 D-TCM</h2>
+<p>這顆 SoC 的程式在片上 ROM（16 KB），資料在片上 SRAM（128 KB，4 個 32 KB bank）。兩者都已經是 1 拍同步讀的記憶體，慢是因為中間隔了 AXI4-Lite bridge、xbar 與 <code>axi4_to_reg</code>。所以「TCM」在這裡不需要新的記憶體，只要讓 ROM 與 SRAM 的位址區段繞過 AXI，直接接到 <code>cpu_m1_top</code> 的原生匯流排，其他位址仍走 AXI。</p>
+<div class="tw"><table><tr><th>接法</th><th>CM/MHz -O2</th><th>CM/MHz -O3 Zb</th><th>IPC</th><th>停頓週期</th><th>CoreMark @500 MHz</th><th>核心改動</th><th>時序風險</th></tr><tr><td>現在（AXI，取指 4／讀 4／寫 3 拍）</td><td class="num">0.61</td><td class="num">0.63</td><td class="num">0.17</td><td class="num">80%</td><td class="num">304</td><td>無</td><td>—</td></tr><tr><td>A′：取指位址先暫存（等 2 拍），讀資料等 1 拍，寫 0 拍</td><td class="num">1.03</td><td class="num">1.08</td><td class="num">0.29</td><td class="num">65%</td><td class="num">516</td><td>不改核心</td><td>低</td></tr><tr><td>A：取指等 1 拍，讀資料等 1 拍，寫 0 拍</td><td class="num">1.51</td><td class="num">1.58</td><td class="num">0.43</td><td class="num">49%</td><td class="num">753</td><td>不改核心</td><td>中：IF 位址到 ROM 的 setup 差 0.05–0.1 ns</td></tr><tr><td>只有資料等 1 拍（取指 0 等待，參考用）</td><td class="num">2.52</td><td class="num">2.64</td><td class="num">0.72</td><td class="num">14%</td><td class="num">1259</td><td>—</td><td>500 MHz 不可行</td></tr><tr><td>B 取指 2 拍管線化，資料仍走 AXI</td><td class="num">1.66</td><td class="num">1.66</td><td class="num">0.47</td><td class="num">44%</td><td class="num">828</td><td>改核心 IF</td><td>中</td></tr><tr><td>B：取指 2 拍管線化，讀資料等 1 拍</td><td class="num">2.51</td><td class="num">2.63</td><td class="num">0.71</td><td class="num">16%</td><td class="num">1254</td><td>改核心 IF</td><td>中：IF 重新驗證</td></tr><tr><td>取指 2 拍管線化，資料 0 等待（參考用）</td><td class="num">2.91</td><td class="num">3.10</td><td class="num">0.83</td><td class="num">2%</td><td class="num">1454</td><td>—</td><td>500 MHz 不可行</td></tr><tr><td>C：B 加上 load 管線化（load-use 罰 2 拍，不再凍結）</td><td class="num">2.67</td><td class="num">2.85</td><td>—</td><td>約 2%</td><td class="num">1336</td><td>改核心 IF 與 MEM/WB</td><td>中高</td></tr><tr><td>理想 0 等待，降頻到約 330 MHz</td><td class="num">2.92</td><td class="num">3.11</td><td class="num">0.83</td><td class="num">0%</td><td class="num">964</td><td>不改核心</td><td>需重新收斂時序</td></tr></table></div>
+<p class="cap">前 7 列 <span class="tag t-sim">模擬</span>。C 列 <span class="tag t-est">估算</span>：由模擬的相依事件數推算（load 後第 1 條相依指令多停 1 拍，第 2 條相依指令新增 1 拍）。最後一列的頻率 <span class="tag t-est">估算</span>。</p>
+<h3>大小與擺放</h3>
+<ul>
+<li><b>I-TCM 的內容。</b>CoreMark 的 .text 是 10.2 KB，加 .rodata 共 12.7 KB，現有 16 KB ROM 放得下。ROM 直接當 I-TCM 的面積成本是 0。</li>
+<li><b>如果程式要能更新</b>（放在外部 flash），有兩個做法。一是把 4 個 SRAM bank 中的 1 個（32 KB）改接到取指側當 I-TCM，開機時由 ROM 內的 loader 從 flash 複製，面積成本是 0，但資料 RAM 剩 96 KB。二是新增一塊 16 KB SRAM，約 29k µm² <span class="tag t-est">估算</span>。XIP 直接從 flash 執行則需要 I-cache（第 6 節）。</li>
+<li><b>D-TCM。</b>現有 SRAM 直接接資料側即可。資料位址來自 <code>ex_mem</code> 暫存器，到 SRAM 的 setup 很寬鬆（0.54 + 0.11 ns）。寫入不需要等待。</li>
+<li><b>開機。</b><code>cpu_m1_top</code> 開機時先取 <code>RESET_PC</code> 的指令再放開核心，這個機制在 1 拍等待下不需要改。ROM 的 .rodata 會被資料側讀取，所以 ROM 需要同時能被取指側與資料側存取：取指優先，資料側讀 ROM 時多等 1 拍，或把 .rodata 複製到 RAM。</li>
+<li><b>除錯與 SBA。</b>DM 的 system bus access 目前經 AXI 讀寫 ROM 與 SRAM。記憶體改成直接接之後要保留一條 AXI 進入的路徑（低優先權，仲裁時凍結核心 1 拍）。</li>
+<li><b>面積。</b>位址解碼、多工與仲裁約 0.3k µm² <span class="tag t-est">估算</span>，沒有新 macro。</li>
+</ul>
+<h3>時序風險</h3>
+<p>A 方案的風險集中在取指位址。<code>ibus_addr</code> 是 IF 級的組合輸出（1.83 ns），直接送到 ROM 的 CEB 與位址腳（setup 0.14 ns）會超出約 0.05–0.1 ns。三個補救辦法可以併用：正式版使用 SVT 加 LVT；把 BTB 縮小以縮短 IF 路徑（第 8 節）；或退到 A′（位址先暫存，取指等 2 拍，1.03 CoreMark/MHz）。B 方案的位址產生與 A 相同，但資料多一拍才用，SRAM 那一拍有約 0.8 ns 的餘裕。</p>
+<h2><span class="n">6</span>I-cache 與 D-cache</h2>
+<p>cache 命中和 TCM 在時序上是同一件事：小 SRAM 讀出、tag 比對、way 多工之後必須進暫存器。所以下面的 cache 數字要搭配第 5 節的 A 或 B 接法來讀。模擬中「命中 0 等待」對應 B 方案的管線化取指，「命中等 1 拍」對應 A 方案。</p>
+<h3>I-cache：大小、組數、line 大小</h3>
+<div class="fig"><svg viewBox="0 0 900 300" role="img">
+<line x1="60" y1="245" x2="730" y2="245" class="grid"/><text x="54" y="249" class="s" text-anchor="end">1.5</text>
+<line x1="60" y1="168" x2="730" y2="168" class="grid"/><text x="54" y="172" class="s" text-anchor="end">2</text>
+<line x1="60" y1="91" x2="730" y2="91" class="grid"/><text x="54" y="95" class="s" text-anchor="end">2.5</text>
+<line x1="60" y1="14" x2="730" y2="14" class="grid"/><text x="54" y="18" class="s" text-anchor="end">3</text>
+<text x="60" y="280" class="s" text-anchor="middle">512 B</text>
+<text x="194" y="280" class="s" text-anchor="middle">1 KB</text>
+<text x="328" y="280" class="s" text-anchor="middle">2 KB</text>
+<text x="462" y="280" class="s" text-anchor="middle">4 KB</text>
+<text x="596" y="280" class="s" text-anchor="middle">8 KB</text>
+<text x="730" y="280" class="s" text-anchor="middle">16 KB</text>
+<text x="395" y="296" class="s" text-anchor="middle">I-cache 容量（後端為片上 ROM，補取一條 line = 4 拍 + 每字 1 拍；資料側 0 等待）</text>
+<line x1="60" y1="14" x2="60" y2="260" class="ax"/><line x1="60" y1="260" x2="730" y2="260" class="ax"/>
+<polyline points="60.0,95.5 194.0,45.4 328.0,37.6 462.0,31.6 596.0,26.5 730.0,26.5" class="pl k2"/>
+<circle cx="60.0" cy="95.5" r="3" class="dot k2"/>
+<circle cx="194.0" cy="45.4" r="3" class="dot k2"/>
+<circle cx="328.0" cy="37.6" r="3" class="dot k2"/>
+<circle cx="462.0" cy="31.6" r="3" class="dot k2"/>
+<circle cx="596.0" cy="26.5" r="3" class="dot k2"/>
+<circle cx="730.0" cy="26.5" r="3" class="dot k2"/>
+<line x1="744" y1="28" x2="766" y2="28" class="pl k2"/><text x="772" y="32" class="s">直接映射，line 16 B</text>
+<polyline points="60.0,99.0 194.0,45.4 328.0,34.9 462.0,28.6 596.0,26.5 730.0,26.5" class="pl k1"/>
+<circle cx="60.0" cy="99.0" r="3" class="dot k1"/>
+<circle cx="194.0" cy="45.4" r="3" class="dot k1"/>
+<circle cx="328.0" cy="34.9" r="3" class="dot k1"/>
+<circle cx="462.0" cy="28.6" r="3" class="dot k1"/>
+<circle cx="596.0" cy="26.5" r="3" class="dot k1"/>
+<circle cx="730.0" cy="26.5" r="3" class="dot k1"/>
+<line x1="744" y1="48" x2="766" y2="48" class="pl k1"/><text x="772" y="52" class="s">2-way，line 16 B</text>
+<polyline points="60.0,100.6 194.0,44.8 328.0,33.5 462.0,28.4 596.0,26.5 730.0,26.5" class="pl k3"/>
+<circle cx="60.0" cy="100.6" r="3" class="dot k3"/>
+<circle cx="194.0" cy="44.8" r="3" class="dot k3"/>
+<circle cx="328.0" cy="33.5" r="3" class="dot k3"/>
+<circle cx="462.0" cy="28.4" r="3" class="dot k3"/>
+<circle cx="596.0" cy="26.5" r="3" class="dot k3"/>
+<circle cx="730.0" cy="26.5" r="3" class="dot k3"/>
+<line x1="744" y1="68" x2="766" y2="68" class="pl k3"/><text x="772" y="72" class="s">2-way，line 32 B</text>
+<polyline points="194.0,241.4 328.0,238.3 462.0,236.5 596.0,235.9" class="pl k4"/>
+<circle cx="194.0" cy="241.4" r="3" class="dot k4"/>
+<circle cx="328.0" cy="238.3" r="3" class="dot k4"/>
+<circle cx="462.0" cy="236.5" r="3" class="dot k4"/>
+<circle cx="596.0" cy="235.9" r="3" class="dot k4"/>
+<line x1="744" y1="88" x2="766" y2="88" class="pl k4"/><text x="772" y="92" class="s">2-way 16 B，命中等 1 拍</text>
+</svg><div class="cap">圖 4. I-cache 掃描 <span class="tag t-sim">模擬</span>。命中 0 等待的三條線在 2 KB 以上幾乎重疊。命中多 1 拍時不論多大都只有約 1.55。</div></div>
+<div class="tw"><table><tr><th>容量</th><th>直接映射 16 B</th><th>2-way 16 B</th><th>4-way 16 B</th><th>2-way 8 B</th><th>2-way 32 B</th><th>2-way 16 B + 下一條 line 預取</th><th>miss 率（2-way 16 B）</th></tr><tr><td>1 KB</td><td class="num">2.80</td><td class="num">2.80</td><td class="num">2.79</td><td class="num">2.75</td><td class="num">2.80</td><td class="num">2.85</td><td class="num">0.63%</td></tr><tr><td>2 KB</td><td class="num">2.85</td><td class="num">2.86</td><td class="num">2.86</td><td class="num">2.84</td><td class="num">2.87</td><td class="num">2.90</td><td class="num">0.28%</td></tr><tr><td>4 KB</td><td class="num">2.89</td><td class="num">2.90</td><td class="num">2.91</td><td class="num">2.90</td><td class="num">2.91</td><td class="num">2.91</td><td class="num">0.08%</td></tr><tr><td>8 KB</td><td class="num">2.92</td><td class="num">2.92</td><td class="num">2.92</td><td class="num">2.92</td><td class="num">2.92</td><td class="num">2.92</td><td class="num">0.02%</td></tr></table></div>
+<p class="cap">CoreMark/MHz（-O2）<span class="tag t-sim">模擬</span>。</p>
+<ul>
+<li><b>組數：</b>2-way 比直接映射好 0.5–1%，4-way 沒有再多的好處。建議 2-way。</li>
+<li><b>line 大小：</b>16 B 與 32 B 幾乎相同，8 B 較差。後端是慢速 flash 時 32 B 較好。建議 16 B 或 32 B。</li>
+<li><b>預取：</b>下一條 line 預取在小 cache（1–2 KB）有 1–2% 的幫助，4 KB 以上沒有差別。</li>
+<li><b>容量：</b>CoreMark 在 4 KB 就飽和，這是因為它的熱區很小。一般韌體建議 8 KB 起跳。</li>
+</ul>
+<h3>程式在外部 flash（XIP）的情境</h3>
+<p>假設 QSPI flash 每個字約 40 個核心週期、每筆命令開頭約 100 個週期 <span class="tag t-est">估算</span>。這時沒有 cache 幾乎不能用，cache 的容量也要更大。</p>
+<div class="fig"><svg viewBox="0 0 900 300" role="img">
+<line x1="60" y1="238" x2="730" y2="238" class="grid"/><text x="54" y="242" class="s" text-anchor="end">1</text>
+<line x1="60" y1="182" x2="730" y2="182" class="grid"/><text x="54" y="186" class="s" text-anchor="end">1.5</text>
+<line x1="60" y1="126" x2="730" y2="126" class="grid"/><text x="54" y="130" class="s" text-anchor="end">2</text>
+<line x1="60" y1="70" x2="730" y2="70" class="grid"/><text x="54" y="74" class="s" text-anchor="end">2.5</text>
+<line x1="60" y1="14" x2="730" y2="14" class="grid"/><text x="54" y="18" class="s" text-anchor="end">3</text>
+<text x="60" y="280" class="s" text-anchor="middle">1 KB</text>
+<text x="194" y="280" class="s" text-anchor="middle">2 KB</text>
+<text x="328" y="280" class="s" text-anchor="middle">4 KB</text>
+<text x="462" y="280" class="s" text-anchor="middle">8 KB</text>
+<text x="596" y="280" class="s" text-anchor="middle">16 KB</text>
+<text x="730" y="280" class="s" text-anchor="middle">32 KB</text>
+<text x="395" y="296" class="s" text-anchor="middle">I-cache 容量（後端為 QSPI flash；資料側 0 等待；2-way）</text>
+<line x1="60" y1="14" x2="60" y2="260" class="ax"/><line x1="60" y1="260" x2="730" y2="260" class="ax"/>
+<polyline points="60.0,216.7 194.0,151.5 328.0,71.6 462.0,29.4 596.0,29.4 730.0,29.4" class="pl k1"/>
+<circle cx="60.0" cy="216.7" r="3" class="dot k1"/>
+<circle cx="194.0" cy="151.5" r="3" class="dot k1"/>
+<circle cx="328.0" cy="71.6" r="3" class="dot k1"/>
+<circle cx="462.0" cy="29.4" r="3" class="dot k1"/>
+<circle cx="596.0" cy="29.4" r="3" class="dot k1"/>
+<circle cx="730.0" cy="29.4" r="3" class="dot k1"/>
+<line x1="744" y1="28" x2="766" y2="28" class="pl k1"/><text x="772" y="32" class="s">line 16 B</text>
+<polyline points="60.0,220.1 194.0,142.6 328.0,69.6 462.0,28.3 596.0,28.3 730.0,28.3" class="pl k3"/>
+<circle cx="60.0" cy="220.1" r="3" class="dot k3"/>
+<circle cx="194.0" cy="142.6" r="3" class="dot k3"/>
+<circle cx="328.0" cy="69.6" r="3" class="dot k3"/>
+<circle cx="462.0" cy="28.3" r="3" class="dot k3"/>
+<circle cx="596.0" cy="28.3" r="3" class="dot k3"/>
+<circle cx="730.0" cy="28.3" r="3" class="dot k3"/>
+<line x1="744" y1="48" x2="766" y2="48" class="pl k3"/><text x="772" y="52" class="s">line 32 B</text>
+<polyline points="60.0,235.7 194.0,145.2 328.0,72.6 462.0,27.2 596.0,27.2 730.0,27.2" class="pl k2"/>
+<circle cx="60.0" cy="235.7" r="3" class="dot k2"/>
+<circle cx="194.0" cy="145.2" r="3" class="dot k2"/>
+<circle cx="328.0" cy="72.6" r="3" class="dot k2"/>
+<circle cx="462.0" cy="27.2" r="3" class="dot k2"/>
+<circle cx="596.0" cy="27.2" r="3" class="dot k2"/>
+<circle cx="730.0" cy="27.2" r="3" class="dot k2"/>
+<line x1="744" y1="68" x2="766" y2="68" class="pl k2"/><text x="772" y="72" class="s">line 32 B + 預取</text>
+</svg><div class="cap">圖 5. flash XIP 情境 <span class="tag t-sim">模擬</span>。無 cache 只做 4 筆串流預取時是 0.04。4 KB 時因 miss 代價高仍損失 15%，8 KB 才接近飽和。小 cache 加預取反而變差，因為預取佔住了 flash。</div></div>
+<h3>D-cache</h3>
+<p>D-cache 放在片上 SRAM 前面沒有意義，因為直接接 SRAM（D-TCM）就能得到相同的命中時序，而且不會 miss。模擬結果供參考：1 KB 2-way 是 2.86，2 KB 是 2.90，4 KB 是 2.91（取指 0 等待）<span class="tag t-sim">模擬</span>。256 B 只有 2.28。只有資料在外部慢速記憶體時才需要 D-cache，目前沒有這個需求，而且 write-back cache 會讓 DCLS 與 ECC 的設計更複雜。</p>
+<h3>面積估算</h3>
+<div class="tw"><table><tr><th>項目</th><th>組成</th><th>面積 µm²</th><th>標籤</th></tr><tr><td>I-cache 4 KB，2-way，16 B line</td><td>資料 1024×32 約 9k、tag 128×2×21 bit 約 2.5k、控制與補取狀態機約 1.5k</td><td>約 13k</td><td><span class="tag t-est">估算</span></td></tr><tr><td>I-cache 8 KB，2-way，32 B line</td><td>資料 2048×32 約 16k、tag 約 2.5k、控制約 2k</td><td>約 21k</td><td><span class="tag t-est">估算</span></td></tr><tr><td>D-cache 1 KB，2-way</td><td>資料約 3k、tag 與 dirty 約 1.5k、控制約 1.5k</td><td>約 6k</td><td><span class="tag t-est">估算</span></td></tr><tr><td>參考：現有 SRAM bank 8192×32</td><td>56,434 µm²，0.215 µm²/bit</td><td class="num">56,434</td><td><span class="tag t-meas">實測</span></td></tr><tr><td>參考：現有 ROM 4096×32</td><td>11,942 µm²</td><td class="num">11,942</td><td><span class="tag t-meas">實測</span></td></tr><tr><td>參考：CPU（<code>u_cpu</code>）</td><td>其中 BP 12,505</td><td class="num">30,591</td><td><span class="tag t-meas">實測</span></td></tr></table></div>
+<p class="cap">小 macro 的面積是以現有 macro 的密度加上周邊電路比例推估，誤差約 ±30%。要定案前需用 memory compiler 實際產生，並確認小 macro 的 clk→Q。</p>
+<h2><span class="n">7</span>AXI 多筆 outstanding、預取與 store buffer</h2>
+<p>這一節保留現有的 AXI 路徑（每筆 4 拍），只增加並行度。模型是取指側的循序串流預取：最多 N 筆請求同時在路上，每拍可送出一筆新請求。</p>
+<div class="fig"><svg viewBox="0 0 900 300" role="img">
+<line x1="60" y1="240" x2="730" y2="240" class="grid"/><text x="54" y="244" class="s" text-anchor="end">0.5</text>
+<line x1="60" y1="137" x2="730" y2="137" class="grid"/><text x="54" y="141" class="s" text-anchor="end">1</text>
+<line x1="60" y1="35" x2="730" y2="35" class="grid"/><text x="54" y="39" class="s" text-anchor="end">1.5</text>
+<text x="60" y="280" class="s" text-anchor="middle">1</text>
+<text x="194" y="280" class="s" text-anchor="middle">2</text>
+<text x="328" y="280" class="s" text-anchor="middle">3</text>
+<text x="462" y="280" class="s" text-anchor="middle">4</text>
+<text x="596" y="280" class="s" text-anchor="middle">6</text>
+<text x="730" y="280" class="s" text-anchor="middle">8</text>
+<text x="395" y="296" class="s" text-anchor="middle">取指側同時 outstanding 的筆數</text>
+<line x1="60" y1="14" x2="60" y2="260" class="ax"/><line x1="60" y1="260" x2="730" y2="260" class="ax"/>
+<polyline points="60.0,151.0 194.0,97.4 328.0,83.7 462.0,79.1 596.0,78.2 730.0,79.8" class="pl k1"/>
+<circle cx="60.0" cy="151.0" r="3" class="dot k1"/>
+<circle cx="194.0" cy="97.4" r="3" class="dot k1"/>
+<circle cx="328.0" cy="83.7" r="3" class="dot k1"/>
+<circle cx="462.0" cy="79.1" r="3" class="dot k1"/>
+<circle cx="596.0" cy="78.2" r="3" class="dot k1"/>
+<circle cx="730.0" cy="79.8" r="3" class="dot k1"/>
+<line x1="744" y1="28" x2="766" y2="28" class="pl k1"/><text x="772" y="32" class="s">資料側 0 等待</text>
+<polyline points="60.0,174.7 194.0,142.6 328.0,136.2 462.0,134.1 596.0,133.6 730.0,134.5" class="pl k2"/>
+<circle cx="60.0" cy="174.7" r="3" class="dot k2"/>
+<circle cx="194.0" cy="142.6" r="3" class="dot k2"/>
+<circle cx="328.0" cy="136.2" r="3" class="dot k2"/>
+<circle cx="462.0" cy="134.1" r="3" class="dot k2"/>
+<circle cx="596.0" cy="133.6" r="3" class="dot k2"/>
+<circle cx="730.0" cy="134.5" r="3" class="dot k2"/>
+<line x1="744" y1="48" x2="766" y2="48" class="pl k2"/><text x="772" y="52" class="s">資料側仍走 AXI</text>
+<polyline points="60.0,212.0 194.0,212.1 328.0,212.2 462.0,213.4 596.0,213.9 730.0,216.7" class="pl k4"/>
+<circle cx="60.0" cy="212.0" r="3" class="dot k4"/>
+<circle cx="194.0" cy="212.1" r="3" class="dot k4"/>
+<circle cx="328.0" cy="212.2" r="3" class="dot k4"/>
+<circle cx="462.0" cy="213.4" r="3" class="dot k4"/>
+<circle cx="596.0" cy="213.9" r="3" class="dot k4"/>
+<circle cx="730.0" cy="216.7" r="3" class="dot k4"/>
+<line x1="744" y1="68" x2="766" y2="68" class="pl k4"/><text x="772" y="72" class="s">互連一次只處理一筆（現況）</text>
+</svg><div class="cap">圖 6. 多筆 outstanding 預取 <span class="tag t-sim">模擬</span>。現在的 SoC 是 0.61。</div></div>
+<ul>
+<li><b>效益有限。</b>4 筆 outstanding 時是 1.01（資料仍走 AXI）到 1.28，超過 4 筆沒有再提升。原因是每次 taken 分支都要重新等 4 拍，而 CoreMark 每 8 條指令就有一次 taken 分支或跳躍。</li>
+<li><b>前提是互連要能每拍收一筆。</b>現在的 <code>axil_bridge</code> 與 <code>axi4_to_reg</code> 一次只處理一筆。如果不改它們，多筆 outstanding 完全沒有效果（圖中灰線）。改成 AXI4 burst 可以用單一交易達到每拍一個字，效果和多筆 outstanding 相同。</li>
+<li><b>store buffer</b>（寫入不等 B 回應）在取指 0 等待、資料走 AXI 時，把 1.66 提到 1.78，只有 7%，因為讀比寫多 4 倍。深度 1 就夠。</li>
+<li><b>比較：</b>直接接法 A 不需要改互連就有 1.51，比 4 筆 outstanding 加 store buffer 還好。所以不建議在記憶體路徑上投資多筆 outstanding。它對周邊存取也沒有幫助。</li>
+<li><b>面積與風險：</b>4 項預取緩衝約 1k µm² <span class="tag t-est">估算</span>。bridge、xbar 與 slave 都要改成支援管線化請求，驗證量大，AXI 協定檢查器要重跑。</li>
+</ul>
+<h2><span class="n">8</span>BTB 與 BHT 大小</h2>
+<p>現在的 BP 是 64 項 2-way BTB，每項含 26 位元 tag、32 位元目標與 2 位元計數器，共 3,936 個正反器，12,505 µm²，佔 CPU 面積 41% <span class="tag t-meas">實測</span>。它在每次分支或 JAL 解出後都配置一項，不論是否 taken。</p>
+<div class="fig"><svg viewBox="0 0 900 300" role="img">
+<line x1="60" y1="260" x2="730" y2="260" class="grid"/><text x="54" y="264" class="s" text-anchor="end">2.5</text>
+<line x1="60" y1="211" x2="730" y2="211" class="grid"/><text x="54" y="215" class="s" text-anchor="end">2.6</text>
+<line x1="60" y1="162" x2="730" y2="162" class="grid"/><text x="54" y="166" class="s" text-anchor="end">2.7</text>
+<line x1="60" y1="112" x2="730" y2="112" class="grid"/><text x="54" y="116" class="s" text-anchor="end">2.8</text>
+<line x1="60" y1="63" x2="730" y2="63" class="grid"/><text x="54" y="67" class="s" text-anchor="end">2.9</text>
+<line x1="60" y1="14" x2="730" y2="14" class="grid"/><text x="54" y="18" class="s" text-anchor="end">3</text>
+<text x="60" y="280" class="s" text-anchor="middle">4</text>
+<text x="156" y="280" class="s" text-anchor="middle">8</text>
+<text x="251" y="280" class="s" text-anchor="middle">16</text>
+<text x="347" y="280" class="s" text-anchor="middle">32</text>
+<text x="443" y="280" class="s" text-anchor="middle">64</text>
+<text x="539" y="280" class="s" text-anchor="middle">128</text>
+<text x="634" y="280" class="s" text-anchor="middle">256</text>
+<text x="730" y="280" class="s" text-anchor="middle">512</text>
+<text x="395" y="296" class="s" text-anchor="middle">BTB 項數（理想記憶體，-O2）</text>
+<line x1="60" y1="14" x2="60" y2="260" class="ax"/><line x1="60" y1="260" x2="730" y2="260" class="ax"/>
+<polyline points="60.0,141.9 155.7,103.3 251.4,77.8 347.1,50.1 442.9,43.2 538.6,39.4 634.3,38.2 730.0,37.7" class="pl k1"/>
+<circle cx="60.0" cy="141.9" r="3" class="dot k1"/>
+<circle cx="155.7" cy="103.3" r="3" class="dot k1"/>
+<circle cx="251.4" cy="77.8" r="3" class="dot k1"/>
+<circle cx="347.1" cy="50.1" r="3" class="dot k1"/>
+<circle cx="442.9" cy="43.2" r="3" class="dot k1"/>
+<circle cx="538.6" cy="39.4" r="3" class="dot k1"/>
+<circle cx="634.3" cy="38.2" r="3" class="dot k1"/>
+<circle cx="730.0" cy="37.7" r="3" class="dot k1"/>
+<line x1="744" y1="28" x2="766" y2="28" class="pl k1"/><text x="772" y="32" class="s">2-way，只在 taken 時配置</text>
+<polyline points="60.0,138.0 155.7,111.4 251.4,74.5 347.1,60.1 442.9,54.9 538.6,50.4 634.3,39.0 730.0,38.0" class="pl k3"/>
+<circle cx="60.0" cy="138.0" r="3" class="dot k3"/>
+<circle cx="155.7" cy="111.4" r="3" class="dot k3"/>
+<circle cx="251.4" cy="74.5" r="3" class="dot k3"/>
+<circle cx="347.1" cy="60.1" r="3" class="dot k3"/>
+<circle cx="442.9" cy="54.9" r="3" class="dot k3"/>
+<circle cx="538.6" cy="50.4" r="3" class="dot k3"/>
+<circle cx="634.3" cy="39.0" r="3" class="dot k3"/>
+<circle cx="730.0" cy="38.0" r="3" class="dot k3"/>
+<line x1="744" y1="48" x2="766" y2="48" class="pl k3"/><text x="772" y="52" class="s">直接映射，只在 taken 時配置</text>
+<polyline points="60.0,152.3 155.7,131.7 251.4,99.7 347.1,68.2 442.9,53.2 538.6,48.2 634.3,38.3 730.0,37.7" class="pl k2"/>
+<circle cx="60.0" cy="152.3" r="3" class="dot k2"/>
+<circle cx="155.7" cy="131.7" r="3" class="dot k2"/>
+<circle cx="251.4" cy="99.7" r="3" class="dot k2"/>
+<circle cx="347.1" cy="68.2" r="3" class="dot k2"/>
+<circle cx="442.9" cy="53.2" r="3" class="dot k2"/>
+<circle cx="538.6" cy="48.2" r="3" class="dot k2"/>
+<circle cx="634.3" cy="38.3" r="3" class="dot k2"/>
+<circle cx="730.0" cy="37.7" r="3" class="dot k2"/>
+<line x1="744" y1="68" x2="766" y2="68" class="pl k2"/><text x="772" y="72" class="s">2-way，每次都配置（現在的策略）</text>
+<polyline points="60.0,224.7 155.7,139.9 251.4,103.6 347.1,87.3 442.9,65.2 538.6,57.3 634.3,40.7 730.0,38.1" class="pl k4"/>
+<circle cx="60.0" cy="224.7" r="3" class="dot k4"/>
+<circle cx="155.7" cy="139.9" r="3" class="dot k4"/>
+<circle cx="251.4" cy="103.6" r="3" class="dot k4"/>
+<circle cx="347.1" cy="87.3" r="3" class="dot k4"/>
+<circle cx="442.9" cy="65.2" r="3" class="dot k4"/>
+<circle cx="538.6" cy="57.3" r="3" class="dot k4"/>
+<circle cx="634.3" cy="40.7" r="3" class="dot k4"/>
+<circle cx="730.0" cy="38.1" r="3" class="dot k4"/>
+<line x1="744" y1="88" x2="766" y2="88" class="pl k4"/><text x="772" y="92" class="s">直接映射，每次都配置</text>
+</svg><div class="cap">圖 7. BTB 掃描 <span class="tag t-sim">模擬</span>。完全沒有 BP 是 2.30，只有 RAS 是 2.32，現在的設定（64 項 2-way）是 2.92。</div></div>
+<div class="tw"><table><tr><th>設定</th><th>CM/MHz -O2</th><th>CM/MHz -O3 Zb</th><th>每 100 個分支或 JAL 的 redirect 次數</th><th>BP 面積 µm²</th><th>相對現在</th></tr><tr><td>無 BP、無 RAS</td><td class="num">2.30</td><td class="num">2.53</td><td class="num">65.5</td><td>0.0k</td><td>−12.5k</td></tr><tr><td>16 項直接映射，taken 才配置</td><td class="num">2.88</td><td class="num">3.04</td><td class="num">13.4</td><td>3.2k</td><td>−9.4k</td></tr><tr><td>32 項直接映射，taken 才配置</td><td class="num">2.91</td><td class="num">3.09</td><td class="num">11.3</td><td>6.2k</td><td>−6.3k</td></tr><tr><td>32 項 2-way，taken 才配置</td><td class="num">2.93</td><td class="num">3.11</td><td class="num">9.9</td><td>6.4k</td><td>−6.2k</td></tr><tr><td>64 項 2-way（現在）</td><td class="num">2.92</td><td class="num">3.11</td><td class="num">10.3</td><td>12.5k</td><td>+0.0k</td></tr><tr><td>64 項 2-way，taken 才配置</td><td class="num">2.94</td><td class="num">3.13</td><td class="num">8.9</td><td>12.5k</td><td>+0.0k</td></tr><tr><td>256 項 2-way，taken 才配置</td><td class="num">2.95</td><td class="num">3.15</td><td class="num">8.3</td><td>48.4k</td><td>+35.9k</td></tr></table></div>
+<p class="cap">效能 <span class="tag t-sim">模擬</span>；面積 <span class="tag t-est">估算</span>，以現有 BP 的每位元面積（3.18 µm²，含讀寫邏輯）乘上位元數。現有 64 項 2-way 的 12.5k 是實測。</p>
+<ul>
+<li><b>「只在 taken 時配置」是免費的改善。</b>不 taken 的分支本來就會被預測成不 taken，不需要佔一項。同樣大小下誤判少 10–25%，等於把 BTB 的有效容量加倍。</li>
+<li><b>建議 32 項 2-way（16 組），taken 才配置。</b>效能和現在相同（-O2 2.93 對 2.92，-O3 3.11 對 3.11），面積少 6.1k µm²，CPU 面積由 30.6k 降到約 24.5k（−20%）。</li>
+<li><b>更省的選項是 16 項直接映射</b>，面積少 9.4k µm²（−31%），效能掉 1.5–2.3%。</li>
+<li><b>加大沒有用。</b>512 項也只比現在好 1%。剩下的誤判來自 2 位元計數器本身的方向預測能力，不是容量。</li>
+<li><b>獨立的 BHT 沒有明顯幫助。</b>16 項 BTB 加 256 項獨立計數器表是 2.88，和把計數器放在 BTB 項內的 2.88 幾乎一樣。要再降低誤判需要帶歷史的預測器（gshare 類），這會加長 IF 路徑，目前不建議。</li>
+<li><b>RAS 的貢獻約 1.2%</b>（64 項 2-way 無 RAS 是 2.88）。面積只有 0.7k µm²，保留。</li>
+<li><b>記憶體慢的時候 BP 仍然有用。</b>現在的 SoC 上，無 BP 是 0.51，有 BP 是 0.61，因為每次誤判都要重新取指 5 拍。</li>
+<li><b>時序：</b>BTB 查表在 IF 關鍵路徑上（1.83 ns）。16 組的讀取多工比 32 組少一層，tag 比對不變，估計可省 0.03–0.06 ns <span class="tag t-est">估算</span>，正好補 A 方案取指位址不足的部分。</li>
+</ul>
+<div class="note"><b>部分 tag 在 v1.3b 會出錯，修正後通過。</b>在 develop 的 v1.3b RTL 上，把 tag 縮成 4–8 位元的設定在模擬中失敗：有的進入非法指令 trap（mcause 2），有的 CoreMark CRC 錯誤。部分 tag 會讓 BTB 在不是分支的 PC 上命中，而核心對其中一種情況的復原有缺陷。DCLS lane 查出根因：被預測為 taken 的 load 或 store，它的匯流排存取被取消，但指令仍然退休，所以 load 拿到舊資料、store 沒有寫入。這個缺陷在完整 tag 下也可能發生，條件是 BTB 留有舊項目而同一個 PC 的程式碼被換掉（例如 bootloader 把新程式載入 RAM，BTB 不會清除）。修正在 lane/dcls 的 <code>775c5e3</code>（ERRATA-0028 候選，改 <code>core.v</code> 與 <code>bp.v</code>）。</div>
+<h3>在修正版上重驗部分 tag</h3>
+<p>用同一個測試平台，把 RTL 換成 lane/dcls <code>775c5e3</code>，重跑 16 與 32 組、直接映射與 2-way、tag 2 到 12 位元，-O2 與 -O3 兩個程式，共 48 組 <span class="tag t-sim">模擬</span>。<b>48 組全部跑完，CRC 都是 0xfcaf，沒有卡死或 trap。</b>預設設定的週期數和修正前完全相同（-O2 3,424,314，-O3 3,210,605），所以修正沒有效能代價。</p>
+<div class="tw"><table><tr><th>tag 位元數</th><th>32 項 2-way，-O2</th><th>32 項 2-way，-O3 Zb</th><th>16 項直接映射，-O2</th><th>16 項直接映射，-O3 Zb</th><th>結果</th></tr>
+<tr><td class="num">2</td><td class="num">1.61</td><td class="num">1.62</td><td class="num">1.90</td><td class="num">1.93</td><td>通過，誤命中太多</td></tr>
+<tr><td class="num">4</td><td class="num">2.47</td><td class="num">2.48</td><td class="num">2.62</td><td class="num">2.75</td><td>通過</td></tr>
+<tr><td class="num">6</td><td class="num">2.90</td><td class="num">3.03</td><td class="num">2.87</td><td class="num">3.02</td><td>通過</td></tr>
+<tr><td class="num">8</td><td class="num">2.93</td><td class="num">3.11</td><td class="num">2.88</td><td class="num">3.04</td><td>通過</td></tr>
+<tr><td class="num">10</td><td class="num">2.93</td><td class="num">3.11</td><td class="num">2.88</td><td class="num">3.04</td><td>通過，與完整 tag 相同</td></tr>
+<tr><td>完整（27）</td><td class="num">2.93</td><td class="num">3.11</td><td class="num">2.88</td><td class="num">3.04</td><td>通過</td></tr>
+</table></div>
+<p class="cap">CoreMark/MHz，理想記憶體，taken 才配置，RTL 為 lane/dcls <code>775c5e3</code>。CoreMark 的程式只有 10 KB，較大的韌體需要多幾個位元，建議留 10–12 位元。</p>
+<p>修正合併之後，32 項 2-way 配 10 位元 tag 是 1,456 個位元，約 4.6k µm²，比現在少 7.9k µm²（CPU −26%），比完整 tag 的 32 項再省 1.8k µm² <span class="tag t-est">估算</span>。這只是模擬通過，不是證明：DCLS 的 G0（BP 輸出當成自由輸入時架構狀態不變）仍需要 formal 證明。</p>
+<h3>BP 功耗的更正</h3>
+<div class="fig"><svg viewBox="0 0 900 168" role="img">
+<line x1="330" y1="8" x2="330" y2="142" class="grid"/><text x="330" y="158" class="s" text-anchor="middle">0 mW</text>
+<line x1="449" y1="8" x2="449" y2="142" class="grid"/><text x="449" y="158" class="s" text-anchor="middle">5 mW</text>
+<line x1="568" y1="8" x2="568" y2="142" class="grid"/><text x="568" y="158" class="s" text-anchor="middle">10 mW</text>
+<line x1="686" y1="8" x2="686" y2="142" class="grid"/><text x="686" y="158" class="s" text-anchor="middle">15 mW</text>
+<line x1="330" y1="8" x2="330" y2="142" class="ax"/>
+<text x="322" y="25" text-anchor="end">先前報告：CPU busy 合計</text>
+<rect x="330" y="13" width="339.6" height="16" rx="2" class="now"/>
+<text x="675.6" y="25" class="b">14.30</text>
+<text x="721.6" y="25" class="s">RTL SAIF，clock gate enable 機率被當成 1.0</text>
+<text x="322" y="51" text-anchor="end">先前報告：其中 BP</text>
+<rect x="330" y="39" width="226.1" height="16" rx="2" class="now"/>
+<text x="562.1" y="51" class="b">9.52</text>
+<text x="322" y="77" text-anchor="end">更正後：CPU busy 合計</text>
+<rect x="330" y="65" width="121.4" height="16" rx="2" class="m1a"/>
+<text x="457.4" y="77" class="b">5.11</text>
+<text x="503.4" y="77" class="s">BP clock gate enable 設為實際更新率</text>
+<text x="322" y="103" text-anchor="end">更正後：其中 BP</text>
+<rect x="330" y="91" width="7.6" height="16" rx="2" class="m1a"/>
+<text x="343.6" y="103" class="b">0.32</text>
+<text x="322" y="129" text-anchor="end">RAS + CSR + trigger（仍被當成一直開）</text>
+<rect x="330" y="117" width="44.6" height="16" rx="2" class="est"/>
+<text x="380.6" y="129" class="b">1.88</text>
+<text x="426.6" y="129" class="s">同樣的問題，尚未更正</text>
+</svg><div class="cap">圖 8. v1.3b post-route，TT 0.9 V 25 °C，500 MHz，power_cpu 程式 <span class="tag t-meas">實測</span>。PrimeTime 對 BP 的 129 個 clock gate 傳播出的 enable 機率是 1.0，但實際上每個 BTB 項只在對應的分支更新時才有時脈，機率約 0.001。RAS、CSR、trigger 的 clock gate 也是同樣情形，真實的 CPU busy 功耗可能再低到 3.5–4 mW。</div></div>
+<p>所以縮小 BTB 省的功耗只有約 0.15 mW，理由是面積、漏電（BP 佔 CPU 漏電 40%）與 IF 時序。功耗 signoff 需要改用 gate-level SAIF，或在 PT 腳本中對 clock gate 的 enable 給出正確活動率。</p>
+<h2><span class="n">9</span>停頓時脈閘控</h2>
+<p>核心在 <code>mem_stall</code> 期間整條管線保持不動，但正反器的時脈仍在跑。更正後的 CPU busy 功耗約 5.1 mW，其中約 90% 是時脈網路與正反器時脈腳。扣掉已經有閘控的 BP 與暫存器檔，可在停頓時關掉的部分約 4 mW <span class="tag t-est">估算</span>。節省量和停頓比例成正比，所以記憶體系統越快，這一項的價值越低。</p>
+<div class="tw"><table><tr><th>記憶體接法</th><th>停頓週期比例</th><th>可省功耗 mW</th><th>佔 CPU busy 功耗</th></tr><tr><td>現在的 SoC</td><td class="num">80%</td><td class="num">3.2</td><td class="num">62%</td></tr><tr><td>A′：取指等 2 拍</td><td class="num">65%</td><td class="num">2.6</td><td class="num">51%</td></tr><tr><td>A：各等 1 拍</td><td class="num">49%</td><td class="num">2.0</td><td class="num">39%</td></tr><tr><td>B：管線化取指</td><td class="num">16%</td><td class="num">0.6</td><td class="num">12%</td></tr><tr><td>C：再加 load 管線化</td><td class="num">2%</td><td class="num">0.1</td><td class="num">2%</td></tr></table></div>
+<p class="cap">停頓比例 <span class="tag t-sim">模擬</span>；功耗 <span class="tag t-est">估算</span>（4 mW 乘上停頓比例，500 MHz、TT25）。</p>
+<ul>
+<li><b>做法。</b>在 <code>cpu_m1_top</code> 內加一個 ICG，enable 是 <code>!mem_stall</code>。<code>mem_stall</code> 來自 <code>i_busy</code>、<code>d_busy</code>、<code>primed</code> 三個正反器，到 ICG 的路徑約 0.3 ns，時序風險低。</li>
+<li><b>不能全部關。</b>包裝層自己的狀態機、<code>mcycle</code> 計數器、中斷與除錯請求的鎖存、<code>redirect_warmup</code> 等在停頓期間仍要更新，必須留在不閘控的時脈上。<code>core.v</code> 有約 40 處用到 <code>core_mem_stall</code>，需要逐一確認哪些暫存器在停頓時真的不變。這是主要的驗證工作，建議用 formal 證明「閘控前後所有被閘控的暫存器值相同」。</li>
+<li><b>和 SoC 層的 WFI 閘控串接。</b>SoC 已有 <code>u_cpu_icg</code> 在 WFI 時關掉整個 CPU 時脈。停頓 ICG 是它下面的第二層，CTS 與 clock gating check 要重做。</li>
+<li><b>優先序。</b>如果只做第一期（A 方案），停頓仍佔 49%，這一項可省約 2 mW，值得做。如果會做到 B 方案，停頓只剩 16%，節省不到 0.7 mW，可以不做。</li>
+</ul>
+<h2><span class="n">10</span>與 DCLS（lane/dcls）的交互影響</h2>
+<p>lane/dcls 已有 <code>LOCKSTEP</code> 參數、影子核心不含 BP、記憶體加 SECDED ECC、所有暫存器加 reset。下表列出每個優化項目對它的影響。</p>
+<div class="tw"><table><tr><th>優化項目</th><th>對 DCLS 的影響</th><th>建議</th></tr><tr><td>記憶體直接接（A）</td><td>ROM 與 SRAM 在複製範圍外，兩顆核心共用；影子核心拿延遲 2 拍的輸入。新的原生記憶體埠訊號要加入 <code>cpu_m1_lockstep</code> 的比較集合。</td><td>直接接的多工與仲裁放在 <code>cpu_m1_dcls_top</code> 外層，只做一份。</td></tr><tr><td>讀出資料先進暫存器</td><td>SRAM 那一拍還剩約 0.8 ns，SECDED 解碼（約 0.25–0.35 ns）可以放進去，不需要另外加一拍。</td><td>ECC 與直接接法一起設計；sb/sh 的 read-modify-write 延遲（DCLS 介面項目 I5）在 D 側等 1 拍的架構下自然吸收。</td></tr><tr><td>2 拍管線化取指（B）</td><td>改的是 <code>core.v</code> 的 IF，兩顆核心都改。lane/dcls 也改了 <code>core.v</code>（reset 與 BP 外接埠），會有合併衝突。</td><td>等 lane/dcls 的核心改動合併後再開始 B。</td></tr><tr><td>BTB 縮小</td><td>影子核心沒有 BP，所以面積只省主核心那一份（−6.1k µm²）。DCLS 評估中的「slim shadow」省的也是這一塊，兩者不重複計算。</td><td>可以獨立進行。</td></tr><tr><td>BTB 誤命中的功能缺陷（ERRATA-0028 候選）</td><td>DCLS 的前提是 BP 輸出可視為自由輸入而不影響架構狀態（G0）。v1.3b 不滿足這個前提；lane/dcls <code>775c5e3</code> 已修正，本報告在修正版上重跑 48 組部分 tag 的 CoreMark 全部通過。</td><td>模擬通過不等於證明。G0 的 formal 證明仍要跑；修正要隨 DCLS 或單獨合併回 develop。</td></tr><tr><td>停頓時脈閘控</td><td>每顆核心要有自己的 ICG，enable 由各自的（延遲後的）停頓訊號產生；共用一個 ICG 會成為共因故障點。比較器與延遲線留在不閘控的時脈。</td><td>若做 B 方案則可省略這一項，DCLS 會簡單很多。</td></tr><tr><td>I-cache</td><td>cache 放在複製範圍外並加 parity 或 ECC（tag 與資料）。miss 的時序由 cache 決定，兩顆核心看到的是同一個延遲後的結果。</td><td>只有 flash XIP 才需要。</td></tr><tr><td>500 MHz 餘裕</td><td>DCLS 評估估計全複製會吃掉 20–60 ps。BTB 縮小與取指路徑改善可補回一部分。</td><td>把 BTB 縮小排在 DCLS 的 G1 試合成之前。</td></tr></table></div>
+<h2><span class="n">11</span>排名、建議組合與分期</h2>
+<div class="tw"><table><tr><th>#</th><th>項目</th><th>效能（CM/MHz，相對現在）</th><th>面積 µm²</th><th>功耗</th><th>時序風險</th><th>工作量與驗證</th><th>建議</th></tr><tr><td class="num">1</td><td>記憶體直接接到原生匯流排（A）</td><td>1.51，2.5×</td><td>+0.3k</td><td>每條指令能量約 −55%</td><td>中（取指位址 setup；退路 A′ 是 1.03）</td><td>SoC 層；核心不動；SBA 與 .rodata 路徑要處理</td><td><b>第一期</b></td></tr><tr><td class="num">2</td><td>BTB 改 32 項 2-way，taken 才配置</td><td>1.51（A 之上，持平）</td><td>−6.1k（CPU −20%）</td><td>−0.15 mW，漏電 −20%</td><td>改善 IF 路徑</td><td><code>bp.v</code> 小改；完整回歸與 riscv-dv</td><td><b>第一期</b></td></tr><tr><td class="num">3</td><td>更正功耗量測方法</td><td>—</td><td>—</td><td>數字更正：14.3 → 約 5 mW 或更低</td><td>—</td><td>GLS SAIF 或 PT 腳本修正；不改 RTL</td><td><b>立刻</b></td></tr><tr><td class="num">4</td><td>合併 BTB 誤命中的修正（lane/dcls <code>775c5e3</code>）</td><td>0（週期數不變）</td><td>—</td><td>—</td><td>—</td><td>errata 流程與合併關卡；之後 tag 可縮到 10 位元</td><td><b>立刻</b></td></tr><tr><td class="num">5</td><td>2 拍管線化取指（B）</td><td>2.51，4.1×</td><td>+0.3k</td><td>每條指令能量再 −35%</td><td>中（SRAM 拍有 0.8 ns 餘裕）</td><td>改核心 IF；RVC 跨界、redirect、RAS 都要重驗；formal</td><td><b>第二期</b></td></tr><tr><td class="num">6</td><td>停頓時脈閘控</td><td class="num">0</td><td>+0.05k</td><td>A 之下約 −2.0 mW；B 之下約 −0.6 mW</td><td>低</td><td>中：逐一確認停頓時不變的暫存器；CTS 重做</td><td>只做第一期時才做</td></tr><tr><td class="num">7</td><td>load 管線化（C）</td><td>約 2.67，4.4×</td><td>+0.3k</td><td>小</td><td>中</td><td>改 MEM/WB 與 hazard；工作量和 B 相當</td><td>第三期，視需求</td></tr><tr><td class="num">8</td><td>I-cache 8 KB</td><td>flash XIP 時 2.87；片上 ROM 時不需要</td><td>+21k</td><td>+0.3–0.5 mW</td><td>中</td><td>新 IP；需 ECC 或 parity</td><td>只有程式放外部 flash 才做</td></tr><tr><td class="num">9</td><td>AXI 多筆 outstanding 與預取</td><td>1.01–1.28</td><td>+1k</td><td>小</td><td>低</td><td>bridge、xbar、slave 全部要改</td><td>不建議</td></tr><tr><td class="num">10</td><td>D-cache</td><td>不如直接接 SRAM</td><td>+6k</td><td>—</td><td>—</td><td>—</td><td>不建議</td></tr><tr><td class="num">11</td><td>改成 3 級管線</td><td>每 MHz +9%，Fmax −17–35%</td><td>略減</td><td>—</td><td>高</td><td>核心重寫</td><td>不建議</td></tr></table></div>
+<div class="fig"><svg viewBox="0 0 900 194" role="img">
+<line x1="330" y1="8" x2="330" y2="168" class="grid"/><text x="330" y="184" class="s" text-anchor="middle">0</text>
+<line x1="457" y1="8" x2="457" y2="168" class="grid"/><text x="457" y="184" class="s" text-anchor="middle">500</text>
+<line x1="583" y1="8" x2="583" y2="168" class="grid"/><text x="583" y="184" class="s" text-anchor="middle">1000</text>
+<line x1="710" y1="8" x2="710" y2="168" class="grid"/><text x="710" y="184" class="s" text-anchor="middle">1500</text>
+<line x1="330" y1="8" x2="330" y2="168" class="ax"/>
+<text x="322" y="25" text-anchor="end">現在的 SoC</text>
+<rect x="330" y="13" width="77.0" height="16" rx="2" class="now"/>
+<text x="413.0" y="25" class="b">304</text>
+<text x="459.0" y="25" class="s">0.61 CM/MHz</text>
+<text x="322" y="51" text-anchor="end">第一期：直接接 A + BTB 32 項</text>
+<rect x="330" y="39" width="191.1" height="16" rx="2" class="m1a"/>
+<text x="527.1" y="51" class="b">754</text>
+<text x="573.1" y="51" class="s">1.51；不改核心管線</text>
+<text x="322" y="77" text-anchor="end">第一期退路 A′（取指等 2 拍）</text>
+<rect x="330" y="65" width="130.7" height="16" rx="2" class="m1a"/>
+<text x="466.7" y="77" class="b">516</text>
+<text x="512.7" y="77" class="s">1.03</text>
+<text x="322" y="103" text-anchor="end">第二期：管線化取指 B + BTB 32 項</text>
+<rect x="330" y="91" width="318.4" height="16" rx="2" class="m1a"/>
+<text x="654.4" y="103" class="b">1257</text>
+<text x="700.4" y="103" class="s">2.51</text>
+<text x="322" y="129" text-anchor="end">第三期：再加 load 管線化 C</text>
+<rect x="330" y="117" width="338.5" height="16" rx="2" class="est"/>
+<text x="674.5" y="129" class="b">1336</text>
+<text x="720.5" y="129" class="s">約 2.67（估算）</text>
+<text x="322" y="155" text-anchor="end">參考：理想記憶體但降到 330 MHz</text>
+<rect x="330" y="143" width="244.1" height="16" rx="2" class="est"/>
+<text x="580.1" y="155" class="b">964</text>
+<text x="626.1" y="155" class="s">不改核心，重新收斂時序</text>
+</svg><div class="cap">圖 9. 各期的 CoreMark 分數（-O2，500 MHz）。綠色 <span class="tag t-sim">模擬</span>，灰色 <span class="tag t-est">估算</span>。</div></div>
+<h3>建議的組合</h3>
+<div class="key"><ul>
+<li><b>立刻：</b>更正功耗量測方法；把 BTB 誤命中的修正（lane/dcls <code>775c5e3</code>）走 errata 流程合併；把 datasheet 的 CoreMark 更新為 v1.3b 的 2.92（-O2）與 3.11（-O3 加 Zb*），並註明是理想記憶體的數字。</li>
+<li><b>第一期（v1.4，SoC 層為主）：</b>ROM 與 SRAM 直接接到原生匯流排，BTB 改成 32 項 2-way 並且只在 taken 時配置。效能約 2.5 倍，CPU 面積 −20%。若只打算做到這一期，加上停頓時脈閘控。</li>
+<li><b>第二期（v1.5，改核心 IF）：</b>2 拍管線化取指。效能到現在的 4.1 倍。排在 lane/dcls 的核心改動合併之後。</li>
+<li><b>第三期（視需求）：</b>load 管線化；程式要放外部 flash 時加 8 KB I-cache。</li>
+</ul></div>
+<h3>需要 Hans 決定的事</h3>
+<ul>
+<li>第一期要不要做，以及取指採 A（等 1 拍，時序較緊）還是 A′（等 2 拍，安全但只有 1.03）。</li>
+<li>BTB 縮到 32 項 2-way（效能持平）還是 16 項直接映射（再省 3.3k µm²，效能 −2%）。</li>
+<li>程式未來是否會放外部 flash。這決定要不要 I-cache，以及 I-TCM 用 ROM 還是 RAM。</li>
+<li>是否接受改核心 IF（第二期）。這是 ISA 以外的微架構改動，需要完整重新驗證。</li>
+<li>BTB 誤命中的修正是否列為正式 errata（ERRATA-0028），以及要隨 DCLS 合併還是先單獨合併回 develop。</li>
+</ul>
+<h2><span class="n">12</span>重現方式與限制</h2>
+<ul>
+<li>腳本在 <code>lane/perf</code> 的 <code>flow/jobs/perf-opt/</code>：<code>soc_lat/run.sh</code>（SoC 等待拍數）、<code>bench/build.sh</code> 與 <code>bench/sweep.py</code>（CoreMark 掃描，共 338 組）、<code>timing/run.sh</code>（路徑延遲）、<code>power/run.sh</code>（BP 功耗）、<code>report/gen_report.py</code>（本報告）。結果在 <code>build/perf/</code>，未進版控。</li>
+<li>CoreMark 原始碼沿用 legacy repo 的 EEMBC harness，沒有複製進 repo。</li>
+<li>只用了 CoreMark 一個工作負載。它的程式碼與資料都很小，分支行為也較規律，所以 cache 容量與 BTB 項數的結論對大型韌體偏樂觀。定案前建議至少再加一個較大的程式。</li>
+<li>B 與 C 方案的數字假設核心改動後除了多出的等待拍以外行為不變。實際 RTL 可能因為 RVC 跨界取指等細節再差 1–2%。</li>
+<li>3 級管線的 Fmax、所有新 macro 的面積、功耗節省量都是估算，沒有合成或佈局。</li>
+<li>在 v1.3b 上模擬有 20 組設定失敗：部分 tag 的 BTB 設定（第 8 節，修正版上已全部通過），以及無 cache 的 flash XIP（超過模擬週期上限）。這些都沒有列入圖表。</li>
+</ul>
+</main></body></html>

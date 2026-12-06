@@ -20,7 +20,7 @@ vcs -full64 -sverilog -timescale=1ns/1ps ${VCS_EXTRA:-} -f soc/rtl/magpie_soc.f 
 cp "$WORK/fw/power_irq/power_irq.hex" "$WORK/rom.hex"
 # Shared server contract: 45 is the strict 1-minute load ceiling.
 export MAGPIE_NPROC=64 MAGPIE_LOAD_FRAC=0.70
-. "$MAGPIE_ROOT/tools/env/throttle.sh"
+. "$MAGPIE_ROOT/flow/lib/throttle.sh"
 magpie_throttle
 (cd "$WORK" && ./simv +vcs+lic+wait +test=power_irq ${SIM_EXTRA:-} >sim.log 2>&1) || fail simulation
 if ! grep -q '^RESULT PASS cycles=' "$WORK/sim.log" || grep -q '^RESULT \(FAIL\|TIMEOUT\)' "$WORK/sim.log"; then fail self_check; fi

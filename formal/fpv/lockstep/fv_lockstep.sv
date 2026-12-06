@@ -3,7 +3,7 @@
 // Magpie_M1A — see LICENSE for terms.
 //
 // fv_lockstep.sv — formal harness for the lockstep comparator / error logic of
-// rtl/cpu_m1_lockstep.v. The shadow core's output vector (u_dut.s_out) is a cut
+// rtl/cpu_m1_lockstep.v (M1A v2.0). The shadow core's output vector (u_dut.s_out) is a cut
 // point (free input, see run_fpv.sh job lockstep_cmp), so the properties hold
 // for ANY behaviour of the shadow core, i.e. for any fault inside it.
 //   L01 dual-rail flag is always 01 or 10
@@ -17,7 +17,7 @@
 module fv_lockstep #(parameter integer OFFSET = 2) (
     input wire         clk,
     input wire         resetn_free,
-    input wire [155:0] in_free,
+    input wire [162:0] in_free,
     input wire [206:0] out_free,
     input wire         test_mode_i,
     input wire         selftest_i,
@@ -40,6 +40,8 @@ module fv_lockstep #(parameter integer OFFSET = 2) (
         .dm_acc_en_i(in_free[72]), .dm_acc_write_i(in_free[73]),
         .dm_acc_regno_i(in_free[89:74]), .dm_acc_wdata_i(in_free[121:90]),
         .bp_pred_taken_i(in_free[122]), .bp_pred_target_i(in_free[154:123]),
+        .bp_pred_slot_i(in_free[156]), .bp_pred_len32_i(in_free[157]), .ibus_gnt_i(in_free[158]),
+        .dbus_gnt_i(in_free[159]), .nmi_i(in_free[160]), .ibus_err_i(in_free[161]), .dbus_err_i(in_free[162]),
         .trap_i(out_free[0]), .core_wfi_i(out_free[1]),
         .ibus_req_i(out_free[2]), .ibus_addr_i(out_free[34:3]),
         .dbus_req_i(out_free[35]), .dbus_addr_i(out_free[67:36]), .dbus_we_i(out_free[68]),

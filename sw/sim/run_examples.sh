@@ -10,7 +10,7 @@
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT"
-source tools/env/env.sh
+source flow/lib/env.sh
 JOBS=12
 OUT="$ROOT/flow/jobs/sw-sim"
 while getopts "j:o:" opt; do
@@ -32,6 +32,8 @@ make -C sw SIM=1 RVC="${RVC:-1}" MEM_ECC="$ECC" HAL="${HAL:-}" OUT="$FW" EXAMPLE
 # SOC_MEM=t28: SoC built with the banked sync-read (MEM_READ_LATENCY=1) memories.
 SOC_MEM=${SOC_MEM:-beh}
 VCS_EXTRA=""; [ "$SOC_MEM" = t28 ] && VCS_EXTRA="+define+MAGPIE_SOC_T28MEM"
+# SOC_VCS_EXTRA: extra VCS options, e.g. -pvalue+tb_magpie_soc.dut.MEM_FASTPATH=1 (use a separate -o)
+VCS_EXTRA="$VCS_EXTRA ${SOC_VCS_EXTRA:-}"
 CHECKER_FILES=""; [ "${SRAM_CHECKER:-1}" = 1 ] && CHECKER_FILES="dv/checkers/sram_proto_checker.sv soc/dv/sram_checker_bind.sv"
 RUNARGS=""
 # MEM_ECC=1: SEC-DED memories (needs SOC_MEM=t28). The SRAM models start with

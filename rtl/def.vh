@@ -21,6 +21,13 @@
 // -----------------------------------------------------------------------------
 // RISC-V opcode (RV32I, instr[6:0])
 // -----------------------------------------------------------------------------
+// Decoupled fetch (fetch.v + bp_fa.v), the default since lane/fetch-decouple.
+// 0 = legacy look-ahead IF (v1.4 behaviour): +define+M1A_FETCH_DECOUPLED=0 or the
+// core / cpu_m1_top parameter FETCH_DECOUPLED = 0.
+`ifndef M1A_FETCH_DECOUPLED
+`define M1A_FETCH_DECOUPLED 1
+`endif
+
 `define OPC_LUI     7'b0110111  // U-type
 `define OPC_AUIPC   7'b0010111  // U-type
 `define OPC_JAL     7'b1101111  // J-type

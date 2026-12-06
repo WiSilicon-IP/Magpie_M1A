@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magpie M1A 雙核鎖步（DCLS）架構評估</title>
+<style>
+  :root { --fg:#1c2330; --mut:#5b6677; --line:#d5dbe5; --bg:#ffffff; --soft:#f4f6fa; --acc:#0b5cad; --ok:#1a7f4b; --warn:#a05a00; --bad:#b3261e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg:#e6eaf2; --mut:#9aa6b8; --line:#333c4b; --bg:#141922; --soft:#1c232f; --acc:#6db3ff; --ok:#5fd08f; --warn:#f0b35a; --bad:#ff8a80; }
+  }
+  body { font-family: "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif; color:var(--fg); background:var(--bg); line-height:1.65; max-width:1080px; margin:0 auto; padding:28px 22px 60px; }
+  h1 { font-size:1.7rem; margin:0 0 4px; }
+  h2 { font-size:1.25rem; margin:38px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--line); }
+  h3 { font-size:1.05rem; margin:22px 0 6px; }
+  p, li { font-size:.96rem; }
+  .meta { color:var(--mut); font-size:.88rem; }
+  .box { background:var(--soft); border:1px solid var(--line); border-left:4px solid var(--acc); border-radius:6px; padding:12px 16px; margin:14px 0; }
+  .box.warn { border-left-color:var(--warn); }
+  .box.ok { border-left-color:var(--ok); }
+  table { border-collapse:collapse; width:100%; margin:10px 0 16px; font-size:.88rem; }
+  th, td { border:1px solid var(--line); padding:6px 9px; vertical-align:top; text-align:left; }
+  th { background:var(--soft); }
+  td.n, th.n { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .tw { overflow-x:auto; }
+  .tag { display:inline-block; font-size:.74rem; padding:1px 7px; border-radius:10px; border:1px solid var(--line); color:var(--mut); margin-left:4px; white-space:nowrap; }
+  .m { color:var(--ok); } .e { color:var(--warn); } .b { color:var(--bad); }
+  code { background:var(--soft); padding:1px 5px; border-radius:4px; font-size:.86em; }
+  svg text { font-family:inherit; fill:var(--fg); }
+  .rec { font-weight:700; color:var(--ok); }
+  ol.toc { columns:2; font-size:.92rem; }
+</style>
+</head>
+<body>
+
+<h1>Magpie M1A 雙核鎖步（DCLS）架構評估</h1>
+<p class="meta">日期 2026-11-27 ・ 基準 develop <code>6743dd9</code>（CPU v1.3b，RTL 未更動）・ 性質：架構評估，不含 RTL 實作<br>
+數字標示：<span class="m">■ 實測</span>＝取自 v1.3b 合成／APR／PT 報告；<span class="e">■ 估算</span>＝本報告依實測值推算，需試合成與試 APR 驗證。製程以「28 nm STDCELL_SVT」表示。</p>
+<div class="box warn"><b>用語（2026-11-27 決議，後補）</b>：雙核鎖步（<code>LOCKSTEP</code>）與記憶體 SEC-DED（<code>MEM_ECC</code>）是本 IP <b>提供的安全機制、預設關閉</b>。本文件中的 DC、SPFM、ASIL 數值是 ISO 26262 參考值與評估假設，<b>不構成本 IP 的 DC 或 ASIL 宣稱</b>；實測的故障注入結果見 lane/fault 報告 <code>fault_spec_report.html</code>，正式 FMEDA 與 DFA 是後續工作。</div>
+
+
+<div class="box ok">
+<b>結論摘要</b>
+<ol>
+<li><b>建議採方案 B：完整複製第二顆 core、輸入延遲 2 拍、shadow 側資料反相、在 <code>cpu_m1_top</code> 邊界比對</b>，做成新的包裝層 <code>cpu_m1_dcls_top</code>，以參數開關。core 本身只需補「全暫存器 reset」，其餘 RTL 不動，既有 SBY／Formality／回歸結果可直接沿用。</li>
+<li>代價（估算）：CPU 面積約 2.07 倍（+32.8k µm²，約 +87 kGE），SoC 邏輯 +63%，但含記憶體巨集的 SoC 總面積只 +11%。忙碌功耗 +15 mW（18.6 → 約 33.7 mW，TT25）。</li>
+<li><b>500 MHz 是最大風險</b>。鎖步本身不增加功能路徑的邏輯層數，但 v1.3b 佈線後 SS −40 °C 只剩 +0.8 ps；多掛的延遲暫存器負載、+58% 的 flop 數與重新 CTS 估計會吃掉 20–60 ps。DCLS 組態建議以 450 MHz 簽核（目前有 +155 ps），或另案放寬為局部 LVT。</li>
+<li><b>只做 DCLS 不夠</b>。SRAM/ROM 巨集佔 SoC 面積 82% 且目前沒有任何 parity/ECC；不保護記憶體，SoC 層級的 SPFM 連 ASIL B 的 90% 都達不到。記憶體 ECC 必須與 DCLS 一起規劃。</li>
+<li>後續最佳化：方案 D（shadow 不含分支預測器，沿用主核預測）可把增量降到 +20k µm²、+5.5 mW，但要改 core 介面並補一條形式證明，建議列為第二階段。</li>
+</ol>
+</div>
+
+<ol class="toc">
+<li><a href="#s1">現況與基準數字</a></li>
+<li><a href="#s2">參考做法：ARM 與 Ibex</a></li>
+<li><a href="#s3">設計維度逐項比較</a></li>
+<li><a href="#s4">候選方案</a></li>
+<li><a href="#s5">面積／時序／功耗估算</a></li>
+<li><a href="#s6">驗證影響</a></li>
+<li><a href="#s7">ISO 26262 診斷覆蓋率</a></li>
+<li><a href="#s8">建議架構細節</a></li>
+<li><a href="#s9">風險與待決事項</a></li>
+<li><a href="#s10">資料來源</a></li>
+</ol>
+
+<h2 id="s1">1. 現況與基準數字</h2>
+<div class="tw"><table>
+<tr><th>項目</th><th>數值</th><th>來源</th></tr>
+<tr><td>SoC 合成面積（SS −40 °C，2.0 ns）</td><td class="n">289,551 µm²（766 kGE）</td><td><span class="m">實測</span> DC area.rpt</td></tr>
+<tr><td>　其中記憶體巨集（4×SRAM_BANK + ROM_4K）</td><td class="n">237,678 µm²（82%）</td><td><span class="m">實測</span></td></tr>
+<tr><td>　其中標準元件邏輯</td><td class="n">51,873 µm²</td><td><span class="m">實測</span></td></tr>
+<tr><td><code>u_cpu</code>（cpu_m1_top）</td><td class="n">30,591 µm²（約 80.9 kGE，SoC 的 10.6%）</td><td><span class="m">實測</span></td></tr>
+<tr><td>　分支預測器 <code>u_bp</code>（64 項 2-way BTB，全 flop）</td><td class="n">12,505 µm²（CPU 的 41%）</td><td><span class="m">實測</span></td></tr>
+<tr><td>　暫存器堆 <code>u_rfu</code>（32×32 flop）</td><td class="n">3,842 µm²（CPU 的 13%）</td><td><span class="m">實測</span></td></tr>
+<tr><td>　乘法器／CSR／除法器／trigger</td><td class="n">2,237／2,171／958／1,012 µm²</td><td><span class="m">實測</span></td></tr>
+<tr><td>SoC 循序元件數</td><td class="n">12,668（CPU 約 7,000）</td><td><span class="m">實測</span>／CPU 為<span class="e">估算</span></td></tr>
+<tr><td>佈線後時序 500 MHz</td><td class="n">8/8 corner 通過；SS −40 °C setup +0.8 ps；FF 0 °C hold +31.5 ps</td><td><span class="m">實測</span> PT（lane/sta soc_v13b）</td></tr>
+<tr><td>佈線後時序 450 MHz</td><td class="n">setup +155 ps</td><td><span class="m">實測</span></td></tr>
+<tr><td>最緊路徑</td><td><code>u_axil/d_addr</code> → SRAM 位址（+1 ps）；<code>por_sync</code> → <code>cpu_clk_en</code>（+22 ps）</td><td><span class="m">實測</span> setup_by_group.rpt</td></tr>
+<tr><td>功耗 TT25、500 MHz、SAIF 忙碌</td><td class="n">SoC 18.6 mW；<code>u_cpu</code> 14.3 mW（77%）；<code>u_bp</code> 9.5 mW（51%）</td><td><span class="m">實測</span> PT-PX</td></tr>
+<tr><td>功耗 WFI 閒置／漏電 FF125</td><td class="n">6.4 mW／22.3 mW（主要是 SRAM）</td><td><span class="m">實測</span></td></tr>
+<tr><td>APR</td><td class="n">利用率 0.55，die 747×745 µm</td><td><span class="m">實測</span> Innovus</td></tr>
+</table></div>
+
+<h3>與鎖步直接相關的 RTL 事實</h3>
+<ul>
+<li><code>core</code> 全部使用同步 reset，但<b>多處狀態沒有 reset</b>：<code>rfu</code> 只 reset x0，x1–x31 靠 <code>initial</code>；<code>cpu_m1_top</code> 的 <code>i_rdata_q</code>／<code>d_rdata_q</code> 刻意不 reset；<code>bp</code> 只 reset valid 與計數器，tag／target 不 reset。矽片上兩顆 core 的上電值不同，會造成假性比對錯誤，必須處理（見 §3.6）。</li>
+<li>分支預測是純提示：<code>ex_mispredict = (pred_taken != actual_taken) || 目標不符</code>，對非分支指令的「誤預測為跳」也會被修正。這是方案 D 能省掉 shadow 預測器的前提。</li>
+<li>CPU 時脈經 <code>u_cpu_icg</code> 由 <code>core_wfi</code> 關閉；<code>cpu_clk_en</code> 本身就在次緊路徑上（+22 ps）。</li>
+<li>記憶體巨集為 32 位元寬，沒有 parity/ECC 位元；AXI／APB 匯流排也沒有完整性位元。</li>
+<li><code>cpu_m1_top</code> 對外已是乾淨的 valid/ready 匯流排，並輸出 <code>dbg_pc</code>／<code>dbg_instr</code>／<code>dbg_state</code>，可直接當額外比對點，不必新增 core 埠。</li>
+<li>工具：伺服器上沒有專用故障模擬器（Z01X 類）；有 VCS、Formality、SpyGlass、Tessent、開源 SBY。</li>
+</ul>
+
+<h2 id="s2">2. 參考做法：ARM 與 Ibex</h2>
+<div class="tw"><table>
+<tr><th>面向</th><th>ARM Cortex-R／Cortex-M DCLS（公開資料）</th><th>lowRISC Ibex（官方文件，僅供參考，不引用其 RTL）</th></tr>
+<tr><td>冗餘範圍</td><td>整顆 core 邏輯複製；快取／TCM RAM 不複製，改用 ECC 或 parity</td><td>第二顆 <code>ibex_core</code>（shadow）；暫存器堆與 ICache RAM 不複製以省面積，改用 ECC</td></tr>
+<tr><td>時間多樣性</td><td>冗餘核的輸入延遲數拍（常見 2 拍，例如 TI Hercules 的 Cortex-R4/R5 實作），主核輸出同樣延遲後比對</td><td><code>LockstepOffset</code>，預設 1 拍（≥1）；shadow 吃「延遲版的所有輸入」，並與「延遲版的主核輸出」比對</td></tr>
+<tr><td>比對點</td><td>core 邊界的所有輸出（匯流排、中斷回應、除錯、狀態）</td><td>core 輸出，另含暫存器堆讀位址與寫入埠（位址、enable、資料）</td></tr>
+<tr><td>比對器</td><td>在 core 之外，由整合者實作或採參考設計；提供自我測試與錯誤強制模式（例如 TI 的 CCM 模組）；輸出常做成雙軌</td><td>在 <code>ibex_top</code> 內；<code>lockstep_cmp_en_o</code> 以多位元編碼表示比對是否有效</td></tr>
+<tr><td>實體多樣性</td><td>兩核分開擺放、冗餘核翻轉或旋轉、保護環、獨立時脈樹分支</td><td>文件未說明</td></tr>
+<tr><td>記憶體</td><td>SECDED ECC 或 parity，錯誤經匯流排或專用訊號回報</td><td><code>MemECC</code>：32+7 位元 SECDED 匯流排完整性；<code>RegFileECC</code>；ICache ECC</td></tr>
+<tr><td>錯誤介面</td><td>比對錯誤訊號送到 SoC 的錯誤管理單元，驅動外部錯誤腳位與 reset</td><td><code>alert_minor_o</code>（可恢復，單拍脈衝）；<code>alert_major_internal_o</code>（鎖步不符等，不可恢復）；<code>alert_major_bus_o</code>（匯流排完整性錯誤）。文件建議 major 可用來 reset core</td></tr>
+<tr><td>Reset</td><td>要求所有狀態可 reset，或由開機程式先初始化全部暫存器</td><td>SecureIbex 啟用 <code>ResetAll</code>；非同步低態 reset</td></tr>
+<tr><td>其他硬化</td><td>—</td><td>PC 一致性檢查、時脈閘控檢查、假指令、資料無關時序。屬於抗故意故障注入的安全（security）需求，對功能安全不是必要</td></tr>
+</table></div>
+<p>兩者的共同骨架相同：<b>複製邏輯、不複製記憶體、延遲輸入、延遲比對、記憶體用 ECC</b>。差別在 Ibex 連暫存器堆都共用（它的目標頻率低，ECC 解碼放得進讀取路徑），ARM 陣營則把 flop 型暫存器堆留在複製範圍內。</p>
+
+<h2 id="s3">3. 設計維度逐項比較</h2>
+
+<h3>3.1 複製範圍</h3>
+<div class="tw"><table>
+<tr><th>選項</th><th>優點</th><th>缺點</th><th>評語</th></tr>
+<tr><td>整顆 <code>cpu_m1_top</code>（含 BP、RAS、RF、匯流排握手）</td><td>core RTL 幾乎不動；覆蓋最完整；證明最簡單</td><td>面積與功耗最大（BP 佔 41% 面積、51% 功耗）</td><td class="rec">第一階段採用</td></tr>
+<tr><td>共用暫存器堆 + ECC（Ibex 式）</td><td>省 RF 面積 3.8k µm²</td><td>要把 RF 拉出 core；SECDED 解碼落在 ID 讀取路徑（約 6–7 層 XOR），500 MHz 放不下；淨省僅約 2.4k µm²</td><td>不建議</td></tr>
+<tr><td>shadow 不含 BP／RAS，沿用主核的預測結果</td><td>shadow 少 13.2k µm²、少約 9.7 mW</td><td>core 要新增「外部預測」埠；需證明預測值不影響架構結果</td><td>第二階段最佳化</td></tr>
+</table></div>
+
+<h3>3.2 延遲拍數 N</h3>
+<p>延遲的目的是讓同一個瞬態干擾（電源突波、時脈毛刺、粒子擊中共用訊號）在兩核落在不同的執行狀態上，避免兩邊錯得一模一樣。N=0 沒有時間多樣性，而且合成工具可能把兩核等價暫存器合併。N=1 是 Ibex 預設；N=2 是車用 MCU 的常見做法。每多一拍的成本只是約 330 個 flop（約 0.8k µm²）與一拍的偵測延遲。<span class="rec">建議 N=2，做成參數（1–3）。</span></p>
+
+<h3>3.3 資料反相／多樣化</h3>
+<div class="tw"><table>
+<tr><th>選項</th><th>做法</th><th>成本</th><th>效果</th></tr>
+<tr><td>延遲線反相</td><td>輸入延遲暫存器存反相值，進 shadow 前再反回；主核輸出延遲線同樣反相存放，比對改用 XNOR</td><td>幾乎為零（反相器被吸收進 flop 的 QN 或下一級）</td><td>延遲線與比對器對「整排卡 0／卡 1」及共模耦合不再對稱；兩核內部邏輯仍相同</td></tr>
+<tr><td>shadow 內部全反相邏輯</td><td>shadow 以反相資料運算</td><td>要另寫一顆 core，驗證量加倍</td><td>對系統性共因最強，但違反「沿用已簽核 RTL」的原則。不建議</td></tr>
+<tr><td>實體多樣化</td><td>兩核分區擺放並留間距、shadow 鏡射或旋轉、時脈樹自根部分叉、兩核各自的掃描鏈</td><td>APR 約束與面積餘裕</td><td>對電源、時脈、串擾類共因最有效，是 DFA 的主要論據</td></tr>
+<tr><td>合成多樣化</td><td>兩核各自獨立合成（不同最佳化種子／不同時序餘裕）</td><td>Formality 各比一次</td><td>降低相同弱點路徑同時失效的機率；可選</td></tr>
+</table></div>
+<p><span class="rec">建議：延遲線反相 + 實體多樣化。</span></p>
+
+<h3>3.4 比對點與比對訊號</h3>
+<div class="tw"><table>
+<tr><th>比對點</th><th>訊號</th><th class="n">位元數</th><th>偵測延遲</th><th>core 更動</th></tr>
+<tr><td>P1 匯流排與控制輸出</td><td><code>ibus_req/addr</code>、<code>dbus_req/addr/we/wstrb/wdata</code>、<code>trap</code>、<code>core_wfi</code>、<code>dm_hart_halted</code>、<code>debug_mode</code>、<code>dm_acc_rdata/err</code></td><td class="n">約 143</td><td>錯誤傳到匯流排才看得到；藏在暫存器裡的錯值可能潛伏很久</td><td>無</td></tr>
+<tr><td>P2 = P1 + 既有除錯觀測埠</td><td>加上 <code>dbg_pc</code>、<code>dbg_instr</code>、<code>dbg_state</code></td><td class="n">約 207</td><td>PC 或指令流一偏就抓到</td><td>無</td></tr>
+<tr><td>P3 = P2 + 退休資訊</td><td>加上 WB 有效、rd 索引、rd 資料、CSR 寫入</td><td class="n">約 280</td><td>暫存器寫入當拍抓到</td><td>要新增 core 輸出埠</td></tr>
+<tr><td>P4 全狀態比對</td><td>所有 flop</td><td class="n">約 7,000</td><td>最短</td><td>不切實際</td></tr>
+</table></div>
+<p><span class="rec">建議 P2。</span>零 core 更動就多 64 位元觀測。P3 可在第二階段隨方案 D 的介面修改一併加入。未被比對到的潛伏差異不算違反安全目標，但會累積成雙點故障，因此建議搭配開機與週期性的軟體暫存器自檢。</p>
+
+<h3>3.5 記憶體 ECC／parity</h3>
+<div class="tw"><table>
+<tr><th>選項</th><th>巨集變化</th><th class="n">面積（估算）</th><th>時序影響</th><th>診斷能力</th></tr>
+<tr><td>M0 不保護</td><td>—</td><td class="n">0</td><td>無</td><td>無。SRAM 為 SoC 最大的原始故障來源</td></tr>
+<tr><td>M1 每字 1 位元 parity</td><td>33 位元寬</td><td class="n">約 +7k µm²（+2.5%）</td><td>寫入側 XOR 樹約 5 層；讀取檢查可在資料送出後下一拍報錯</td><td>只偵測奇數位元錯；ISO 26262-5 表 D.5 評為低</td></tr>
+<tr><td>M2 SECDED (39,32)</td><td>39 位元寬</td><td class="n">約 +50k µm²（+17%）</td><td>寫入編碼約 4–5 層；讀取採「先送資料、下一拍報錯」可不進關鍵路徑；要即時更正則讀取多一拍</td><td>單錯更正、雙錯偵測；評為高</td></tr>
+<tr><td>M2 + 位址納入編碼</td><td>同上</td><td class="n">同上 + 少量邏輯</td><td>同上</td><td>另可抓到位址解碼與選錯字的故障</td></tr>
+</table></div>
+<p>目前最緊路徑正是 SRAM 位址端（+1 ps），寫入資料端加編碼樹也可能變成新的關鍵路徑，需試合成確認。ROM 可用 M1 或開機 CRC。<span class="rec">建議 M2 含位址、偵測為主（錯誤直接報 alert），可更正錯誤的回寫由韌體處理。</span>ECC 位元寬的巨集需由實體線重新產生。</p>
+
+<h3>3.6 Reset 與未初始化狀態</h3>
+<ul>
+<li>shadow 的 reset 釋放同樣延遲 N 拍；比對器在兩核都離開 reset 再過 N 拍後才啟用。</li>
+<li>所有會影響輸出的狀態都要有 reset（等同 Ibex 的 <code>ResetAll</code>）：<code>rfu</code> x1–x31、<code>i_rdata_q</code>／<code>d_rdata_q</code>、<code>bp</code> 的 tag／target、RAS 內容。面積估算約 +0.2k µm²（同步 reset 多一級 AND），對時序影響很小，但屬於 core RTL 更動，需走 errata／ADR 流程並重跑簽核。</li>
+<li>替代做法是要求開機程式先寫過所有暫存器（ARM 早期做法），但 BP 與匯流排暫存器軟體碰不到，不建議。</li>
+</ul>
+
+<h3>3.7 錯誤／alert 介面</h3>
+<p>比對錯誤時主核的狀態已不可信，不能靠中斷讓同一顆 CPU 自己處理。參考 ARM／TI 的錯誤腳位與 Ibex 的三級 alert，建議分級如 §8.3。</p>
+
+<h2 id="s4">4. 候選方案</h2>
+<div class="tw"><table>
+<tr><th>方案</th><th>內容</th><th>core RTL 更動</th></tr>
+<tr><td><b>A 不做鎖步</b>（對照組）</td><td>記憶體 ECC + 看門狗 + 軟體自我測試（STL）</td><td>無</td></tr>
+<tr><td><b>B 完整複製 DCLS</b> <span class="tag">必要選項</span> <span class="tag">建議</span></td><td>第二顆 <code>cpu_m1_top</code>，輸入延遲 N=2，延遲線反相，P2 比對，實體分區。新增包裝層 <code>cpu_m1_dcls_top</code></td><td>只有全暫存器 reset</td></tr>
+<tr><td><b>C Ibex 式共用暫存器堆</b></td><td>B 的架構，但 RF 移出 core、兩核共用並加 ECC，RF 讀寫埠納入比對</td><td>RF 外移、介面重切</td></tr>
+<tr><td><b>D 精簡 shadow</b> <span class="tag">第二階段</span></td><td>B 的架構，shadow 不含 BP／RAS，改吃主核預測結果的延遲版；可同時升級為 P3 比對</td><td>core 新增外部預測埠與參數</td></tr>
+</table></div>
+
+<svg viewBox="0 0 960 330" role="img" aria-label="方案 B 方塊圖" style="width:100%;height:auto;margin:8px 0 4px">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g fill="none" stroke="currentColor" stroke-width="1.4" style="color:var(--fg)">
+    <rect x="10" y="20" width="940" height="290" rx="8" stroke-dasharray="6 4"/>
+    <rect x="300" y="50" width="240" height="80" rx="6"/>
+    <rect x="300" y="210" width="240" height="80" rx="6"/>
+    <rect x="120" y="225" width="120" height="50" rx="6"/>
+    <rect x="610" y="140" width="120" height="50" rx="6"/>
+    <rect x="610" y="225" width="120" height="50" rx="6"/>
+    <rect x="790" y="225" width="140" height="50" rx="6"/>
+    <path d="M30 90H300" marker-end="url(#ah)"/>
+    <path d="M70 90V250H120" marker-end="url(#ah)"/>
+    <path d="M240 250H300" marker-end="url(#ah)"/>
+    <path d="M540 90H945" marker-end="url(#ah)"/>
+    <path d="M670 90V140" marker-end="url(#ah)"/>
+    <path d="M670 190V225" marker-end="url(#ah)"/>
+    <path d="M540 250H610" marker-end="url(#ah)"/>
+    <path d="M730 250H790" marker-end="url(#ah)"/>
+    <path d="M860 275V305" marker-end="url(#ah)"/>
+  </g>
+  <text x="22" y="40" font-size="13">cpu_m1_dcls_top</text>
+  <text x="420" y="85" font-size="14" text-anchor="middle">主核 cpu_m1_top</text>
+  <text x="420" y="106" font-size="12" text-anchor="middle">驅動真正的匯流排</text>
+  <text x="420" y="245" font-size="14" text-anchor="middle">shadow 核 cpu_m1_top</text>
+  <text x="420" y="266" font-size="12" text-anchor="middle">輸出不外接，獨立 ICG、分區擺放</text>
+  <text x="180" y="247" font-size="13" text-anchor="middle">延遲 N 拍</text>
+  <text x="180" y="264" font-size="11" text-anchor="middle">反相存放</text>
+  <text x="670" y="162" font-size="13" text-anchor="middle">延遲 N 拍</text>
+  <text x="670" y="179" font-size="11" text-anchor="middle">反相存放</text>
+  <text x="670" y="247" font-size="13" text-anchor="middle">比對器</text>
+  <text x="670" y="264" font-size="11" text-anchor="middle">約 207 位元</text>
+  <text x="860" y="247" font-size="13" text-anchor="middle">錯誤鎖存</text>
+  <text x="860" y="264" font-size="11" text-anchor="middle">雙軌、自我測試</text>
+  <text x="34" y="82" font-size="12">輸入（rdata、ready、irq、除錯）</text>
+  <text x="760" y="82" font-size="12">輸出到 SoC 匯流排</text>
+  <text x="872" y="300" font-size="12">lockstep_err</text>
+</svg>
+<p class="meta">圖：方案 B。主核的功能路徑上只多了延遲暫存器的輸入負載，比對器完全在路徑之外。</p>
+
+<h2 id="s5">5. 面積／時序／功耗估算</h2>
+<p>面積以合成後 SS −40 °C、2.0 ns 的實測值為基準（1 GE ≈ 0.378 µm²）。延遲與比對邏輯的估算：輸入約 122 位元、輸出約 207 位元，各延遲 2 拍，共約 660 個 flop（約 1.65k µm²），加上比對 XOR／OR 樹與錯誤鎖存約 0.35k µm²，合計約 2.0k µm²。</p>
+<div class="tw"><table>
+<tr><th>項目</th><th>A 不做</th><th>B 完整複製</th><th>C 共用 RF</th><th>D 精簡 shadow</th></tr>
+<tr><td>shadow 核</td><td class="n">0</td><td class="n">30.6k</td><td class="n">26.7k</td><td class="n">17.4k</td></tr>
+<tr><td>延遲線 + 比對 + 錯誤邏輯</td><td class="n">0</td><td class="n">2.0k</td><td class="n">2.2k</td><td class="n">2.3k</td></tr>
+<tr><td>全 reset／RF ECC／預測埠</td><td class="n">0</td><td class="n">0.2k</td><td class="n">1.3k</td><td class="n">0.3k</td></tr>
+<tr><th>CPU 增量合計 <span class="e">估算</span></th><th class="n">0</th><th class="n">+32.8k µm²（約 +87 kGE）</th><th class="n">+30.2k µm²</th><th class="n">+20.0k µm²（約 +53 kGE）</th></tr>
+<tr><td>相對 CPU（30.6k）</td><td class="n">—</td><td class="n">+107%</td><td class="n">+99%</td><td class="n">+65%</td></tr>
+<tr><td>相對 SoC 邏輯（51.9k）</td><td class="n">—</td><td class="n">+63%</td><td class="n">+58%</td><td class="n">+39%</td></tr>
+<tr><td>相對 SoC 總面積（289.6k）</td><td class="n">—</td><td class="n">+11.3%</td><td class="n">+10.4%</td><td class="n">+6.9%</td></tr>
+<tr><td>flop 數增量</td><td class="n">0</td><td class="n">約 +7,700（+61%）</td><td class="n">約 +6,900</td><td class="n">約 +4,100</td></tr>
+<tr><th colspan="5">功耗（TT25、500 MHz、忙碌；基準 SoC 18.6 mW）<span class="e">估算</span></th></tr>
+<tr><td>動態增量</td><td class="n">0</td><td class="n">約 +15.1 mW（+81%）</td><td class="n">約 +15.2 mW</td><td class="n">約 +5.5 mW（+30%）</td></tr>
+<tr><td>WFI 閒置增量（基準 6.4 mW）</td><td class="n">0</td><td class="n">約 +1 mW</td><td class="n">約 +1 mW</td><td class="n">約 +1 mW</td></tr>
+<tr><td>漏電增量 FF125（基準 22.3 mW）</td><td class="n">0</td><td class="n">約 +2.1 mW</td><td class="n">約 +1.9 mW</td><td class="n">約 +1.3 mW</td></tr>
+<tr><th colspan="5">時序（基準：500 MHz 佈線後 SS −40 °C +0.8 ps）</th></tr>
+<tr><td>功能路徑新增邏輯層數</td><td>0</td><td>0</td><td class="b">RF 讀取 +ECC 解碼，不可行</td><td>0（預測埠為既有訊號外拉）</td></tr>
+<tr><td>新增負載</td><td>—</td><td>主核每個輸出多 1 個 flop 輸入；每個輸入多 1 個 flop 輸入</td><td>同 B，另加 RF 埠</td><td>同 B，另加預測訊號</td></tr>
+<tr><td>setup 餘裕變化 <span class="e">估算</span></td><td>0</td><td class="n">−20 至 −60 ps</td><td class="n">−200 ps 以上</td><td class="n">−20 至 −60 ps</td></tr>
+<tr><td>500 MHz 全 SVT</td><td class="m">維持現況</td><td class="b">高風險，預期不過</td><td class="b">不過</td><td class="b">高風險</td></tr>
+<tr><td>450 MHz 全 SVT（現有 +155 ps）</td><td class="m">可</td><td class="m">預期可，餘裕約 +100 ps</td><td class="e">邊緣</td><td class="m">預期可</td></tr>
+<tr><td>hold（現有 +31.5 ps）</td><td>—</td><td colspan="3">延遲線是 flop 直接接 flop，為典型 hold 熱點，靠 APR 補緩衝器；時脈樹分叉後兩核間的 skew 要另外約束</td></tr>
+</table></div>
+
+<h3>時序說明</h3>
+<ul>
+<li>鎖步的比對樹（約 207 個 XNOR 加 OR 縮減，約 5–6 層）起點與終點都是暫存器，可再切一拍，不構成限制。</li>
+<li>真正的風險在三處：<b>一</b>、主核的組合輸出（<code>ibus_addr</code>、<code>dbus_addr/wdata</code>）要多推一個延遲 flop，這些網路就在關鍵路徑家族上；<b>二</b>、<code>ibus_rdata</code>／<code>dbus_rdata</code> 等輸入的扇出加倍；<b>三</b>、flop 數 +61% 使 CTS 與擺放整體重排，原本 +0.8 ps 的收斂結果無法保留。</li>
+<li>可用的緩解：比對點盡量取已註冊的訊號（<code>cpu_m1_top</code> 內的 <code>*_q</code> 與 <code>u_axil</code> 的位址暫存器已存在）；延遲線第一級緊貼主核擺放；shadow 的 ICG enable 取自延遲線而不是 <code>cpu_clk_en</code> 本身。</li>
+<li>以上為工程估算。建議在決定頻率前跑一次試合成與試 APR（約半天機時，需遵守 70% 負載上限）。</li>
+</ul>
+
+<h3>記憶體 ECC 的增量（與方案 A–D 獨立，需另外相加）</h3>
+<div class="tw"><table>
+<tr><th>選項</th><th class="n">面積增量 <span class="e">估算</span></th><th class="n">相對 SoC 總面積</th></tr>
+<tr><td>M1 parity（33 位元）</td><td class="n">約 +7k µm²</td><td class="n">+2.5%</td></tr>
+<tr><td>M2 SECDED（39 位元）+ 編解碼邏輯</td><td class="n">約 +50k µm²</td><td class="n">+17%</td></tr>
+</table></div>
+<p>值得注意：SECDED 記憶體的面積成本（+50k）比第二顆 CPU（+33k）還大。B + M2 合計 SoC 約 +29%。</p>
+
+<h2 id="s6">6. 驗證影響</h2>
+<div class="tw"><table>
+<tr><th>流程</th><th>B 完整複製</th><th>C 共用 RF</th><th>D 精簡 shadow</th></tr>
+<tr><td><b>SBY 形式驗證</b></td>
+<td>既有 core 證明不變。新增三組：①比對器：任一比對位元不同，錯誤在固定拍數內鎖存且不會自行清除；②無故障時不誤報：兩核相同且輸入延遲一致，錯誤永不成立（對兩核狀態寫「shadow 等於主核延遲 N 拍」的不變式；若歸納不收斂，退為有界證明並在報告註明）；③自我測試注入必定觸發錯誤。工作量中等</td>
+<td>B 的全部，另加 RF ECC 編解碼正確性、RF 埠比對；core 介面改變，既有 fv_core 綁定要重寫。工作量大</td>
+<td>B 的全部，另加關鍵證明：把 BP／RAS 輸出換成自由輸入後，既有的影子 PC 性質（C01–C15）仍全部成立，即預測只影響時序不影響架構結果。工作量中偏大</td></tr>
+<tr><td><b>Formality</b></td>
+<td>比對點約 +7,700。必須保留兩核階層（不可 ungroup、不可跨核合併暫存器），比對器與錯誤邏輯設 dont_touch，確認沒有被常數化。兩核若各自獨立合成則各比一次</td>
+<td>同 B，RF 模組獨立</td>
+<td>同 B，兩核參數不同，是兩個不同的參考設計</td></tr>
+<tr><td><b>故障注入</b></td>
+<td colspan="3">伺服器沒有專用故障模擬器。可行做法：①VCS 以 force 做 RTL 瞬態位元翻轉與閘級卡 0／卡 1，抽樣注入（95% 信心、±1% 誤差約需 9,600 個故障；99% 信心約 16,600 個），工作負載沿用既有 19 個韌體範例與 riscv-dv 種子；②SBY 形式注入：以任意常數選一個 flop 在任意時間翻轉，證明「輸出不同則必報錯」；③評估 Tessent 是否能以功能向量做故障分級。每個故障分類為安全／被偵測／殘餘／潛伏，產出供 FMEDA 使用。批次需排隊並限制平行數</td></tr>
+<tr><td><b>模擬回歸</b></td>
+<td colspan="3">所有既有回歸（arch-test 74、riscv-dv、SoC 13、韌體 19、除錯、WFI、reset 來源）在鎖步組態重跑，全程斷言錯誤訊號為 0。新增定向測試：自我測試注入、reset 期間比對遮蔽、WFI 進出、除錯暫停與抽象存取、看門狗 reset、掃描模式遮蔽。佈線後 SDF GLS 同樣加跑</td></tr>
+<tr><td><b>Lint／CDC／DFT</b></td>
+<td colspan="3">SpyGlass 會報兩核間的重複邏輯與未接輸出，需加已審核的 waiver。兩核各自掃描鏈；測試模式下比對器遮蔽且錯誤輸出強制為安全值；ATPG 需重新產生並確認覆蓋率</td></tr>
+<tr><td><b>簽核閘門</b></td>
+<td>RTL 指紋改變，SBY／Formality／SpyGlass 三項全部重錄</td><td>同左，且 core 介面變動</td><td>同左，且 core 介面變動</td></tr>
+</table></div>
+
+<h2 id="s7">7. ISO 26262 診斷覆蓋率</h2>
+<p>下表為依 ISO 26262-5:2018 附錄 D 所作的工程估算，正式數值需由 FMEDA 與故障注入結果支持。ASIL 目標：SPFM ≥ 90%（B）／97%（C）／99%（D）；LFM ≥ 60%／80%／90%。</p>
+<div class="tw"><table>
+<tr><th>元件</th><th>機制</th><th>標準評級</th><th>可主張的 DC <span class="e">估算</span></th></tr>
+<tr><td rowspan="3">CPU 邏輯</td><td>A：軟體自我測試 + 看門狗</td><td>中／低</td><td>永久故障 60–90%；瞬態故障幾乎沒有</td></tr>
+<tr><td>B／C／D：雙核鎖步硬體冗餘</td><td>高</td><td>永久與瞬態皆 ≥ 99%（殘餘主要是共因故障與未比對的潛伏差異）</td></tr>
+<tr><td>D 的主核預測器</td><td>設計上為安全故障（只影響效能）</td><td>—</td><td>需以 §6 的形式證明支持；shadow 無預測器</td></tr>
+<tr><td rowspan="3">SRAM／ROM</td><td>M0 無</td><td>—</td><td>0%</td></tr>
+<tr><td>M1 parity</td><td>低</td><td>約 60%</td></tr>
+<tr><td>M2 SECDED（含位址）</td><td>高</td><td>≥ 99%</td></tr>
+<tr><td>比對器與延遲線本身</td><td>雙軌輸出 + 開機／週期性自我測試注入</td><td>—</td><td>潛伏故障覆蓋 ≥ 90%（無自我測試則幾乎為 0）</td></tr>
+<tr><td>時脈／reset／電源（共因）</td><td>延遲 N 拍、實體分區、獨立時脈分支、外部看門狗、時脈監測</td><td>—</td><td>以相依失效分析（DFA）定性論證</td></tr>
+<tr><td>匯流排、PLIC、CLINT、周邊</td><td>鎖步不涵蓋</td><td>—</td><td>依安全概念另行決定（端對端 parity、應用層檢查、周邊冗餘）</td></tr>
+</table></div>
+
+<h3>SoC 層級可達等級（粗估）</h3>
+<div class="tw"><table>
+<tr><th>組合</th><th>CPU 邏輯</th><th>記憶體</th><th>可望達成</th></tr>
+<tr><td>A + M0（現況）</td><td>低</td><td>無</td><td>QM</td></tr>
+<tr><td>A + M2</td><td>中</td><td>高</td><td>ASIL B 有機會</td></tr>
+<tr><td>B + M0</td><td>高</td><td>無</td><td class="b">SoC 的 SPFM 不到 90%，記憶體成為短板</td></tr>
+<tr><td>B + M1</td><td>高</td><td>低</td><td>ASIL B</td></tr>
+<tr><td class="rec">B + M2（建議）</td><td>高</td><td>高</td><td>CPU 與記憶體子系統達 ASIL D 的硬體指標；整顆 SoC 的等級取決於周邊與匯流排的處理</td></tr>
+<tr><td>D + M2</td><td>高</td><td>高</td><td>與 B + M2 相同，前提是預測器安全性證明成立</td></tr>
+</table></div>
+<p>硬體指標之外，ASIL 還要求開發流程（系統性能力）符合 ISO 26262-8／-11；這不在本評估範圍，但 Magpie 既有的 errata、ADR、簽核閘門記錄是可用的基礎。</p>
+
+<h2 id="s8">8. 建議架構細節</h2>
+
+<h3>8.1 組成</h3>
+<ul>
+<li>新模組 <code>cpu_m1_dcls_top</code>，埠與 <code>cpu_m1_top</code> 相同，另加鎖步錯誤與控制埠。參數 <code>LOCKSTEP</code>（0 時不產生 shadow，與現行設計位元等價）、<code>LOCKSTEP_OFFSET</code>（預設 2）。</li>
+<li>全部 RTL 自行撰寫；Ibex 與 ARM 只作概念參考。現有 <code>rtl/pmp.v</code> 為 Ibex 衍生檔，會隨 core 被例化兩次，授權標示不變。</li>
+<li>延遲線、比對器、錯誤鎖存使用不經 WFI 閘控的系統時脈；兩核各有自己的 ICG，shadow 的 enable 取延遲後的值。</li>
+</ul>
+
+<h3>8.2 比對控制</h3>
+<ul>
+<li>比對啟用條件：兩核都離開 reset 後再過 N 拍；非掃描／測試模式。除錯模式下照常比對（除錯輸入同樣被延遲）。</li>
+<li>自我測試：系統控制暫存器可對 shadow 的延遲輸入翻轉一個位元，預期在固定拍數內報錯；韌體於開機時執行並可週期性執行，用來涵蓋比對器的潛伏故障。</li>
+<li>啟用與遮蔽控制用多位元編碼，單一位元翻轉不會靜默關閉比對。</li>
+</ul>
+
+<h3>8.3 錯誤／alert 介面與 reset 行為</h3>
+<div class="tw"><table>
+<tr><th>訊號</th><th>來源</th><th>性質</th><th>系統反應（建議預設）</th></tr>
+<tr><td><code>alert_major_lockstep</code></td><td>比對不符</td><td>不可恢復；鎖存到 POR 或專用清除</td><td>立即拉外部錯誤腳位（雙軌）；經 <code>soc_rstgen</code> 觸發系統 reset；<code>rst_cause</code> 新增「鎖步」位元（只受 POR 清除）</td></tr>
+<tr><td><code>alert_major_mem</code></td><td>記憶體不可更正錯誤</td><td>不可恢復</td><td>同上；另記錄出錯位址</td></tr>
+<tr><td><code>alert_minor</code></td><td>記憶體可更正錯誤</td><td>可恢復；單拍脈衝 + 計數器</td><td>中斷通知韌體回寫並統計</td></tr>
+<tr><td>外部錯誤腳位</td><td>以上 major 的 OR</td><td>雙軌（01 正常，其餘皆視為錯誤）</td><td>供外部安全監控元件或電源管理 IC 使用</td></tr>
+</table></div>
+<ul>
+<li>鎖步屬於<b>偵測</b>而非<b>圍堵</b>：比對結果比主核輸出晚 N+1 拍，出錯的那筆匯流排寫入已經送出。這與 ARM 的做法相同，安全論證靠容錯時間間隔內進入安全狀態。偵測後可立即封鎖後續的匯流排寫入，作為加強。</li>
+<li>反應方式（只記錄／錯誤腳位／系統 reset）建議由系統控制暫存器設定，寫入一次後鎖定到下次 POR。</li>
+<li>WFI：主核進入 WFI 後，shadow 晚 N 拍停時脈；喚醒同理。</li>
+</ul>
+
+<h3>8.4 建議實施順序</h3>
+<ol>
+<li>試合成與試 APR（方案 B 骨架，不含錯誤處理），確認 500／450 MHz 的實際餘裕與面積。</li>
+<li>core 補全暫存器 reset（走 errata／ADR），重跑三項簽核。</li>
+<li>實作 <code>cpu_m1_dcls_top</code>、SoC 錯誤管理（<code>soc_rstgen</code>、系統控制暫存器、錯誤腳位），以及 SBY 三組證明。</li>
+<li>記憶體 SECDED：實體線產生 39 位元巨集，<code>soc_mem</code> 包裝層加編解碼。</li>
+<li>故障注入活動與 FMEDA 初版。</li>
+<li>第二階段：方案 D（外部預測埠 + 形式證明），並順手解決主核預測器 9.5 mW 的功耗問題。</li>
+</ol>
+
+<h2 id="s9">9. 風險與待決事項</h2>
+<div class="box warn">
+<b>需要 Hans 決定</b>
+<ol>
+<li><b>DCLS 組態的簽核頻率</b>：500 MHz（需允許局部 LVT 或接受重新收斂的風險）或 450 MHz 全 SVT。建議 450 MHz。</li>
+<li><b>目標 ASIL 等級與安全範圍</b>：只主張 CPU + 記憶體子系統，或整顆 SoC。這決定記憶體要 M1 還是 M2，以及周邊要不要處理。建議 B + M2，範圍先限 CPU 與記憶體。</li>
+<li><b>是否同意為鎖步更動 core RTL</b>（全暫存器 reset）。不改就得靠開機程式初始化，且 BP 無法由軟體初始化，不建議。</li>
+<li><b>方案 D 是否排入</b>：可省約 12.8k µm² 與 9.6 mW，但要改 core 介面。</li>
+</ol>
+</div>
+<ul>
+<li>估算未經試合成驗證，時序數字的不確定性最大。</li>
+<li>沒有專用故障模擬器，故障注入以 VCS force 與形式方法抽樣進行，統計信心足夠但速度慢；若日後要取得第三方認證，可能需要補工具授權。</li>
+<li>主核預測器佔 CPU 一半功耗，與鎖步無關但被這次盤點凸顯，值得另案處理（加寫入時脈閘控或縮小 BTB）。</li>
+<li>鎖步組態的交付物要新增：安全手冊、FMEDA、DFA、故障注入報告。</li>
+</ul>
+
+<h2 id="s10">10. 資料來源</h2>
+<ul>
+<li>Magpie M1A develop <code>6743dd9</code>：<code>rtl/core.v</code>、<code>rtl/cpu_m1_top.v</code>、<code>rtl/rfu.v</code>、<code>rtl/bp.v</code>、<code>soc/rtl/magpie_soc_top.v</code>、<code>soc/rtl/soc_rstgen.v</code>。</li>
+<li>實體線 v1.3b 合成面積報告與 Innovus 摘要；STA 線 <code>soc_v13b</code> 佈線後 PT 報告與 SAIF 功耗報告。</li>
+<li>Ibex 官方文件：Core Integration（<code>SecureIbex</code>、<code>LockstepOffset</code>、<code>MemECC</code>、alert 訊號）與 Security Features（<a href="https://ibex-core.readthedocs.io/en/latest/02_user/integration.html">integration</a>、<a href="https://ibex-core.readthedocs.io/en/latest/03_reference/security.html">security</a>），2026-11-27 讀取。</li>
+<li>ARM Cortex-R／Cortex-M DCLS 與 TI Hercules CCM 的描述依公開技術資料與一般業界知識整理，未逐條對照原廠文件；引用於正式安全文件前應再核對。</li>
+<li>ISO 26262-5:2018 附錄 D（診斷覆蓋率評級）、ISO 26262-11:2018（半導體指引）。</li>
+</ul>
+
+</body>
+</html>

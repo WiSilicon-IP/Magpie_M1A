@@ -1,0 +1,62 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+     Copyright (c) 2026 WiSilicon. All rights reserved. Magpie_M1A — see LICENSE for terms. -->
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SBY 簽核 — v2.0</title>
+<style>
+:root{--bg:#fff;--fg:#1b2026;--muted:#5b6672;--line:#d6dbe0;--panel:#f5f7f8;--ok:#2d7a3a;--okbg:#e3f2e5;--warn:#8a5a00;--warnbg:#fbefd5}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--fg:#e4e8ec;--muted:#9aa5b0;--line:#2e3740;--panel:#1b2127;--ok:#6fcf7e;--okbg:#173320;--warn:#e8b65a;--warnbg:#36290f}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.7 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:28px 16px 64px}h1{font-size:23px}h2{font-size:18px;margin-top:28px;border-bottom:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:8px 0}th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--panel);color:var(--muted)}
+td.n{text-align:right;white-space:nowrap}
+.ok,.warn{padding:0 7px;border-radius:9px;font-weight:700;font-size:12px;white-space:nowrap}.ok{color:var(--ok);background:var(--okbg)}.warn{color:var(--warn);background:var(--warnbg)}
+code{font-family:Consolas,monospace;font-size:.9em}.meta{color:var(--muted);font-size:13px}
+</style></head><body><main>
+<h1>SBY 簽核 — CPU v2.0（3-stage core + DCLS）</h1>
+<p class="meta">2026-12-06 · RTL 指紋 <code>7c8ef4a2ee40</code>（100 個檔案）· lane/m1a-v2.0-switch，基於 eac0bf6 · OSS CAD Suite 2026-11-26（yosys 0.71、yosys-slang、SymbiYosys、ABC、bitwuzla）· 準則見 release/signoff.json「sby」</p>
+
+<h2>結論：<span class="ok">PASS</span></h2>
+<p>所有 prove 模式 job 都 PASS（無界證明）。依準則，3-stage 核心的 job 列為 bounded-only，深度 20 內沒有任何性質失敗，34 個 cover 全部可達。沒有 FAIL，也沒有 UNKNOWN。</p>
+
+<h2>1. Prove 模式 job（無界）</h2>
+<table>
+<tr><th>Job</th><th>範圍</th><th>時間</th><th>結果</th></tr>
+<tr><td>csr_blk（k-induction，深度 8）</td><td>B01–B08：mtvec 只有 direct mode、epc 對齊、MPP / misa、PMP 鎖定 / TOR 鎖、R0W1、cfg[6:5]、未使用的 PMP 項。v2.0 的 csr.v 新增的輸入（<code>wfi_sleep_i</code>、<code>nmi_i</code>、<code>instr_unretire</code>）在 harness 中也是自由輸入</td><td class="n">288 s</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>pmp_ref（完整證明）</td><td>pmp.v 和規格 PMP 模型在所有輸入下等價（34 位元，ERRATA-0020）。v2.0 的 pmp.v 與 v1.3b 只差 include guard</td><td class="n">6 s</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>pmp_ref E01（定向 witness）</td><td>鎖住、沒有權限的 TOR [0, 4 GiB)，任何存取都必須 fault</td><td class="n">2 s</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>APB A1–A5 ×7（k-induction）</td><td>UART / GPIO / Timer / WDT / SPI / I2C / CAN：PREADY、PSLVERR、暫存器保持、寫後讀、ID</td><td class="n">≤ 3 s / IP</td><td><span class="ok">PASS</span>（35/35）</td></tr>
+<tr><td>ecc_codec</td><td>SEC-DED (39,32) 加位址折疊：E01–E05</td><td class="n">4 s</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>lockstep_cmp（k-induction，深度 8）</td><td>v2.0 <code>cpu_m1_lockstep</code> 比較器與雙軌錯誤旗標 L01–L08，shadow core 輸出為 cut point。另跑 cover 深度 20：K01–K03（比較啟用、報錯、清除）都可達</td><td class="n">2 s</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>soc_mem_fastpath FETCH_REG=0/1（附加）</td><td>F01–F07、F09；另跑 bmc 深度 40（含 F08）與 cover，都 PASS</td><td class="n">—</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>secure debug HSR-DBG-01（附加）</td><td>dm（AUTH=1）＋ soc_sec 的除錯授權</td><td class="n">—</td><td><span class="ok">PASS</span></td></tr>
+</table>
+
+<h2>2. 只做有界驗證的 job</h2>
+<table>
+<tr><th>Job</th><th>深度</th><th>性質</th><th>時間</th><th>結果</th></tr>
+<tr><td>formal/cpu：data、obi_req、obi_addr、obi_we、obi_be、obi_wdata、fence、fetch、control、idle_rd（預設組態）</td><td>20</td><td>21 個：data bus ownership / outstanding、OBI 穩定性、fetch credit、commit / trap / mret / FENCE.I 控制、x0 不寫入</td><td class="n">9–51 s / job</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>formal/cpu：ownership、faults、atomics、pmp_refetch、debug、step（BUS_ERR_EN=1、RV32A=1、PMP_ENTRIES=4、DEBUG_EN=1）</td><td>20</td><td>43 個：response ownership、bus / PMP / misaligned fault、LR/SC/AMO、PMP 寫入後的 refetch、debug halt / resume / 抽象存取、single step</td><td class="n">73–262 s / job</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>formal/cpu：fetch_feat（feature 組態下的 fetch credit，新增）</td><td>20</td><td>fetch_outstanding、fetch_credit</td><td class="n">9 s</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>formal/cpu：7 個 cover job</td><td>20</td><td>34 個 cover（load-use、mispredict、同步例外、中斷、各 feature 的完成案例）</td><td class="n">7–164 s / job</td><td><span class="ok">34/34 可達</span></td></tr>
+<tr><td>APB A6 ×7（irq 沒有組合路徑）</td><td>20</td><td>irq_o 只取決於暫存器狀態</td><td class="n">—</td><td><span class="ok">PASS</span></td></tr>
+</table>
+<p>補充（不列入簽核）：以 ABC PDR 對核心 job 試跑無界證明，13 個 job 收斂為 PASS（data、fetch、fetch_feat、fence、control、idle_rd、obi_req、obi_we、obi_be、pmp_refetch、debug、step、atomics）。obi_addr、obi_wdata、ownership、faults 約 20 分鐘內沒有收斂，便停止。為確認 PDR 不是空泛通過，把兩個性質改成錯誤的界限後重跑，PDR 在第 6 與第 9 個 frame 找到反例。</p>
+
+<h2>3. Harness 變更（相對於 v1.3b）</h2>
+<ul>
+<li><b>移植</b>：<code>formal/fpv/csr/fv_csr.sv</code> 接上 v2.0 csr.v 的新埠，性質不變。<code>formal/fpv/lockstep/fv_lockstep.sv</code> 的輸入向量由 159 位元增為 163 位元（新增 <code>dbus_gnt_i</code>，nmi / ibus_err / dbus_err 各自獨立），性質不變。<code>run_fpv.sh</code> 的核心檔案清單改由 <code>rtl/core.f</code> 讀取。</li>
+<li><b>停用</b>：4-stage 核心 harness（<code>formal/fpv/core</code>：core_a*p*、core_buserr_*、core_bpfree_*，以及 <code>formal/fpv/unr</code>）綁定 4-stage 核心的內部訊號和埠，不適用 v2.0，已從 <code>run_fpv.sh</code> 移除。3-stage 核心改由 <code>formal/cpu</code> 驗證。</li>
+<li><code>formal/fpv/run_gate.sh</code> 加入 lockstep_cmp 與 ecc_codec，共 5 個 job。</li>
+</ul>
+
+<h2>4. 環境與限制</h2>
+<ul>
+<li>核心所有輸入都自由，包括指令流、匯流排 grant / response 時序、bus error、中斷和 debug 請求。唯一的匯流排假設是 response 必須對應已接受、尚未回覆的 request（in-order，沒有 ID）。</li>
+<li>核心 job 依準則列為 bounded-only（深度 20，第 2 拍起解除 reset）。</li>
+<li>未涵蓋：<code>cpu_m1_top</code> wrapper 和 bus adapter（ibus / dbus_pipe2legacy、axil_bridge）的形式驗證，由 SoC 模擬和 lockstep 故障注入涵蓋。soc_icache 的有界檢查這一輪沒有跑。</li>
+</ul>
+
+<h2>5. 重現</h2>
+<p><code>bash formal/cpu/run.sh</code>（核心，有界；<code>FV_MODE=prove</code> 為 PDR 試跑）、<code>bash formal/fpv/run_gate.sh</code>（csr_blk、pmp_ref、E01、lockstep_cmp、ecc_codec）、<code>bash formal/fpv/apb/run_apb.sh</code>、<code>bash formal/fpv/run_fpv.sh -m cover -d 20 lockstep_cmp</code>、<code>bash formal/fpv/fastpath/run.sh</code>、<code>bash formal/fpv/secure/run_secure.sh</code>。</p>
+</main></body></html>

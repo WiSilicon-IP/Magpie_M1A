@@ -300,6 +300,9 @@ module tb_debug_mvd;
         repeat (1) tick();
 
         dmi_write(DMI_DMCONTROL, DM_ACTIVE);
+        // decoupled fetch: one more cycle of fetch latency after reset; wait one tick so the
+        // first halt still lands right after the beq (dpc = 0x0c), as with the legacy IF
+        if (`M1A_FETCH_DECOUPLED != 0) tick();
         dmi_write(DMI_DMCONTROL, DM_HALTREQ);
         wait_halted();
 

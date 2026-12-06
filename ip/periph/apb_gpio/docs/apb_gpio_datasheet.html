@@ -134,7 +134,15 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:5px;paddi
 <tr><td class="num"><code>0x020</code></td><td><code>IPOL</code></td><td>RW</td><td class="num"><code>0xFFFFFFFF</code></td><td>中斷極性。準位：1 = 高準位、0 = 低準位；邊緣：1 = 上升、0 = 下降。</td></tr>
 <tr><td class="num"><code>0x024</code></td><td><code>IBOTH</code></td><td>RW</td><td class="num"><code>0x00000000</code></td><td>雙邊緣。1 = 上升與下降都觸發（只在 ITYPE=1 時有效，忽略 IPOL）。</td></tr>
 <tr><td class="num"><code>0x028</code></td><td><code>IS</code></td><td>W1C</td><td class="num"><code>0x00000000</code></td><td>中斷狀態，寫 1 清除。不論 IE 為何都會記錄事件。</td></tr>
-<tr><td class="num"><code>0xFFC</code></td><td><code>IPID</code></td><td>RO</td><td class="num"><code>0x47500100</code></td><td>IP 識別碼。</td></tr>
+<tr><td class="num"><code>0x040</code></td><td><code>SAFE_VAL</code></td><td>RW</td><td class="num"><code>0x00000000</code></td><td>安全狀態輸出值（HSR-GPIO-01）。safety_err_i=1 時 gpio_o 改為此值。上鎖後不可寫。</td></tr>
+<tr><td class="num"><code>0x044</code></td><td><code>SAFE_OE</code></td><td>RW</td><td class="num"><code>0x00000000</code></td><td>安全狀態輸出致能（HSR-GPIO-01）。safety_err_i=1 時 gpio_oe 改為此值。上鎖後不可寫。</td></tr>
+<tr><td class="num"><code>0x048</code></td><td><code>RB_EN</code></td><td>RW</td><td class="num"><code>0x00000000</code></td><td>輸出回讀比對致能（HSR-GPIO-02）。只比對實際為輸出（gpio_oe=1）的腳。</td></tr>
+<tr><td class="num"><code>0x04C</code></td><td><code>RB_FILT</code></td><td>RW</td><td class="num"><code>0x00000010</code></td><td>回讀濾波。驅動值與同步後的輸入不一致必須連續超過 CYC 個 PCLK 才記為錯誤（涵蓋 pad 延遲與負載）。</td></tr>
+<tr><td class="num"><code>0x050</code></td><td><code>RB_ERR</code></td><td>W1C</td><td class="num"><code>0x00000000</code></td><td>回讀錯誤，寫 1 清除（HSR-GPIO-02）。</td></tr>
+<tr><td class="num"><code>0x054</code></td><td><code>SFT_CTRL</code></td><td>RW</td><td class="num"><code>0x00000000</code></td><td>安全控制。上鎖後不可寫。</td></tr>
+<tr><td class="num"><code>0x058</code></td><td><code>SFT_LOCK</code></td><td>W1S</td><td class="num"><code>0x00000000</code></td><td>一次性鎖定（HSR-GPIO-03）。LOCK 寫 1 後，OE、IE、ITYPE、IPOL、IBOTH、SAFE_VAL、SAFE_OE、RB_EN、RB_FILT、SFT_CTRL 的寫入被忽略，直到重置。</td></tr>
+<tr><td class="num"><code>0x05C</code></td><td><code>SFT_STAT</code></td><td>RO</td><td class="num"><code>0x00000000</code></td><td>安全狀態（唯讀）。</td></tr>
+<tr><td class="num"><code>0xFFC</code></td><td><code>IPID</code></td><td>RO</td><td class="num"><code>0x47500101</code></td><td>IP 識別碼。</td></tr>
 <!-- regtool:summary:end -->
 </table></div>
 </section>

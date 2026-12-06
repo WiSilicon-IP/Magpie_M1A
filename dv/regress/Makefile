@@ -5,7 +5,7 @@ SHELL := /bin/bash
 ROOT := $(abspath ../..)
 WORK ?= $(ROOT)/flow/sim/work/m1-lockstep-01
 export REGRESS_WORK := $(WORK)
-RTL := $(addprefix $(ROOT)/rtl/,rfu.v alu.v bmu.v idu.v ifu.v lsu.v csr.v trigger.v pmp.v mul.v div.v forward.v hazard.v bp.v ras.v cdec.v core.v)
+RTL := $(addprefix $(ROOT)/rtl/,rfu.v alu.v bmu.v idu.v ifu.v lsu.v csr.v trigger.v pmp.v mul.v div.v forward.v hazard.v bp.v ras.v bp_fa.v fetch.v cdec.v core.v)
 VCS_FLAGS := -full64 -sverilog -timescale=1ns/1ns +incdir+$(ROOT)/rtl
 .PHONY: all build clean
 all: build

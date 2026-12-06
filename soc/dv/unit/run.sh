@@ -2,7 +2,7 @@
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 cd "$ROOT"
-source tools/env/env.sh
+source flow/lib/env.sh
 OUT=${UNIT_OUT:-"$ROOT/flow/sim/work/soc_errata_0003_unit"}
 RTL=${UNIT_RTL:-soc/rtl}
 mkdir -p "$OUT"

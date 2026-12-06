@@ -18,7 +18,8 @@ module tb_apb_wdt;
         .psel(bus.psel), .penable(bus.penable), .pwrite(bus.pwrite), .paddr(bus.paddr),
         .pwdata(bus.pwdata), .pstrb(bus.pstrb), .pprot(bus.pprot),
         .prdata(bus.prdata), .pready(bus.pready), .pslverr(bus.pslverr),
-        .dbg_halt_i(halt), .irq_o(irq), .wdt_rst_o(wrst)
+        .dbg_halt_i(halt), .irq_o(irq), .wdt_rst_o(wrst),
+        .lc_prod_i(1'b0), .wdt_clk_i(clk), .wdt_por_n(rst_n), .safety_req_o(), .wdt_cause_o(), .wdt_err_o()
     );
 
     // shared APB4 protocol checker (ip/bus/axi2apb/sva/apb4_checker.sv)
@@ -63,7 +64,7 @@ module tb_apb_wdt;
         repeat (2) @(posedge clk);
 
         apb_wdt_regs_check_all(32'h0);
-        bus.apb_check(12'hFFC, 32'h5744_0100, 32'hFFFF_FFFF, "IPID");
+        bus.apb_check(12'hFFC, 32'h5744_0101, 32'hFFFF_FFFF, "IPID");
         bus.apb_check(CTRL, 32'h0, 32'hFFFF_FFFF, "CTRL reset");
         bus.apb_check(LOCK, 32'h0, 32'hFFFF_FFFF, "unlocked after reset");
         bus.apb_check(VALUE, 32'hFFFF_FFFF, 32'hFFFF_FFFF, "VALUE reset");

@@ -31,7 +31,7 @@ module tb_bp_way1;
     wire [11:0] i_word_idx = i_mem_addr[13:2];
     wire [11:0] d_word_idx = d_mem_addr[13:2];
 
-    core dut (
+    core #(.BTB_ENTRIES(64), .BTB_WAYS(2), .BTB_TAG_BITS(26), .BTB_ALLOC_ON_TAKEN(0)) dut (   // v1.3b-size BTB: this test covers way 1
         .clk                (clk),
         .resetn             (resetn),
         .trap               (trap),

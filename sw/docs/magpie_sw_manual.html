@@ -57,11 +57,11 @@ pre{background:var(--code);border:1px solid var(--line);border-radius:6px;paddin
 
 <h2 id="quickstart">2. 快速開始</h2>
 <h3>工具鏈</h3>
-<p>GCC 16.1 <code>riscv64-unknown-elf-</code>（安裝於 <code>/opt/riscv</code>，<code>source tools/env/env.sh</code> 會加入 PATH）。編譯旗標：</p>
+<p>GCC 16.1 <code>riscv64-unknown-elf-</code>（安裝於 <code>/opt/riscv</code>，<code>source flow/lib/env.sh</code> 會加入 PATH）。編譯旗標：</p>
 <pre>-march=rv32imc_zicsr_zba_zbb_zbs_zicond -mabi=ilp32 -Os -ffreestanding -fno-builtin
 -ffunction-sections -fdata-sections -msmall-data-limit=8      # 連結：-nostdlib -T sw/bsp/magpie_rom.ld --gc-sections -lgcc</pre>
 <h3>建置</h3>
-<pre>source tools/env/env.sh
+<pre>source flow/lib/env.sh
 make -C sw                         # 全部範例，輸出 sw/build/&lt;name&gt;/
 make -C sw EXAMPLES="uart_hello"   # 指定範例
 make -C sw SIM=1                   # 模擬版：console 鮑率改為 1.5625 Mbps（除數 3），配合 testbench

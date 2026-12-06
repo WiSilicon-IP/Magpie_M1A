@@ -20,4 +20,9 @@ misstore_resume: ret
 stubload_fn:
 stubload_insn:   lw zero, 0(a0)
 stubload_resume: ret
+    /* jump to a0 without touching ra: an instruction access fault there has mepc = a0,
+     * and resuming at badjump_resume returns to the caller. */
+    .globl badjump_fn, badjump_resume
+badjump_fn:     jr a0
+badjump_resume: ret
 .option pop

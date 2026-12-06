@@ -178,7 +178,7 @@ sva/apb4_checker.sv        APB4 協定檢查器（每個 PSEL 一顆，可重用
 dv/tb_axi2apb.sv           testbench
 dv/apb_mem_slave.sv        APB 記憶體 completer 模型
 
-source tools/env/env.sh
+source flow/lib/env.sh
 make -C ip/bus/axi2apb/dv regress cov          # 回歸 + 覆蓋率 HTML（work/urgReport）
 cd ip/bus/axi_xbar/lint &amp;&amp; IP=axi2apb sg_shell -tcl lint.tcl
 cd ip/bus/axi_xbar/syn  &amp;&amp; TOP=axi2apb dc_shell -f dc.tcl</pre>

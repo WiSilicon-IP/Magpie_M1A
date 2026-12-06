@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magpie M1A 精確 bus error（R10）SoC 層交付說明</title>
+<style>
+  :root { --fg:#1c2330; --mut:#5b6677; --line:#d5dbe5; --bg:#ffffff; --soft:#f4f6fa; --acc:#0b5cad; --ok:#1a7f4b; --warn:#a05a00; }
+  @media (prefers-color-scheme: dark) { :root { --fg:#e6eaf2; --mut:#9aa6b8; --line:#333c4b; --bg:#141922; --soft:#1c232f; --acc:#6db3ff; --ok:#5fd08f; --warn:#f0b35a; } }
+  body { font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif; color:var(--fg); background:var(--bg); line-height:1.65; max-width:1000px; margin:0 auto; padding:28px 22px 60px; }
+  h1 { font-size:1.5rem; margin:0 0 4px; } h2 { font-size:1.15rem; margin:30px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--line); }
+  p, li { font-size:.95rem; } .meta { color:var(--mut); font-size:.88rem; }
+  table { border-collapse:collapse; width:100%; margin:10px 0 16px; font-size:.87rem; }
+  th, td { border:1px solid var(--line); padding:6px 9px; vertical-align:top; text-align:left; } th { background:var(--soft); }
+  .tw { overflow-x:auto; } code { background:var(--soft); padding:1px 5px; border-radius:4px; font-size:.86em; }
+  .p { color:var(--ok); font-weight:700; } .w { color:var(--warn); font-weight:700; }
+</style>
+</head>
+<body>
+<h1>精確 bus error（R10）SoC 層交付說明</h1>
+<p class="meta">日期 2026-11-28 ・ 分支 <code>lane/dcls-r10soc</code>，基底 develop <code>14f81de</code> ・ 對應 HSR-CPU-05、HSR-MEM-04 ・ 交付對象：整合線</p>
+
+<h2>1. 做了什麼</h2>
+<ul>
+<li>SoC 新參數 <code>BUS_ERR_EN</code>（預設 0）。設 1 時，匯流排錯誤回應會在 core 產生精確的 instruction（mcause 1）／load（5）／store（7）access fault，錯誤資料不會被使用。設 0 時行為與 develop 相同，錯誤只記錄在 SYSCTL 的 BERR。</li>
+<li>錯誤來源：AXI 的 SLVERR／DECERR（經 <code>axil_bridge</code> 新輸出 <code>ibus_err</code>／<code>dbus_err</code>），以及 ECC 記憶體的不可更正字。v1.4 快速路徑（<code>soc_mem_fastpath</code>）也接上了，兩條路徑都有效。</li>
+<li>core 補上 RV32A：LR 的讀取拍出錯報 load fault；SC／AMO 的讀取拍或寫入拍出錯報 store/AMO fault；讀取拍出錯時不會送出寫入拍。</li>
+<li>鎖步的 shadow 核同樣收到錯誤旗標（延遲後），兩核一起進 trap。</li>
+<li><code>SAFETY_STAT[13]</code> 新增「有精確 bus error」狀態位元，韌體可據此判斷。</li>
+</ul>
+
+<h2>2. 介面變更</h2>
+<div class="tw"><table>
+<tr><th>模組</th><th>變更</th></tr>
+<tr><td><code>magpie_soc_top</code></td><td>參數 <code>BUS_ERR_EN</code>(0)</td></tr>
+<tr><td><code>axil_bridge</code></td><td>輸出 <code>ibus_err</code>、<code>dbus_err</code>（與 ready 同拍有效；可不接）</td></tr>
+<tr><td><code>soc_mem_fastpath</code></td><td>輸出 <code>ibus_err</code>、<code>dbus_err</code>；輸入 <code>s_ibus_err</code>、<code>s_dbus_err</code></td></tr>
+<tr><td><code>soc_sysctl</code></td><td>輸入 <code>has_buserr_i</code> → SAFETY_STAT[13]</td></tr>
+<tr><td><code>core</code></td><td>無新埠；AMO 狀態機新增兩個內部暫存器</td></tr>
+</table></div>
+<p>SAFETY_STAT[13] 是我自行選用的位元（原本保留為 0），請整合線登記到資源表或另行指定。</p>
+
+<h2>3. 驗證</h2>
+<div class="tw"><table>
+<tr><th>項目</th><th>結果</th></tr>
+<tr><td><code>cpu_m1_top</code> 與 develop 14f81de 等價（<code>BUS_ERR_EN=0</code>，RV32A=1、PMP=8）</td><td class="p">yosys 循序等價證明通過</td></tr>
+<tr><td>定向測試 <code>dv/regress/legacy/bus_err</code></td><td class="p">11 次執行全過：一般指令與 RV32A 各 5 種等待拍數組合，加一次功能關閉</td></tr>
+<tr><td>SoC 測試（16 項）</td><td class="p">8 種組態各 16/16：預設（兩種記憶體模型）、<code>BUS_ERR_EN=1</code>、加鎖步、加快速路徑、全安全組態、全安全加快速路徑與強制預測。韌體測試涵蓋 AXI 解碼錯誤的 load／store／取指 fault，以及 ECC 不可更正字的 load fault</td></tr>
+<tr><td>功能開啟但不注入錯誤的 CPU 回歸</td><td class="p">隨機測試 20/20（對 Spike）、定向 3/3、arch-test 74/74、舊版測試集 87/88（唯一不過的是 bus_err 自己的「功能關閉」子測試，因為這個暫存副本把預設值強制改成 1）</td></tr>
+<tr><td>CPU 合併關卡（預設組態）</td><td class="p">20 步中 19 步通過；唯一失敗的 <code>fp_unit</code> 是快速路徑單元測試平台缺少新埠的訊號宣告，補上後單獨重跑 6/6 通過（合併關卡未整套重跑）</td></tr>
+<tr><td>SBY 性質 F01–F05（<code>core_buserr_*</code>，錯誤輸入為自由輸入）</td><td class="p">有界模型檢查通過：RV32A=0 深度 16、RV32A=1 深度 14，連同既有 core 性質；可達性 cover 的結果未確認。未開此功能的 <code>core_a0p0</code> 深度 14 也通過</td></tr>
+</table></div>
+<p>形式性質：F01 帶錯誤回應的 load／store 必進 trap 且不寫暫存器；F02 原因碼為 5 或 7；F03 帶錯誤取得的指令不退休、不寫暫存器；F04 該指令不發出資料存取；F05 出錯的 AMO／LR／SC 不寫暫存器。</p>
+<p>既有性質 C13b（「已送出 store 的指令必須退休」）在 <code>BUS_ERR_EN=1</code> 下多了一個規格上的例外：slave 以錯誤回應拒絕這筆 store 時，指令改進 store access fault。性質已加上這個例外條件。</p>
+
+<h2>4. 已知限制與待辦</h2>
+<ul>
+<li>riscv-dv：只跑了「功能開啟、不注入錯誤」的回歸（上表）。帶錯誤注入的 riscv-dv 需要讓 Spike 在相同位址回報 access fault，尚未建立。</li>
+<li>快速路徑上的部分寫入（<code>sb</code>／<code>sh</code>）若遇到不可更正的字，寫入回應已先送出，所以只經 ECC 的不可更正事件回報，不會產生精確 fault。</li>
+<li>store 的 bus error 是在寫入送出後才知道，trap 精確但 slave 是否已有副作用取決於 slave。</li>
+<li>形式證明為有界（深度見上表），未做歸納。</li>
+<li>ADR、資料手冊與暫存器表尚未更新。</li>
+</ul>
+
+<h2>5. 看門狗與 reset 產生器的對齊（R19）</h2>
+<p>已對照 periph-b 的 <code>apb_wdt</code>（SAFETY=1，提交 934b827）：介面相容，rstgen 不需修改。接法已寫在 <code>magpie_soc_top.v</code> 的註解：<code>wdt_por_n</code> 接 <code>por_rst_n</code>；<code>wdt_rst_o</code> 接 <code>wdt_arst_req_a_i</code>；<code>safety_req_o</code> 接 <code>wdt_safety_req_a_i</code>，同步後另接事件位元 4；<code>wdt_err_o</code> 為雙軌，取「不等於 01」接 <code>wdt_err_a_i</code>。<code>wdt_cause_o[4:0]</code> 目前沒有接收端，若要讓韌體讀到細分原因，需要整合線在 SYSCTL 配一個欄位。</p>
+</body>
+</html>

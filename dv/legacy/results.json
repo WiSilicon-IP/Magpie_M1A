@@ -1,0 +1,734 @@
+{
+  "tests": [
+    {
+      "test": "a1_mul",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/a1_mul/run.log",
+      "classification": "a",
+      "detail": "沿用 firmware 與 Spike commit checker。"
+    },
+    {
+      "test": "a2_zb_zicond",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/a2_zb_zicond/run.log",
+      "classification": "a",
+      "detail": "沿用 Spike commit checker 與 reserved encoding 子測試。"
+    },
+    {
+      "test": "a3_dtcm",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "b",
+      "detail": "SoC-level：core 內建 DTCM window 與 DTCM 仲裁。"
+    },
+    {
+      "test": "amo_resv",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "b",
+      "detail": "RV32A：LR/SC reservation。"
+    },
+    {
+      "test": "bp_ras_cov",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/bp_ras_cov/run.log",
+      "classification": "a",
+      "detail": "保留原 firmware 的六組 MMIO signature 與 illegal trap 檢查。"
+    },
+    {
+      "test": "bp_ras_redirect",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "c",
+      "detail": "將 structural gate 的 4-stage RAS redirect 條件更新為 F/X redirect 與 fetch queue。"
+    },
+    {
+      "test": "bp_way1",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "c",
+      "detail": "以 m1a3 fetch-address BTB 的配置與更新取代 u_bp way1 hit/write 觀測。"
+    },
+    {
+      "test": "bus_err",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/bus_err/run.log",
+      "classification": "a",
+      "detail": "OBI fetch/load/store bus errors、精確 trap、minstret 與 BUS_ERR_EN=0。AMO 與 SoC wrapper 子項仍阻擋。"
+    },
+    {
+      "test": "cnd_c_csr_idu",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/cnd_c_csr_idu/run.log",
+      "classification": "a",
+      "detail": "同套 suite 的 unit test，直接對 m1a3 csr/idu 執行。"
+    },
+    {
+      "test": "cnd_c_pmp",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/cnd_c_pmp/run.log",
+      "classification": "a",
+      "detail": "直接執行 m1a3 csr/idu unit bench；PMP_ENTRIES=8 只測 CSR 路徑。"
+    },
+    {
+      "test": "cnd_c_trigger",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/cnd_c_trigger/run.log",
+      "classification": "a",
+      "detail": "跨 word RVC、兩個 execute slots、load/store 抑制、WARL 與 abstract trigger CSR。"
+    },
+    {
+      "test": "cnd_c_trigger_pipe",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/cnd_c_trigger_pipe/run.log",
+      "classification": "a",
+      "detail": "沿用原 trigger firmware，另驗 trigger CSR 位於 X 的讀舊值與相鄰讀回。"
+    },
+    {
+      "test": "cnd_d_pmp_zero",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/cnd_d_pmp_zero/run.log",
+      "classification": "a",
+      "detail": "直接執行 m1a3 csr/idu unit bench；檢查 PMP disabled 路徑。"
+    },
+    {
+      "test": "cnd_e_amo_trigger",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/cnd_e_amo_trigger/run.log",
+      "classification": "a",
+      "detail": "LR/SC reservation 跨 debug entry 與 resume、連續 AMO 與 OBI side effects。"
+    },
+    {
+      "test": "cnd_e_dret",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/cnd_e_dret/run.log",
+      "classification": "a",
+      "detail": "沿用 DRET firmware，驗跨 word 退休、running abstract rejection 與 W 等待中的 X CSR。"
+    },
+    {
+      "test": "cnd_e_dual_trigger",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/cnd_e_dual_trigger/run.log",
+      "classification": "a",
+      "detail": "同一 X load 同時命中 execute/data，核對 hit0 與無 OBI request。"
+    },
+    {
+      "test": "cnd_e_pmp_fetch",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/cnd_e_pmp_fetch/run.log",
+      "classification": "a",
+      "detail": "PMP fetch 首半字與跨 word 後半字 fault；保留 load/store 檢查。AMO 子項仍阻擋。"
+    },
+    {
+      "test": "cnd_e_ras_pmp",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/cnd_e_ras_pmp/run.log",
+      "classification": "a",
+      "detail": "保留 RAS-predicted return 與 PMP execute fault，以 fd_ras_ret 和 t_* 驗證。"
+    },
+    {
+      "test": "cnd_e_ras_trigger",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/cnd_e_ras_trigger/run.log",
+      "classification": "a",
+      "detail": "RAS 錯誤預測 return，驗 trigger DPC、resume 與 wrong-path 抑制。"
+    },
+    {
+      "test": "cnd_e_reset_cross",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "c",
+      "detail": "以 RESET_PC=2、OBI fetch 回應與第一筆 commit 取代 warmup/cross_assemble 固定週期。"
+    },
+    {
+      "test": "cnd_e_resume",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/cnd_e_resume/run.log",
+      "classification": "a",
+      "detail": "running 時的 resume pulse 無效。"
+    },
+    {
+      "test": "cnd_f_debug_irq",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/cnd_f_debug_irq/run.log",
+      "classification": "a",
+      "detail": "halted 時 IRQ 靜止、IRQ/trigger 仲裁、IRQ 與 EBREAK cause collision。"
+    },
+    {
+      "test": "cnd_f_illegal",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/cnd_f_illegal/run.log",
+      "classification": "a",
+      "detail": "跑原 firmware 的 invalid JALR、M-mode DRET illegal signature。"
+    },
+    {
+      "test": "cnd_g_dret",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/cnd_g_dret/run.log",
+      "classification": "a",
+      "detail": "沿用 DRET firmware，驗跨 word 退休、running abstract rejection 與 W 等待中的 X CSR。"
+    },
+    {
+      "test": "cnd_g_pmpzero",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/cnd_g_pmpzero/run.log",
+      "classification": "a",
+      "detail": "直接執行 m1a3 csr/idu unit bench；檢查 PMP disabled 路徑。"
+    },
+    {
+      "test": "cnd_g_triggerstall",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/cnd_g_triggerstall/run.log",
+      "classification": "a",
+      "detail": "older OBI response 延遲、CSR/load/AMO trigger 與 fetch fault 精確性。"
+    },
+    {
+      "test": "csr_fwd",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/csr_fwd/run.log",
+      "classification": "a",
+      "detail": "沿用 firmware 與 Spike checker，保留 164 筆 commit。"
+    },
+    {
+      "test": "csr_idu_residual",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/csr_idu_residual/run.log",
+      "classification": "a",
+      "detail": "同套 suite 的 unit test，直接對 m1a3 csr/idu 執行。"
+    },
+    {
+      "test": "csr_irq_cov",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "c",
+      "detail": "以 m1a3 指令邊界取代 dbg_instr 注入 pulse；保留 MMIO IRQ/CSR signature，需確認未知 CSR 的 legacy 讀零期望。"
+    },
+    {
+      "test": "csr_ro_unimpl",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/csr_ro_unimpl/run.log",
+      "classification": "a",
+      "detail": "PMP_ENTRIES=0/4/8，各掃描 4096 個 CSR 的六種 access forms。"
+    },
+    {
+      "test": "ctl2_stress",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "c",
+      "detail": "重做 irq_sweep 的 OBI latency 與注入掃描，依 commit、trap 和 store 比對。"
+    },
+    {
+      "test": "dbg2_trigger",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/dbg2_trigger/run.log",
+      "classification": "a",
+      "detail": "execute/data halt、跨 word RVC、trigger CSR WARL 與抽象存取。"
+    },
+    {
+      "test": "dbg_abstract",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/dbg_abstract/run.log",
+      "classification": "a",
+      "detail": "halted abstract GPR、machine/debug/PMP CSR walking bits、running 及非法 regno 拒絕。"
+    },
+    {
+      "test": "dbg_cause_priority",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/dbg_cause_priority/run.log",
+      "classification": "a",
+      "detail": "在真實 OBI 等待中重疊 trigger、EBREAK、haltreq 與 step。"
+    },
+    {
+      "test": "dbg_csr_mmode_illegal",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/dbg_csr_mmode_illegal/run.log",
+      "classification": "a",
+      "detail": "四個 debug CSR 的六種 M-mode access forms，加 halted abstract read/write。"
+    },
+    {
+      "test": "dbg_ebreak",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/dbg_ebreak/run.log",
+      "classification": "a",
+      "detail": "M-mode EBREAK trap 與 ebreakm debug entry。"
+    },
+    {
+      "test": "dbg_step_stepie",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/dbg_step_stepie/run.log",
+      "classification": "a",
+      "detail": "stepie 控制 external IRQ，驗退休及中斷後第一條 handler X 邊界。"
+    },
+    {
+      "test": "dbg_trigger_slots",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/dbg_trigger_slots/run.log",
+      "classification": "a",
+      "detail": "四個 slots、WARL、大小條件、跨 word RVC、命中前無 OBI side effect。"
+    },
+    {
+      "test": "debug_jtag",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/debug_jtag/run.log",
+      "classification": "a",
+      "detail": "magpie_soc_top CPU_V2=1，經真實 JTAG DTM/DM 驗 IDCODE、DTMCS、halt/resume 與 abstract access。"
+    },
+    {
+      "test": "debug_mvd",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/debug_mvd/run.log",
+      "classification": "a",
+      "detail": "分支目標 halt、abstract access、resume 與單步退休。"
+    },
+    {
+      "test": "debug_trigger",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/debug_trigger/run.log",
+      "classification": "a",
+      "detail": "跨 word execute、aligned execute、load/store trigger 及錄得的 DPC。"
+    },
+    {
+      "test": "directed_lockstep",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/directed_lockstep/run.log",
+      "classification": "a",
+      "detail": "沿用 firmware 與 Spike checker，保留 40 筆 commit。"
+    },
+    {
+      "test": "fetch_rv32c",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "b",
+      "detail": "SoC-level：system_pynq/core wrapper；另須改寫 ifu.v 與 core.v 的 residue/redirect structural gate。"
+    },
+    {
+      "test": "fv_amo_halt_trap",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/fv_amo_halt_trap/run.log",
+      "classification": "a",
+      "detail": "older halt 或 synchronous trap 阻擋 AMO/SC，已發出 read 的 AMO 先完成。"
+    },
+    {
+      "test": "fv_dbg_mret_dpc",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/fv_dbg_mret_dpc/run.log",
+      "classification": "a",
+      "detail": "MRET 前 halt 與 MRET 單步抵達 mepc，核對 DPC 與退休。"
+    },
+    {
+      "test": "fv_dbg_resume_stall",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/fv_dbg_resume_stall/run.log",
+      "classification": "a",
+      "detail": "ibus_pipe2legacy 持有舊 fetch 時 pulse resume，釋放後從 DPC 正確退休。"
+    },
+    {
+      "test": "illegal_munit_cov",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "c",
+      "detail": "重做 reset/instruction injection，將 cdec_illegal 與 WB 同週期檢查改成 c_*、t_* 對原 RVC 編碼驗證。"
+    },
+    {
+      "test": "irq_collision",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "c",
+      "detail": "以 X/OBI 可接受的 IRQ 邊界重定義同週期／延遲 pulse 與 trap PC 期望。"
+    },
+    {
+      "test": "irq_sweep",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "c",
+      "detail": "將舊 mem_stall stimulus 改成 OBI wait states，重寫 IRQ 掃描與 WB trace hooks。"
+    },
+    {
+      "test": "line_csr_bypass",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/line_csr_bypass/run.log",
+      "classification": "a",
+      "detail": "保留 PMP 檢查；加入 trigger CSR 0–3 間隔、讀舊值與 halted tinfo 存取。"
+    },
+    {
+      "test": "mem2_atomic",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "b",
+      "detail": "RV32A：AMO/LR/SC 資料路徑。"
+    },
+    {
+      "test": "mem2_pmp",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/mem2_pmp/run.log",
+      "classification": "a",
+      "detail": "NA4/TOR load deny、NAPOT store deny、entry priority 與 fetch fault。AMO 子項仍阻擋。"
+    },
+    {
+      "test": "mem_wrapper",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "b",
+      "detail": "SoC-level：cpu_m1_top/AXI memory wrapper equivalence；另須改寫舊 core/wrapper 的 WB trace 與 stall 探針。"
+    },
+    {
+      "test": "mepc_directed",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/mepc_directed/run.log",
+      "classification": "a",
+      "detail": "沿用 firmware、trap PC/cause、MMIO CSR signature。"
+    },
+    {
+      "test": "mimpid_read",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/mimpid_read/run.log",
+      "classification": "a",
+      "detail": "同套 suite 的 CSR unit test，對 m1a3 csr 執行。"
+    },
+    {
+      "test": "mimpid_read_instruction",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/mimpid_read_instruction/run.log",
+      "classification": "a",
+      "detail": "載入原指令字，固定 RESET_PC=0x100，從 c_* 檢查 MIMPID。"
+    },
+    {
+      "test": "misalign_trap",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "c",
+      "detail": "以 OBI request、t_* 和 firmware CSR 讀回取代 cpu_m1_top 內的舊 WB LSU/misaligned address probes，保留 handler、mtval 與 bus side effect 檢查。"
+    },
+    {
+      "test": "msip_directed",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "c",
+      "detail": "重寫 irq_msi 等內部 signal toggle 與 IRQ retire 注入，保留 Spike prefix 與 trap CSR。"
+    },
+    {
+      "test": "muldiv_hazard",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/muldiv_hazard/run.log",
+      "classification": "a",
+      "detail": "沿用 Spike checker 與 gate_checks.py。"
+    },
+    {
+      "test": "p15_core_datapath",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/p15_core_datapath/run.log",
+      "classification": "a",
+      "detail": "沿用 firmware 與 Spike checker。"
+    },
+    {
+      "test": "p16_core_if",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/p16_core_if/run.log",
+      "classification": "a",
+      "detail": "沿用 firmware 與 Spike checker。"
+    },
+    {
+      "test": "p17_core_trap",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "c",
+      "detail": "重寫 WB 中 ALU／load-use IRQ 注入與 mem_stall/trap valid 檢查。"
+    },
+    {
+      "test": "p18_core_bpras",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/p18_core_bpras/run.log",
+      "classification": "a",
+      "detail": "沿用 firmware 與 Spike checker，比對 BP/RAS 程式的架構結果。"
+    },
+    {
+      "test": "pipeline_hazard",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "c",
+      "detail": "將 structural gate 的 hazard/forward/ex_mem probes 改成 F/X/W 依賴與 OBI 等待。"
+    },
+    {
+      "test": "pmp_directed",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/pmp_directed/run.log",
+      "classification": "a",
+      "detail": "PMP permission、cfg/addr lock、locked TOR predecessor。AMO 子項仍阻擋。"
+    },
+    {
+      "test": "pmp_granularity",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/pmp_granularity/run.log",
+      "classification": "a",
+      "detail": "直接執行 m1a3 csr unit bench 與非法 PMP_GRANULARITY elaboration gate。"
+    },
+    {
+      "test": "pmp_lr_errata",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "b",
+      "detail": "PMP、RV32A：LR permission erratum。"
+    },
+    {
+      "test": "pmp_napot",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/pmp_napot/run.log",
+      "classification": "a",
+      "detail": "原 NAPOT boundaries/permissions unit bench，執行 pmp。"
+    },
+    {
+      "test": "ras_recovery_cov",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "c",
+      "detail": "用 F/X RAS redirect 與目標 PC 比對取代 ex_mem_pred_ras 與 MEM recovery probe。"
+    },
+    {
+      "test": "reset_pc_pin",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "b",
+      "detail": "reset_pc pin、SoC-level：動態 reset 地址與 wrapper。"
+    },
+    {
+      "test": "rv32a_directed",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "b",
+      "detail": "RV32A：AMO/LR/SC。"
+    },
+    {
+      "test": "rv32c_cross_cov",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "c",
+      "detail": "將 at_cross_boundary/upcoming_cross/cross_assemble 覆蓋改成 F-stage queue 與跨 word commit。"
+    },
+    {
+      "test": "soc_power_irq",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "b",
+      "detail": "SoC-level：SoC power/IRQ integration。"
+    },
+    {
+      "test": "stall_xboundary",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/stall_xboundary/run.log",
+      "classification": "a",
+      "detail": "沿用無外加 mem_stall 的原 stimulus、Spike checker 及 wrong-path gate。"
+    },
+    {
+      "test": "tgl_amo_addr",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "b",
+      "detail": "RV32A：AMO address toggle。"
+    },
+    {
+      "test": "tgl_high_pc",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/tgl_high_pc/run.log",
+      "classification": "a",
+      "detail": "沿用 alias RAM 與 firmware signature，保留高位 PC 與 trap/return。"
+    },
+    {
+      "test": "tgl_imm",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/tgl_imm/run.log",
+      "classification": "a",
+      "detail": "沿用 firmware、--no-relax 與 Spike checker。"
+    },
+    {
+      "test": "tgl_pmp_csr",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/tgl_pmp_csr/run.log",
+      "classification": "a",
+      "detail": "原 firmware 的 PMP CSR bit toggle、相鄰讀寫與 locked readback。"
+    },
+    {
+      "test": "through_trap",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/through_trap/run.log",
+      "classification": "a",
+      "detail": "沿用原 Spike prefix 與 through-trap CSR checker。"
+    },
+    {
+      "test": "trap_interrupt",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "c",
+      "detail": "以 c_* 邊界重寫 16-bit IRQ pulse 注入與精確 mepc 判定。"
+    },
+    {
+      "test": "trap_irq_lockstep",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "c",
+      "detail": "重做 4-stage WB IRQ 時點、trap exit 與 commit prefix 對齊。"
+    },
+    {
+      "test": "trigger_mmode",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/trigger_mmode/run.log",
+      "classification": "a",
+      "detail": "沿用 M-mode trigger CSR/WARL firmware，驗 action=0 不觸發。"
+    },
+    {
+      "test": "wfi_debug_haltreq",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/wfi_debug_haltreq/run.log",
+      "classification": "a",
+      "detail": "WFI clock-gate 條件下 combinational wake，WFI 退休後 halt。"
+    },
+    {
+      "test": "wfi_debug_irq_priority",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/wfi_debug_irq_priority/run.log",
+      "classification": "a",
+      "detail": "WFI 同時遇 haltreq 與 MTIP，驗 handler 首指令 DPC 與 IRQ mepc。"
+    },
+    {
+      "test": "wfi_external_pulse",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "b",
+      "detail": "WFI pulse wake、SoC-level：legacy pulse wake 與 wrapper。"
+    },
+    {
+      "test": "wfi_step_nop",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/wfi_step_nop/run.log",
+      "classification": "a",
+      "detail": "WFI 單步退休且無 sleep，DPC 指向 successor。"
+    },
+    {
+      "test": "wfi_wake_mie0",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "c",
+      "detail": "改用 c_* 驗證 WFI 在喚醒後 retire；重訂 legacy bus quiet、combinational wake 與 instret 探針。"
+    },
+    {
+      "test": "wfi_wake_mie1",
+      "status": "BLOCKED",
+      "rc": null,
+      "log": null,
+      "classification": "c",
+      "detail": "改用 OBI/c_*/t_* 驗證 sleep、MTIP wake、handler 與 mepc；重訂 WFI retire 及 combinational wake 時序。"
+    },
+    {
+      "test": "wfi_wake_stall",
+      "status": "PASS",
+      "rc": 0,
+      "log": "runs/vcs-n869m2ik/wfi_wake_stall/run.log",
+      "classification": "a",
+      "detail": "WFI 遇 fetch backpressure，分別驗 halt、MIE=0 wake 與 MIE=1 IRQ。"
+    }
+  ],
+  "rtl_sha256": {
+    "rtl/def.vh": "ef2ca0889946c7bd27757fba77e7e9228d4f5df0501e12a57758d8c27ea273ba",
+    "rtl/rfu.v": "bed8e0ca2d4814de9b95f138349388c5a2cccba36266b1cddda513deb200166b",
+    "rtl/alu.v": "dc3f12b8d6127331dfd5ac45eb51a92e86c18d023acb517005521575965b5573",
+    "rtl/bmu.v": "8de148f56d1bc468403cfa1ba44c41b7191df1c69634aaf079c337a659779a14",
+    "rtl/idu.v": "ee6ac62c34ad94e031b96255931679014236e280fd492764b24b231ad3153862",
+    "rtl/cdec.v": "522ee6f5563c159321f1b687fa6fe85a963029c8f65b02230371709951c2eeff",
+    "rtl/lsu.v": "241128165e32382f73589b966ed7a8eb80e199bc3a75549efaa8a714741a80da",
+    "rtl/csr.v": "68a7baec6057a4ad1d42fb905258561abadc4a0d4f87a2933184df77e658544b",
+    "rtl/pmp.v": "d7ba1195e1ee5e319d7e4d666445534e4a7d0bcb916a0c51bd76b06e0b551077",
+    "rtl/trigger.v": "e66fa546a74bbfa8ebcfe85ebd8d1b46d328fdc6e88de1b94c3c1c36be9ff25d",
+    "rtl/mul.v": "f54f4aacf27ebe8e569d69c0ccac0337e9e1c3591c4e7ae34476d0d75a894bc8",
+    "rtl/div.v": "e08a05c7d55aa5c98786a28f9e92a2f7388246a7509ae0b2916eff048d1eeac4",
+    "rtl/ras.v": "aa551a0c5fddc28e1ad37b2e8c9bc471f2bd313d38945e85b8e796edda905792",
+    "rtl/bp_fa.v": "a6958c6b879b2f140abb8a9f13816e0e1a7b1b09f947d58ff03a5c3db3bf4ab6",
+    "rtl/fetch.v": "ff54c03731f7c32b0cdd7b51cf7dfeecb7e00de42b83789baee76146bef01367",
+    "rtl/core.v": "cdbfdba9210da958ab6c0aa397dd5f771ff19348ba4725fbb7a4d707cbc1154b"
+  }
+}

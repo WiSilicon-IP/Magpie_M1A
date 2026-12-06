@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magpie_M1A SoC Datasheet</title>
+<meta name="magpie:doc" content="datasheet">
+<meta name="magpie:ip" content="magpie_m1a_soc">
+<meta name="magpie:version" content="2.0">
+<style>
+:root{--bg:#ffffff;--fg:#1b2026;--muted:#5b6672;--line:#d6dbe0;--panel:#f5f7f8;--accent:#0f6e6a;
+--ok:#2d7a3a;--okbg:#e3f2e5;--warn:#a45a00;--warnbg:#fbefdc;--bad:#b0322b;--badbg:#f8e4e2}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--fg:#e4e8ec;--muted:#9aa5b0;--line:#2e3740;--panel:#1b2127;
+--accent:#4cc2b9;--ok:#6fcf7e;--okbg:#173320;--warn:#f0a94a;--warnbg:#3a2a12;--bad:#f07a72;--badbg:#3d1c1a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.65 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:28px 16px 64px}
+header{border-bottom:2px solid var(--accent);padding-bottom:14px;margin-bottom:6px}
+.brand{font:600 12px/1 Consolas,monospace;letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+h1{font-size:28px;margin:6px 0 2px}
+.sub{color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--muted);margin-top:8px}
+h2{font-size:18px;margin:34px 0 10px;padding-top:6px;border-top:1px solid var(--line)}
+h2 .n{color:var(--accent);font-family:Consolas,monospace;margin-right:8px}
+h3{font-size:15px;margin:20px 0 6px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--panel);color:var(--muted);font-size:12px;letter-spacing:.03em}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:5px;margin:8px 0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+code,pre{font-family:Consolas,"IBM Plex Mono",monospace;font-size:.9em}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:10px;overflow-x:auto}
+.chip{display:inline-block;font-size:11.5px;font-weight:700;padding:0 8px;border-radius:10px;line-height:20px}
+.ok{background:var(--okbg);color:var(--ok)}.warn{background:var(--warnbg);color:var(--warn)}.bad{background:var(--badbg);color:var(--bad)}
+.feat{columns:2 320px;padding-left:18px}
+.fig{border:1px solid var(--line);border-radius:5px;padding:10px;overflow-x:auto;background:var(--panel)}
+.fig svg{display:block;width:100%;height:auto;min-width:700px}
+.fig svg .box{fill:var(--bg);stroke:var(--fg);stroke-width:1.3}
+.fig svg .hi{fill:var(--okbg);stroke:var(--accent);stroke-width:1.5}
+.fig svg text{fill:var(--fg);font:13px system-ui,sans-serif}
+.fig svg .s{fill:var(--muted);font-size:11px}
+.fig svg .ln{stroke:var(--fg);stroke-width:1.5;fill:none}
+.cap{font-size:12px;color:var(--muted);margin-top:4px}
+.todo{background:#fff0a8;color:#3c2300;border-left:4px solid #c87000;padding:8px;font-weight:700}
+.note{background:var(--warnbg);border-radius:4px;padding:10px 14px}
+@media print{h2{break-after:avoid}.tw,.fig{break-inside:avoid}}
+.cm-matrix{font-size:11px}.cm-matrix caption{caption-side:top;text-align:left;font-weight:700;padding:4px 0}.cm-matrix td.n{text-align:right}
+</style>
+</head>
+<body><main>
+<p class="note">Experimental project: the user decides at the end whether to redo this item.</p>
+
+
+<header>
+  <div class="brand">Magpie_M1A · Datasheet</div>
+  <h1>Magpie_M1A SoC</h1>
+  <div class="sub">參考 SoC：M1A RISC-V 核 + AXI4 互連 + Boot ROM / SRAM / CLINT / PLIC + APB4 周邊與可選 QSPI flash XIP、I-cache。</div>
+  <div class="meta">
+    <span>design_id <code>magpie_m1a_soc</code></span>
+    <span>version 2.0（draft；周邊 IP 各自版本）</span>
+    <span>CPU v2.0（3-stage core），RTL fingerprint <code>7c8ef4a2ee40</code></span>
+    <span>date 2026-12-06</span>
+    <span>status <span class="chip warn">draft</span></span>
+  </div>
+</header>
+
+<section id="overview">
+<h2><span class="n">1</span>概述與特色</h2>
+<p>Magpie_M1A SoC 是 Magpie_M1A CPU 的參考整合與交付載體，示範如何把核心、AXI 互連與 APB 周邊組成一顆可開機、可除錯、可量產實作的 MCU 等級 SoC。頂層模組 <code>magpie_soc_top</code>。</p>
+<ul class="feat">
+  <li>CPU：Magpie_M1A（RV32IMC + Zb* + Zicond），Harvard 雙 AXI master</li>
+  <li>AXI4 crossbar 3M × 5S；啟用 XIP 時為 3M × 6S，I 端可連 ROM、SRAM 與 flash</li>
+  <li>16 KB Boot ROM、128 KB SRAM</li>
+  <li>CLINT（mtime / mtimecmp / msip）、PLIC 15 sources（level gateway）</li>
+  <li>AXI4 → APB4 橋：8 個基本 4 KB slot；啟用 XIP 時增加 slot 8</li>
+  <li>可選 QSPI flash XIP 與 instruction cache（預設均關閉）</li>
+  <li>UART、I2C（master/slave）、SPI（master/slave）、GPIO 32、Timer ×2、WDT、CAN 2.0A/B</li>
+  <li>SYSCTL：重置原因、匯流排錯誤位址與中斷</li>
+  <li>JTAG debug（RISC-V DM/DTM）、重置產生器（POR / WDT / debugger）</li>
+</ul>
+</section>
+
+<section id="block-diagram">
+<h2><span class="n">2</span>方塊圖</h2>
+<div class="fig">
+<svg viewBox="0 0 900 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Magpie M1A v2 SoC block diagram">
+<rect class="hi" x="20" y="40" width="155" height="75" rx="4"/><text x="97" y="70" text-anchor="middle">M1A CPU</text><text class="s" x="97" y="94" text-anchor="middle">optional I-cache</text>
+<rect class="box" x="20" y="145" width="155" height="40" rx="4"/><text x="97" y="170" text-anchor="middle">JTAG DM / SBA</text>
+<rect class="hi" x="240" y="35" width="150" height="150" rx="4"/><text x="315" y="105" text-anchor="middle">AXI xbar</text><text class="s" x="315" y="127" text-anchor="middle">3M × 5S / 6S</text>
+<path class="ln" d="M175 75 H240 M175 165 H240 M390 65 H460 M390 110 H460 M390 155 H460"/>
+<rect class="box" x="460" y="45" width="300" height="40" rx="4"/><text x="610" y="70" text-anchor="middle">ROM / SRAM / CLINT / PLIC</text>
+<rect class="box" x="460" y="90" width="300" height="40" rx="4"/><text x="610" y="115" text-anchor="middle">APB slots 0–7; XIP registers slot 8</text>
+<rect class="box" x="460" y="135" width="300" height="40" rx="4"/><text x="610" y="160" text-anchor="middle">optional QSPI flash XIP</text></svg>
+</div>
+<!-- soc/rtl/magpie_soc_top.v:117-123,189-235,254-257,380-393; soc/rtl/soc_icg.v:6-19 -->
+<div class="cap">圖 1. SoC 結構。單一時脈 <code>clk</code>（APB 同頻，PCLKEN = 1）；JTAG <code>tck</code> 為獨立時脈域，在 DTM 內同步。</div>
+<p>DM 的 System Bus Access（SBA）是第三個 AXI4-Lite master；新請求與 CPU 競爭時 CPU 優先，已允許的 SBA 請求保持到接受。SBA 的匯流排錯誤記於 DM sberror，不送 SYSCTL CPU 錯誤記錄。</p>
+</section>
+
+<section id="interfaces">
+<h2><span class="n">3</span>介面與腳位</h2>
+<div class="tw"><table>
+<tr><th>訊號</th><th>方向</th><th class="num">寬度</th><th>時脈域</th><th>說明</th></tr>
+<tr><td><code>clk</code></td><td>in</td><td class="num">1</td><td>—</td><td>系統時脈（CPU、匯流排、周邊）</td></tr>
+<tr><td><code>por_n</code></td><td>in</td><td class="num">1</td><td>非同步</td><td>上電 / 外部重置，低態有效，內部同步釋放</td></tr>
+<tr><td><code>tck / tms / tdi / tdo</code></td><td>in/in/in/out</td><td class="num">1</td><td>tck</td><td>JTAG debug</td></tr>
+<tr><td><code>uart_tx_o / uart_rx_i</code></td><td>out/in</td><td class="num">1</td><td>clk</td><td>UART</td></tr>
+<tr><td><code>gpio_i / gpio_o / gpio_oe</code></td><td>in/out/out</td><td class="num">32</td><td>clk</td><td>GPIO；輸入在 IP 內兩級同步</td></tr>
+<tr><td><code>spi_sck_* / spi_mosi_* / spi_miso_*</code></td><td>_o/_oe/_i</td><td class="num">1</td><td>clk</td><td>SPI，master 或 slave；_oe 為 pad 輸出致能</td></tr>
+<tr><td><code>spi_cs_n_o / spi_cs_n_oe / spi_cs_n_i</code></td><td>out/out/in</td><td class="num">4/1/1</td><td>clk</td><td>SPI chip select（master 4 條；slave 用 cs_n_i）</td></tr>
+<tr><td><code>i2c_scl_* / i2c_sda_*</code></td><td>_o/_oe/_i</td><td class="num">1</td><td>clk</td><td>I2C open drain：_oe = 1 時拉低，pad 需外部上拉</td></tr>
+<tr><td><code>can_tx_o / can_rx_i</code></td><td>out/in</td><td class="num">1</td><td>clk</td><td>接 CAN transceiver</td></tr>
+<tr><td><code>qspi_sck_o / qspi_cs_n_o</code></td><td>out/out</td><td class="num">1/1</td><td>clk</td><td>QSPI 時脈與 chip select</td></tr>
+<tr><td><code>qspi_io_o / qspi_io_oe / qspi_io_i</code></td><td>out/out/in</td><td class="num">4/4/4</td><td>clk</td><td>QSPI 資料與 pad 輸出致能</td></tr>
+<tr><td><code>cpu_clk_en / safety_err_o</code></td><td>out/out</td><td class="num">1/2</td><td>clk</td><td>CPU 時脈致能 / 雙軌安全狀態</td></tr>
+<tr><td><code>ext_safety_req_i / test_mode_i</code></td><td>in/in</td><td class="num">1/1</td><td>—</td><td>僅 SAFETY_PINS=1 時使用</td></tr>
+<tr><td><code>trap</code></td><td>out</td><td class="num">1</td><td>clk</td><td>CPU 停止狀態（除錯）</td></tr>
+<tr><td><code>rst_cause</code></td><td>out</td><td class="num">3</td><td>clk</td><td>重置原因（同 SYSCTL RST_CAUSE），觀察用</td></tr>
+<tr><td><code>dbg_pc / dbg_instr</code></td><td>out</td><td class="num">32</td><td>clk</td><td>觀察用，量產可不接</td></tr>
+</table></div>
+</section>
+
+<section id="parameters">
+<h2><span class="n">4</span>參數</h2>
+<div class="tw"><table>
+<tr><th>參數</th><th>預設</th><th>合法範圍</th><th>說明</th></tr>
+<tr><td><code>RESET_PC</code></td><td><code>0x0000_0000</code></td><td>可取指區域位址</td><td>CPU 重置向量</td></tr>
+<tr><td><code>ROM_HEX / SRAM_HEX</code></td><td>""</td><td>檔名</td><td>模擬用初始內容（<code>$readmemh</code>，32-bit word）</td></tr>
+<tr><td><code>ROM_WORDS</code></td><td>4096</td><td>2 的次方</td><td>ROM 大小（word）；位址窗依 ROM_WORDS 調整</td></tr>
+<tr><td><code>SRAM_WORDS</code></td><td>32768</td><td>2 的次方，≤ 32768</td><td>SRAM 大小（word）；位址窗固定 128 KB</td></tr>
+<tr><td><code>RV32A / PMP_ENTRIES</code></td><td>0 / 0</td><td>見 CPU datasheet</td><td>傳給 CPU</td></tr>
+<tr><td><code>MEM_READ_LATENCY</code></td><td>0</td><td>0 / 1</td><td>1 選用同步讀取記憶體 macro</td></tr>
+<tr><td><code>PMP_GRANULARITY</code></td><td>0</td><td>見 CPU datasheet</td><td>傳給 CPU</td></tr>
+<tr><td><code>LOCKSTEP / LOCKSTEP_OFFSET / LOCKSTEP_SHADOW_BP</code></td><td>0 / 2 / 0</td><td>見 RTL</td><td>雙核 lockstep 與 shadow 核設定</td></tr>
+<tr><td><code>MEM_ECC / MEM_SCRUB</code></td><td>0 / 0</td><td>0 / 1</td><td>記憶體 ECC 與背景 scrub；ECC 需要 MEM_READ_LATENCY=1，scrub 需要 MEM_ECC=1</td></tr>
+<tr><td><code>MEM_FASTPATH / FASTPATH_FETCH_REG</code></td><td>0 / 0</td><td>0 / 1</td><td>ROM / SRAM 快速路徑與取指位址暫存</td></tr>
+<tr><td><code>SAFETY_NMI / SAFETY_PINS</code></td><td>0 / 0</td><td>0 / 1</td><td>安全事件 NMI 與外部安全輸入</td></tr>
+<tr><td><code>FLASH_XIP</code></td><td>0</td><td>0 / 1</td><td>啟用 QSPI XIP 控制器</td></tr>
+<tr><td><code>FLASH_LINE_CRC</code></td><td>0</td><td>0 / 1</td><td>啟用 XIP 每 line CRC-32C 硬體；需要 FLASH_XIP=1</td></tr>
+<tr><td><code>ICACHE_BYTES</code></td><td>0</td><td>0，或至少 128 的 2 次方</td><td>可選 XIP instruction cache 大小（bytes）；非零需要 FLASH_XIP=1；tag 與資料 parity 檢查</td></tr>
+<tr><td><code>BUS_ERR_EN</code></td><td>0</td><td>0 / 1</td><td>1：AXI SLVERR／DECERR 與 ECC 不可更正字產生精確 access fault（mcause 1／5／7）；SAFETY_STAT[13] 表示已建置。未發佈（ADR-0033）</td></tr>
+<tr><td><code>SAFETY_WDT / SAFETY_WDT_ASYNC</code></td><td>0 / 0</td><td>0 / 1；SAFETY_WDT=1 須搭配 SAFETY_WDT_ASYNC=1</td><td>1：看門狗為 SAFETY=1 版（窗口、雙鍵序列、時脈監看、POR 域失效狀態；原因讀 SYSCTL 0x058 WDT_CAUSE）。未發佈（ADR-0033）</td></tr>
+</table></div>
+</section>
+
+<section id="registers">
+<h2><span class="n">5</span>位址配置與暫存器摘要</h2>
+<div class="tw"><table>
+<tr><th class="num">基底</th><th class="num">大小</th><th>區段</th><th>I 端可取指</th><th>說明</th></tr>
+<tr><td class="num"><code>0x0000_0000</code></td><td class="num">16 KB（預設）</td><td>Boot ROM</td><td>是</td><td>寫入回 SLVERR</td></tr>
+<tr><td class="num"><code>0x0200_0000</code></td><td class="num">64 KB</td><td>CLINT</td><td>否</td><td>msip 0x0000、mtimecmp 0x4000、mtime 0xBFF8（M1A clint）</td></tr>
+<tr><td class="num"><code>0x0C00_0000</code></td><td class="num">64 MB</td><td>PLIC</td><td>否</td><td>priority 4×id、pending 0x1000、enable 0x2000、threshold 0x20_0000、claim/complete 0x20_0004</td></tr>
+<tr><td class="num"><code>0x1000_0000</code></td><td class="num">4 KB</td><td>UART</td><td>否</td><td rowspan="7">各 IP datasheet 與暫存器手冊（<code>ip/periph/apb_*/docs/</code>），ID 暫存器皆在 +0xFFC</td></tr>
+<tr><td class="num"><code>0x1000_1000</code></td><td class="num">4 KB</td><td>I2C</td><td>否</td></tr>
+<tr><td class="num"><code>0x1000_2000</code></td><td class="num">4 KB</td><td>SPI</td><td>否</td></tr>
+<tr><td class="num"><code>0x1000_3000</code></td><td class="num">4 KB</td><td>GPIO</td><td>否</td></tr>
+<tr><td class="num"><code>0x1000_4000</code></td><td class="num">4 KB</td><td>Timer</td><td>否</td></tr>
+<tr><td class="num"><code>0x1000_5000</code></td><td class="num">4 KB</td><td>WDT</td><td>否</td></tr>
+<tr><td class="num"><code>0x1000_6000</code></td><td class="num">4 KB</td><td>CAN</td><td>否</td></tr>
+<tr><td class="num"><code>0x1000_7000</code></td><td class="num">4 KB</td><td>SYSCTL</td><td>否</td><td>見下表</td></tr>
+<tr><td class="num"><code>0x1000_8000</code></td><td class="num">4 KB</td><td>QSPI XIP 暫存器（APB slot 8）</td><td>否</td><td>FLASH_XIP=1；否則 DECERR</td></tr>
+<tr><td class="num"><code>0x1000_9000</code></td><td class="num">28 KB</td><td>保留</td><td>—</td><td>DECERR</td></tr>
+<tr><td class="num"><code>0x2000_0000</code></td><td class="num">128 KB</td><td>SRAM</td><td>是</td><td></td></tr>
+<tr><td class="num"><code>0x3000_0000</code></td><td class="num">16 MB</td><td>QSPI flash XIP</td><td>是</td><td>FLASH_XIP=1；I / D 端可讀</td></tr>
+<tr><td class="num">其他</td><td class="num">—</td><td>未對應</td><td>—</td><td>DECERR，記錄於 SYSCTL</td></tr>
+</table></div>
+<h3>SYSCTL（0x1000_7000）</h3>
+<div class="tw"><table>
+<tr><th class="num">偏移</th><th>名稱</th><th>存取</th><th class="num">重置值</th><th>說明</th></tr>
+<tr><td class="num"><code>0x000</code></td><td>RST_CAUSE</td><td>W1C</td><td class="num"><code>0x1</code>（POR 後）</td><td>[0] POR/pin、[1] 看門狗、[2] debugger ndmreset；W1C；WDT／ndmreset 保留</td></tr>
+<tr><td class="num"><code>0x004</code></td><td>BERR_STAT</td><td>RO/W1C</td><td class="num"><code>0x0</code></td><td>[0] VALID(W1C)、[1] WRITE、[2] FETCH、[3] OVERFLOW(W1C)、[5:4] RESP（2 = SLVERR、3 = DECERR）</td></tr>
+<tr><td class="num"><code>0x008</code></td><td>BERR_ADDR</td><td>RO</td><td class="num"><code>0x0</code></td><td>第一筆錯誤存取的位址（VALID 期間保持）</td></tr>
+<tr><td class="num"><code>0x00C</code></td><td>BERR_IE</td><td>RW</td><td class="num"><code>0x0</code></td><td>[0] 匯流排錯誤中斷致能（PLIC source 8）</td></tr>
+<!-- soc/rtl/soc_sysctl.v:53-94 -->
+<tr><td class="num"><code>0x010</code></td><td>WFI_CG_EN</td><td>RW</td><td class="num">0</td><td>[0] 啟用 WFI CPU 時脈閘控；以 byte strobe 0 寫入</td></tr>
+<tr><td class="num"><code>0xFFC</code></td><td>IPID</td><td>RO</td><td class="num"><code>0x5359_0100</code></td><td>"SY" v1.0</td></tr>
+</table></div>
+</section>
+
+<section id="operation">
+<h2><span class="n">6</span>功能說明與操作流程</h2>
+<h3>開機</h3>
+<p>預設 RESET_PC 下，POR 釋放後 CPU 從 ROM 0x0 執行：設 sp 到 SRAM 頂端、複製 .data、清 .bss、設 mtvec，再進 main。看門狗或 debugger 造成的重置會保留 RST_CAUSE，韌體開機時讀取後寫 1 清除。</p>
+<h3>QSPI XIP 與安全事件</h3>
+<p>FLASH_XIP=1 時，XIP 視窗可由取指與資料端讀取；控制暫存器位於 APB slot 8。FLASH_LINE_CRC 對應 IP 的 LINE_CRC；啟用硬體後仍須設定 CTRL.CRC_EN。CRC_EN=1 時 CRC-32C 對每條 line 驗證並在失敗後重讀一次；再次失敗回 SLVERR 並產生錯誤事件。SYSCTL safety configuration lock 接至 cfg_lock_i，鎖定控制器設定與直接模式的相關暫存器。詳見 <a href="../../../ip/periph/xip_qspi/docs/xip_qspi.html">XIP QSPI 手冊</a>。</p>
+<p><code>safety_evt[3]</code> 為 XIP line CRC 兩次失敗的單拍事件；<code>safety_evt[6]</code> 為 I-cache 未修復的 parity 錯誤、cache fault 或 refill error 單拍事件。事件鎖存於 SAFETY_STAT；未建置相應功能時為零。</p>
+<h3>中斷</h3>
+<p>周邊 irq 為 level，接 PLIC。PLIC 以 level gateway 運作：claim 讀出 ID 後該來源進入 in-service，complete（寫回 ID）後若周邊仍拉高，會再次 pending，不會遺失。</p>
+<pre>#define PLIC 0x0C000000u
+static inline void plic_enable(unsigned id, unsigned prio) {
+    REG(PLIC + 4*id) = prio;              /* priority */
+    REG(PLIC + 0x2000) |= 1u &lt;&lt; id;       /* standard layout: bit id */
+}
+void external_isr(void) {
+    unsigned id = REG(PLIC + 0x200004);   /* claim    */
+    handle(id);                           /* clear the peripheral's status first */
+    REG(PLIC + 0x200004) = id;            /* complete */
+}</pre>
+<!-- rtl/soc/dm.v:51-59,91-103,126-158,181-220,228-242,295-375 -->
+<h3>Debug Module 與 System Bus Access</h3><p>DMI 位址：data0/1 0x04/0x05、dmcontrol 0x10、dmstatus 0x11、hartinfo 0x12、abstractcs 0x16、command 0x17、nextdm 0x1D、sbcs 0x38、sbaddress0 0x39、sbdata0 0x3C。dmactive=0 將 DM 狀態保持重置；啟用該次寫入只接受 dmactive，其他控制須另寫。resumeack 在新的有效 resumereq 時清除；同時寫 haltreq 和 resumereq 時 haltreq 優先。abstract command 的 postexec 不支援，回報 cmderr=2；系統重置中止 hart 交易。</p>
+<p>sbcs 的 sbversion[31:29]=1、sbbusyerror[22]（W1C）、sbbusy[21]、sbreadonaddr[20]、sbaccess[19:17]、sbautoincrement[16]、sbreadondata[15]、sberror[14:12]（W1C）、sbasize[11:5]=32、sbaccess8/16/32[0:2]=1。sbaccess 預設 2（32-bit），0/1/2 分別選 8/16/32-bit。寫 sbdata0 啟動寫入；readonaddr 在寫 sbaddress0 時啟動讀取，readondata 在讀 sbdata0 時啟動下一筆讀取；成功後 autoincrement 依存取大小增加位址。忙碌時存取 address/data 設 sbbusyerror；sberror：2 為匯流排回應錯誤、3 為未對齊、4 為不支援大小、7 為系統重置中啟動。清除錯誤後才可發起新交易；關閉 dmactive 時已發出的 AXI 交易仍完成但結果丟棄。</p>
+<!-- ip/periph/apb_i2c/rtl/apb_i2c_core.v:9,29,132-136 -->
+<h3>I2C</h3><p>SCL 高、低相位設定及 duty 請參見 <a href="../../../ip/periph/apb_i2c/docs/apb_i2c_datasheet.html">I2C datasheet</a>（SOC-ERRATA-0009）。</p>
+<h3>匯流排錯誤</h3>
+<p>存取未對應位址或周邊回 PSLVERR 時，互連回 DECERR / SLVERR。BUS_ERR_EN=0 時 CPU 不會產生 access fault（見第 11 節）；SYSCTL 記錄第一筆錯誤的位址與型別，BERR_IE = 1 時經 PLIC source 8 發中斷，韌體讀 BERR_STAT / BERR_ADDR 後寫 1 清除。</p>
+</section>
+
+<section id="timing">
+<h2><span class="n">7</span>時序</h2>
+<p>下表為原有無快取、無快速路徑的參考時序；不代表 v2.0 XIP 或 I-cache 組態的量測結果。</p>
+<div class="tw"><table>
+<tr><th>路徑</th><th>延遲（0 wait state）</th><th>備註</th></tr>
+<tr><td>CPU → ROM / SRAM 讀</td><td>約 4 拍</td><td>axil_bridge + xbar（組合）+ axi4_to_reg（存取 + RVALID 兩拍）</td></tr>
+<tr><td>CPU → SRAM 寫</td><td>約 5 拍</td><td>含 B 回應</td></tr>
+<tr><td>CPU → APB 周邊</td><td>讀約 4 拍、寫約 5 拍</td><td>APB SETUP + ACCESS，PCLKEN = 1</td></tr>
+<tr><td>中斷：周邊 irq → meip</td><td>1 拍</td><td>PLIC gateway 暫存</td></tr>
+</table></div>
+<p>CPU 指令與資料存取延遲影響 CPI。</p>
+<p><strong>v2.0 CPU（3-stage core）</strong>：CoreMark/MHz 2.951（-O2）／3.199（Ibex 旗標組），核心接 1 拍同步記憶體模型（CPU datasheet 第 7 節）。v2.0 SoC 層矩陣尚未重量測；下表為 4-stage CPU（v1.4 與 int/v2.0 XIP 組態）的參考值。<code>_runs/</code> 為內部執行紀錄，不隨交付。</p>
+<p>CoreMark/MHz 矩陣（4-stage 參考，VCS 週期量測，證據：<code>_runs/v2_coremark_matrix/results.json</code> 與各 log）：</p>
+<div class="tw"><table class="cm-matrix">
+<caption>Conditions differ; not directly comparable. Experimental project: user decides at the end whether to redo.</caption>
+<thead><tr><th>Group</th><th>Memory condition</th><th>Compiler / flags</th><th>Iter.</th><th>Cycles</th><th>CoreMark/MHz</th><th>Log</th></tr></thead>
+<tbody>
+<tr><td>1 ideal memory</td><td>ideal single-cycle, 0 wait, combinational read (tb_perf IMODE=0 DMODE=0), CPU core only, v1.4 RTL (BTB 16 DM)</td><td><code>-march=rv32im_zicsr -O3 -falign-functions=16 -funroll-all-loops -finline-functions -falign-jumps=4 -mtune=sifive-3-series -mstrict-align (full Ibex flag set, -O3)</code></td><td class=n>10</td><td class=n>3,316,246</td><td class=n><b>3.015</b></td><td><code>_runs/v2_coremark_matrix/bench/fw_ibex_im/run.log</code></td></tr>
+<tr><td>1 ideal memory</td><td>ideal single-cycle, 0 wait, combinational read (tb_perf IMODE=0 DMODE=0), CPU core only, v1.4 RTL (BTB 16 DM)</td><td><code>-march=rv32imc_zicsr, Ibex flag set (-O3)</code></td><td class=n>10</td><td class=n>3,217,450</td><td class=n><b>3.108</b></td><td><code>_runs/v2_coremark_matrix/bench/fw_ibex_imc/run.log</code></td></tr>
+<tr><td>1 ideal memory</td><td>ideal single-cycle, 0 wait, combinational read (tb_perf IMODE=0 DMODE=0), CPU core only, v1.4 RTL (BTB 16 DM)</td><td><code>-march=rv32imc_zicsr_zba_zbb_zbs, Ibex flag set (-O3)</code></td><td class=n>10</td><td class=n>3,218,332</td><td class=n><b>3.107</b></td><td><code>_runs/v2_coremark_matrix/bench/fw_ibex_imc_zb/run.log</code></td></tr>
+<tr><td>1 ideal memory</td><td>ideal single-cycle, 0 wait, combinational read (tb_perf IMODE=0 DMODE=0), CPU core only, v1.4 RTL (BTB 16 DM)</td><td><code>-O2 -march=rv32imc_zicsr_zifencei</code></td><td class=n>10</td><td class=n>3,475,783</td><td class=n><b>2.877</b></td><td><code>_runs/v2_coremark_matrix/bench/fw_o2/run.log</code></td></tr>
+<tr><td>1 ideal memory</td><td>ideal single-cycle, 0 wait, combinational read (tb_perf IMODE=0 DMODE=0), CPU core only, v1.4 RTL (BTB 16 DM)</td><td><code>-O3 -march=rv32imc_zicsr_zifencei</code></td><td class=n>10</td><td class=n>3,539,551</td><td class=n><b>2.825</b></td><td><code>_runs/v2_coremark_matrix/bench/fw_o3/run.log</code></td></tr>
+<tr><td>2 v1.4 SoC (sync SRAM/ROM model, VCS)</td><td>magpie_soc_top, MEM_READ_LATENCY=1, MEM_FASTPATH=1 (as shipped in datasheet), .rodata in ROM</td><td><code>-O2 -march=rv32imc_zicsr_zifencei</code></td><td class=n>10</td><td class=n>6,779,121</td><td class=n><b>1.475</b></td><td><code>_runs/v2_coremark_matrix/soc_cm/o2_rom/fast/sim.log</code></td></tr>
+<tr><td>2 v1.4 SoC (sync SRAM/ROM model, VCS)</td><td>magpie_soc_top, MEM_READ_LATENCY=1, MEM_FASTPATH=1 (as shipped in datasheet), .rodata in SRAM</td><td><code>-O2 -march=rv32imc_zicsr_zifencei</code></td><td class=n>10</td><td class=n>6,774,953</td><td class=n><b>1.476</b></td><td><code>_runs/v2_coremark_matrix/soc_cm/o2_sram/fast/sim.log</code></td></tr>
+<tr><td>2 v1.4 SoC (sync SRAM/ROM model, VCS)</td><td>magpie_soc_top, MEM_READ_LATENCY=1, MEM_FASTPATH=1 (as shipped in datasheet), .rodata in ROM</td><td><code>-O3 -march=rv32imc_zicsr_zifencei</code></td><td class=n>10</td><td class=n>-</td><td class=n><b>BLOCKED: plain -O3 .text overflows the 16 KB ROM by 2,984 bytes (ld error); see soc_cm_rom32k rows for a 32 KB-ROM run</b></td><td><code>_runs/v2_coremark_matrix/soc_cm/o3_rom/fast/sim.log</code></td></tr>
+<tr><td>2 v1.4 SoC (sync SRAM/ROM model, VCS)</td><td>magpie_soc_top, MEM_READ_LATENCY=1, MEM_FASTPATH=1 (as shipped in datasheet), .rodata in SRAM</td><td><code>-O3 -march=rv32imc_zicsr_zifencei</code></td><td class=n>10</td><td class=n>-</td><td class=n><b>BLOCKED: plain -O3 .text overflows the 16 KB ROM by 2,984 bytes (ld error); see soc_cm_rom32k rows for a 32 KB-ROM run</b></td><td><code>_runs/v2_coremark_matrix/soc_cm/o3_sram/fast/sim.log</code></td></tr>
+<tr><td>2 v1.4 SoC (sync SRAM/ROM model, VCS)</td><td>magpie_soc_top, MEM_READ_LATENCY=1, MEM_FASTPATH=0 (RTL default), .rodata in ROM</td><td><code>-O2 -march=rv32imc_zicsr_zifencei</code></td><td class=n>10</td><td class=n>16,789,390</td><td class=n><b>0.596</b></td><td><code>_runs/v2_coremark_matrix/soc_cm/o2_rom/ref/sim.log</code></td></tr>
+<tr><td>2 v1.4 SoC (sync SRAM/ROM model, VCS)</td><td>magpie_soc_top, MEM_READ_LATENCY=1, MEM_FASTPATH=1 FASTPATH_FETCH_REG=1, .rodata in ROM</td><td><code>-O2 -march=rv32imc_zicsr_zifencei</code></td><td class=n>10</td><td class=n>9,886,470</td><td class=n><b>1.011</b></td><td><code>_runs/v2_coremark_matrix/soc_cm/o2_rom/fastreg/sim.log</code></td></tr>
+<tr><td>2 v1.4 SoC (sync SRAM/ROM model, VCS)</td><td>magpie_soc_top, MEM_READ_LATENCY=1, MEM_FASTPATH=0 (RTL default), .rodata in ROM</td><td><code>-O3 -march=rv32imc_zicsr_zifencei</code></td><td class=n>10</td><td class=n>-</td><td class=n><b>BLOCKED: plain -O3 .text overflows the 16 KB ROM by 2,984 bytes (ld error); see soc_cm_rom32k rows for a 32 KB-ROM run</b></td><td><code>_runs/v2_coremark_matrix/soc_cm/o3_rom/ref/sim.log</code></td></tr>
+<tr><td>2 v1.4 SoC (sync SRAM/ROM model, VCS)</td><td>magpie_soc_top, MEM_READ_LATENCY=1, MEM_FASTPATH=1, ROM_WORDS=8192 (32 KB ROM, needed for -O3 code size), .rodata in ROM</td><td><code>-O3 -march=rv32imc_zicsr_zifencei</code></td><td class=n>10</td><td class=n>6,960,324</td><td class=n><b>1.437</b></td><td><code>_runs/v2_coremark_matrix/soc_cm_rom32k/o3_rom/fast/sim.log</code></td></tr>
+<tr><td>2 v1.4 SoC (sync SRAM/ROM model, VCS)</td><td>magpie_soc_top, MEM_READ_LATENCY=1, MEM_FASTPATH=1, ROM_WORDS=8192 (32 KB ROM, needed for -O3 code size), .rodata in SRAM</td><td><code>-O3 -march=rv32imc_zicsr_zifencei</code></td><td class=n>10</td><td class=n>6,950,606</td><td class=n><b>1.439</b></td><td><code>_runs/v2_coremark_matrix/soc_cm_rom32k/o3_sram/fast/sim.log</code></td></tr>
+<tr><td>3 v2.0 XIP + I-cache</td><td>v2.0 SoC FLASH_XIP=1, 16 KB I-cache (Macronix flash model), through AXI path</td><td><code>-O2 -march=rv32imc_zicsr_zifencei</code></td><td class=n>10</td><td class=n>8,821,207</td><td class=n><b>1.134</b></td><td><code>_runs/v2_coremark/ic16384/coremark.log</code></td></tr>
+<tr><td>3 v2.0 XIP + I-cache</td><td>v2.0 SoC FLASH_XIP=1, 16 KB I-cache (Macronix flash model), through AXI path</td><td><code>-O3 -march=rv32imc_zicsr_zifencei</code></td><td class=n>10</td><td class=n>8,990,398</td><td class=n><b>1.112</b></td><td><code>_runs/v2_coremark_matrix/xip_ic16384_O3/coremark.log</code></td></tr>
+<tr><td>4 XIP no cache</td><td>v2.0 SoC FLASH_XIP=1, no I-cache, Macronix flash model</td><td><code>-O2 -march=rv32imc_zicsr_zifencei</code></td><td class=n>10</td><td class=n>207,710,182</td><td class=n><b>0.048</b></td><td><code>_runs/v2_coremark/ic0/coremark.log</code></td></tr>
+</tbody></table></div>
+<h3>Ibex 參考值（外部對照，非本專案組態；analysis/ibex_cm_run）</h3>
+<div class="tw"><table class="cm-matrix">
+<tr><th>Group</th><th>Memory condition</th><th>Compiler / flags</th><th>Iter.</th><th>CoreMark/MHz</th></tr>
+<tr><td>Ibex reference (not ours)</td><td>Ibex maxperf, 1-cycle pipelined sync SRAM</td><td>rv32im, Ibex flag set (-O3)</td><td class="n">10</td><td class="n"><b>3.167</b></td></tr>
+<tr><td>Ibex reference (not ours)</td><td>Ibex maxperf, 1-cycle pipelined sync SRAM</td><td>rv32imc, Ibex flag set (-O3)</td><td class="n">10</td><td class="n"><b>3.131</b></td></tr>
+</table></div>
+<p class="note">Notes: (1) SoC rows (groups 2-4) count cycles from reset, including the crt0 .data copy and .bss clear; group 1 is the CPU core only. (2) Our "ideal memory" is a combinational 0-wait read; Ibex's reference memory is a pipelined 1-cycle SRAM, so group 1 and the Ibex rows differ in memory model as well as in flags. (3) Ibex values are listed separately and are not mixed with ours. (4) Ideal-memory -O2 measured 2.877 (v1.4 @ fd07abf, 10 iter); the older 2.92 was not reproduced (see CPU datasheet and ADR-0031).</p>
+</section>
+
+<section id="clock-reset-irq">
+<h2><span class="n">8</span>時脈、重置與中斷</h2>
+<ul>
+  <!-- soc/rtl/magpie_soc_top.v:117-123,140-155,388-393,490-501; soc/rtl/soc_icg.v:6-19; rtl/soc/dtm.v:1-120 -->
+  <li>WFI_CG_EN=1 且 core_wfi=1 時 soc_icg 停止 CPU 時脈；喚醒條件使 gate 開啟。匯流排、周邊、中斷、SYSCTL、DM 與 DTM 系統時脈保持運行，JTAG tck 獨立。</li>
+  <li>時脈：單一系統時脈 <code>clk</code>；APB 同頻（PCLKEN = 1）；JTAG <code>tck</code> 獨立，DTM 內 2-flop 同步，需 f<sub>tck</sub> ≤ f<sub>clk</sub>/8，且 TMS/TDI 在 TCK 上升緣後的 hold ≥ 2 t<sub>clk</sub>（TCK 與 TMS/TDI 經同一組同步器取樣；在 TCK 下降緣送出資料的標準 JTAG probe 自然滿足）（v1.3a 起）。</li>
+  <li>重置：<code>soc_rstgen</code> 把 POR、WDT 重置請求、debugger ndmreset 合成系統重置，任一請求後維持 16 拍再同步釋放。Debug Module 只受 POR 重置，ndmreset 不會重置 debugger 本身。</li>
+  <li>Debug：CPU 進入 debug mode 時，Timer 與 WDT 暫停計數（<code>dbg_halt_i</code>），暫存器仍可讀寫。</li>
+  <li>PLIC sources：1 UART、2 I2C、3 SPI、4 GPIO、5 Timer、6 WDT、7 CAN、8 匯流排錯誤、9 XIP（FLASH_XIP=1）、10 safety、11–15 保留。CLINT 提供 mtip / msip。</li>
+</ul>
+</section>
+
+<section id="ppa">
+<h2><span class="n">9</span>PPA（含條件）</h2>
+<p>v2.0 PPA：<strong>實體流程只做到邏輯合成（DC）。</strong>本版沒有做 APR、post-route STA 與功耗簽核，因此以下皆為合成估計，不是保證值。</p>
+<div class="tw"><table>
+<tr><th>項目</th><th>v2.0 狀態</th></tr>
+<tr><td>時脈頻率</td><td><strong>建議 500 MHz</strong>：全功能 SoC 在 2.0 ns 合成時序滿足（WNS 0）。post-route 簽核前不作保證。</td></tr>
+<tr><td>面積</td><td>全功能 SoC 約 798 kGE（含記憶體巨集）；預設單核 SoC 約 745 kGE。見下表。</td></tr>
+<tr><td>功耗</td><td>只有 DC 無向量估計（僅供方向參考）；無 SAIF 簽核數字。</td></tr>
+</table></div>
+<div id="ppa-v20-dc">
+<h3>v2.0 LVT+SVT 合成結果（DC，2026-12-06）</h3>
+<p>條件：混合 Vt 合成（SVT 為主，LVT 上限 10%），SS 0.81 V −40 °C 角落加 5% derate，28 nm。全功能 SoC：3-stage core + 雙核鎖步（DCLS）+ 記憶體快速路徑、XIP QSPI、I-cache 與其他 int/v2.0 選項，真實 SRAM/ROM 記憶體巨集。kGE 以 NAND2 0.378 µm² 換算。</p>
+<div class="tw"><table>
+<tr><th>組態</th><th class="num">時脈</th><th class="num">WNS / reg2reg (ns)</th><th class="num">面積 µm²（kGE）</th><th class="num">cells / flops</th><th class="num">LVT 比例</th><th class="num">DC 動態功耗</th><th>狀態</th></tr>
+<tr><td>全功能 SoC（DCLS）</td><td class="num">500 MHz（2.000 ns）</td><td class="num">0 / 0</td><td class="num">301,660（798.0）；其中記憶體巨集 237,678、組合 28,888、時序 35,094</td><td class="num">65,688 / 13,653</td><td class="num">9.9%（6,503 / 65,683 instances）</td><td class="num">18.26 mW；漏電 21.9 µW</td><td><span class="chip warn">合成估計</span></td></tr>
+<tr><td>全功能 SoC（DCLS）</td><td class="num">450 MHz（2.222 ns）</td><td class="num">0 / 0</td><td class="num">301,364（797.3）</td><td class="num">65,426 / 13,653</td><td class="num">9.9%</td><td class="num">16.52 mW</td><td><span class="chip warn">合成估計</span></td></tr>
+<tr><td>預設單核 SoC（全 SVT）</td><td class="num">500 MHz（2.00 ns）</td><td class="num">0 / 0</td><td class="num">（745.1）</td><td class="num">— / 9,504</td><td class="num">0%</td><td class="num">—</td><td><span class="chip warn">合成估計（Formality 等價 PASS）</span></td></tr>
+</table></div>
+<p>功耗為 DC 在 SS −40 °C 的無向量估計，只作方向參考。450 MHz 與 500 MHz 的面積幾乎相同，表示 500 MHz 在合成階段仍有餘裕。限制路徑與 FPGA 時序見 errata（ERRATA-V20-TIMING）。</p>
+</div>
+<div class="note" id="ppa-v13b-ref">
+<h3>v1.3b all-SVT reference values - not v2.0; v2.0 LVT+SVT result pending</h3>
+<p><strong>設計目標：500 MHz（2.0 ns），全 SVT 標準元件，SS 0.81 V / 125 °C</strong>（Hans 2026-11-26 決定）。第一版 APR（無 scan、CPU v1.1、真實記憶體 macro、2.0 ns）Innovus 回報 setup WNS −0.021 ns（未加 derate）、hold 乾淨、596 個 DRC 標記，PrimeTime 簽核進行中。</p>
+<p>v1.3b 重新 sign-off 尚待完成；以下數值屬 v1.3a.2 netlist。</p>
+<h3>Sign-off 結果（v1.3a.2 netlist，APR route + PrimeTime 多角落，SAIF 向量功耗）</h3>
+<div class="tw"><table>
+<tr><th>項目</th><th class="num">數值</th><th>條件</th><th>來源</th><th>狀態</th></tr>
+<tr><td>Fmax（reg2reg）</td><td class="num">504.2 MHz（最差角落 SS 0.81 V −40 °C）；SS 0.81 V 125 °C 574.9 MHz</td><td>route 後網表，PrimeTime 全 SS 角落</td><td rowspan="5">STA 線 lane/sta d783117，<code>build/signoff/soc_v13a2*/route/ppa.html</code></td><td><span class="chip ok">sign-off</span></td></tr>
+<tr><td>Hold</td><td class="num">最差 WNS +0.027 ns（FF 0 °C）</td><td>全角落</td><td><span class="chip ok">sign-off</span></td></tr>
+<tr><td>SoC 總功耗</td><td class="num">5.31 mW（CPU 迴圈）／5.55 mW（中斷混合）@ 500 MHz</td><td>TT 25 °C；SAIF 來自 SoC 韌體模擬（不含 POR/JTAG 人為 toggle）</td><td><span class="chip ok">sign-off（SAIF）</span></td></tr>
+<tr><td>其中 CPU 核</td><td class="num">1.74 mW（約 3.5 µW/MHz）</td><td>同上，CPU 迴圈</td><td><span class="chip ok">sign-off（SAIF）</span></td></tr>
+<tr><td>漏電</td><td class="num">TT25 0.27／TT85 2.57／SS125 3.83／FF125 22.0 mW</td><td>含 SRAM/ROM macro；FF125 以 SRAM 漏電為主</td><td><span class="chip ok">sign-off</span></td></tr>
+</table></div>
+<p class="note">早期實體線 PX 的 16.4 mW 為 POR/JTAG 腳位人為 toggle 造成，非實際功耗，已不採用。</p>
+<p>先前說明：SoC 整體尚未合成；實體線將以 28 nm STDCELL_SVT SVT、ssg0p81v125c 跑 DC 與 Innovus APR。目前已有的組件數字（各線回報）：</p>
+<div class="tw"><table>
+<tr><th>組件</th><th class="num">面積</th><th>條件</th><th>來源</th><th>狀態</th></tr>
+<tr><td>CPU 核</td><td class="num">≈ 80.7 kGE</td><td>舊環境 DC，SVT，699 MHz</td><td>CPU datasheet 第 9 節</td><td><span class="chip warn">trial（舊環境）</span></td></tr>
+<tr><td>AXI xbar + AXI→APB 橋</td><td class="num">5.57 kGE</td><td>SVT ssg0p81v125c，1.4 ns，DC X-2025.06-SP3</td><td><code>ip/bus/*/docs/</code></td><td><span class="chip warn">trial</span></td></tr>
+<tr><td>apb_spi / apb_i2c / apb_can</td><td class="num">7.8 / 4.8 / 10.5 kGE</td><td>同上，1.40 ns</td><td><code>ip/periph/apb_{spi,i2c,can}/syn/</code></td><td><span class="chip warn">trial</span></td></tr>
+<tr><td>UART / GPIO / Timer / WDT</td><td class="num">見各 IP datasheet</td><td>同上</td><td><code>ip/periph/apb_*/docs/</code></td><td><span class="chip warn">trial</span></td></tr>
+<tr><td>SoC 整體（含 SRAM macro）</td><td class="num">v2.0 見上方合成結果</td><td>—</td><td>—</td><td><span class="chip warn">合成估計</span></td></tr>
+</table></div>
+</div>
+<p class="note">v2.0 沒有 post-route 簽核：保證頻率、面積與功耗要等 APR / STA / 功耗簽核完成後才能給出。</p>
+</section>
+
+<section id="verification">
+<h2><span class="n">10</span>驗證狀態</h2>
+<p><strong>v2.0（3-stage core）</strong>：SoC 韌體測試 17/17 PASS（行為記憶體模型、記憶體巨集模型、DCLS + 快速路徑三組態，週期數與搬移前完全相同）；XIP selftest、flash 程式、I-cache、CRC + I-cache 與錯誤注入測試 PASS；DCLS 故障注入 30 次 0 未偵測；PYNQ-Z2 40 MHz 板上 20/20 PASS。CPU 驗證見 CPU datasheet 第 10 節。</p>
+<p>以下為歷史版本結果，非 v2.0 組態驗證結論。</p>
+<p>SoC 韌體測試（<code>soc/dv/run_soc_tests.sh</code>，VCS X-2025.06-SP1，韌體 GCC 16.1.0）：<strong>13/13 PASS</strong>（commit 9e7c04e，CPU v1.1）。</p>
+<div class="tw"><table>
+<tr><th>測試</th><th>結果</th><th>內容</th></tr>
+<tr><td>boot_sram</td><td><span class="chip ok">PASS</span></td><td>開機、SRAM byte/half/word 讀寫</td></tr>
+<tr><td>uart_tx / uart_loop</td><td><span class="chip ok">PASS</span></td><td>TX 文字由 TB 解碼；RX 迴路 + RX 中斷經 PLIC</td></tr>
+<tr><td>gpio</td><td><span class="chip ok">PASS</span></td><td>輸出、輸入、邊緣中斷 claim/complete</td></tr>
+<tr><td>timer</td><td><span class="chip ok">PASS</span></td><td>週期與 one-shot 中斷經 PLIC（v1.0 CPU 時因 ERRATA-0003 失敗）</td></tr>
+<tr><td>wdt</td><td><span class="chip ok">PASS</span></td><td>餵狗不重置；逾時重置後讀到 RST_CAUSE.WDT</td></tr>
+<tr><td>clint</td><td><span class="chip ok">PASS</span></td><td>mtimecmp timer 中斷、msip</td></tr>
+<tr><td>bus_errors</td><td><span class="chip ok">PASS</span></td><td>未對應位址讀寫 → SYSCTL 記錄、source 8 中斷、W1C</td></tr>
+<tr><td>plic_level</td><td><span class="chip ok">PASS</span></td><td>level 中斷在 complete 後重新 pending</td></tr>
+<tr><td>spi / i2c / can</td><td><span class="chip ok">PASS</span></td><td>對 slave 模型傳輸、I2C 讀寫與 ACK/NACK、CAN 自我接收</td></tr>
+<tr><td>sysctl</td><td><span class="chip ok">PASS</span></td><td>IPID、POR 後 RST_CAUSE</td></tr>
+</table></div>
+<p>組件層：CPU 驗證見 CPU datasheet；匯流排與各周邊見各 IP datasheet。</p>
+
+<h3>故障注入（fault injection）— SoC v2.0（int/v2.0，含 XIP 與 I-cache）</h3>
+<p class="note">本節活動在 int/v2.0（4-stage CPU）上執行；CPU 與 lockstep partition 的數字不代表 3-stage core。3-stage DCLS 的注入結果見上方驗證狀態。</p>
+<p class="note"><strong>取樣說明（統計抽樣，非全域窮舉）：</strong>在 RTL（VCS）對每個 partition 的正反器做 SEU（翻轉一次）與 stuck-at（持續強制）隨機抽樣，另加 ROM/SRAM 記憶體 1/2/3 bit 翻轉；共 <b>88400</b> 次有效注入（兩個獨立 seed chunk，各為每 partition 每模型 1200 次，合計 2400 次；ROM / SRAM 各 1000 次記憶體注入；與先前 77 k 同量級，已達完整規模）。FTTI 5,000,000 週期（500 MHz 下 10 ms）。工作負載為 9 個一般韌體測試加 xip_selftest（XIP / I-cache partition）。分類：detected（FTTI 內 safety 告警）／safe（無告警且韌體結果與所有觀測通道與 golden 相同）／latent（安全機制本身的故障，無影響）／corrected（ECC 單 bit 更正）／residual（無告警且結果或觀測通道不同：sdc / hang / exc）。DC = detected / (detected + residual)，括號為 Wilson 95 % 信賴區間。</p>
+<p><b>工具信心（TCL-FI）：</b>已知答案的注入 detected→detected 200／200、safe→safe 200／200（混淆矩陣對角）。證據：<code>_runs/v2_fi/</code>（<code>c1/</code>、<code>c2/</code> 的 <code>fi_asil_results*.tsv</code> 與 <code>merged.json</code>）。</p>
+<p><b>結果總覽：</b>safe 55264、latent 16934、corrected 89、detected 10428、<b>residual 5685</b>。<b>CPU 核心與 lockstep partition（CPU-*、LS-*）的 residual（逃逸）為 0</b>；I-cache（<code>XIP-ICACHE</code>，控制正反器加 tag/data RAM 陣列，有 parity）沒有逃逸。residual 出現在：沒有安全機制的周邊 / 匯流排 / XIP 控制器暫存器 partition（本來就不宣稱 DC），以及 <b>帶安全機制的 WDT、SYS（rstgen/sysctl）、ECC partition</b>（這三者的注入有 residual，DC 偏低，見下表；屬需要使用者決定是否補強或限定宣稱的開放項目），另有 ROM 3 bit 錯誤（超出 SECDED 保證範圍）。<b>不可據此宣稱這些 partition 的 DC</b></p>
+<div class="tw"><table>
+<tr><th>Partition</th><th class="num">注入次數</th><th class="num">detected</th><th class="num">safe / latent / corrected</th><th class="num">residual</th><th class="num">DC（估計）</th></tr>
+<tr><td><code>BUS</code></td><td class="num">4800</td><td class="num">0</td><td class="num">3980</td><td class="num"><b>820</b></td><td class="num">0.0 %（95 % CI 0.0–0.5 %）</td></tr>
+<tr><td><code>CPU-BP</code></td><td class="num">4800</td><td class="num">0</td><td class="num">4800</td><td class="num"><b>0</b></td><td class="num">—（無危險故障）</td></tr>
+<tr><td><code>CPU-CSR</code></td><td class="num">4800</td><td class="num">209</td><td class="num">4591</td><td class="num"><b>0</b></td><td class="num">100.0 %（95 % CI 98.2–100.0 %）</td></tr>
+<tr><td><code>CPU-EX</code></td><td class="num">4800</td><td class="num">668</td><td class="num">4132</td><td class="num"><b>0</b></td><td class="num">100.0 %（95 % CI 99.4–100.0 %）</td></tr>
+<tr><td><code>CPU-IF</code></td><td class="num">4800</td><td class="num">1715</td><td class="num">3085</td><td class="num"><b>0</b></td><td class="num">100.0 %（95 % CI 99.8–100.0 %）</td></tr>
+<tr><td><code>CPU-RF</code></td><td class="num">4800</td><td class="num">2039</td><td class="num">2761</td><td class="num"><b>0</b></td><td class="num">100.0 %（95 % CI 99.8–100.0 %）</td></tr>
+<tr><td><code>CPU-WB</code></td><td class="num">4800</td><td class="num">717</td><td class="num">4083</td><td class="num"><b>0</b></td><td class="num">100.0 %（95 % CI 99.5–100.0 %）</td></tr>
+<tr><td><code>DBG</code></td><td class="num">4800</td><td class="num">0</td><td class="num">4799</td><td class="num"><b>1</b></td><td class="num">0.0 %（95 % CI 0.0–79.3 %）</td></tr>
+<tr><td><code>ECC</code></td><td class="num">4800</td><td class="num">253</td><td class="num">4179</td><td class="num"><b>368</b></td><td class="num">40.7 %（95 % CI 36.9–44.7 %）</td></tr>
+<tr><td><code>GPIO</code></td><td class="num">4800</td><td class="num">0</td><td class="num">3641</td><td class="num"><b>1159</b></td><td class="num">0.0 %（95 % CI 0.0–0.3 %）</td></tr>
+<tr><td><code>IRQ</code></td><td class="num">4800</td><td class="num">0</td><td class="num">4600</td><td class="num"><b>200</b></td><td class="num">0.0 %（95 % CI 0.0–1.9 %）</td></tr>
+<tr><td><code>LS-CMP</code></td><td class="num">4800</td><td class="num">3413</td><td class="num">1387</td><td class="num"><b>0</b></td><td class="num">100.0 %（95 % CI 99.9–100.0 %）</td></tr>
+<tr><td><code>LS-SHADOW</code></td><td class="num">4800</td><td class="num">1171</td><td class="num">3629</td><td class="num"><b>0</b></td><td class="num">100.0 %（95 % CI 99.7–100.0 %）</td></tr>
+<tr><td><code>MEM-ROM</code></td><td class="num">1000</td><td class="num">97</td><td class="num">882</td><td class="num"><b>21</b></td><td class="num">82.2 %（95 % CI 74.3–88.1 %）</td></tr>
+<tr><td><code>MEM-SRAM</code></td><td class="num">1000</td><td class="num">0</td><td class="num">1000</td><td class="num"><b>0</b></td><td class="num">—（無危險故障）</td></tr>
+<tr><td><code>SYS</code></td><td class="num">4800</td><td class="num">146</td><td class="num">4435</td><td class="num"><b>219</b></td><td class="num">40.0 %（95 % CI 35.1–45.1 %）</td></tr>
+<tr><td><code>TIMER</code></td><td class="num">4800</td><td class="num">0</td><td class="num">4640</td><td class="num"><b>160</b></td><td class="num">0.0 %（95 % CI -0.0–2.3 %）</td></tr>
+<tr><td><code>WDT</code></td><td class="num">4800</td><td class="num">0</td><td class="num">3344</td><td class="num"><b>1456</b></td><td class="num">0.0 %（95 % CI 0.0–0.3 %）</td></tr>
+<tr><td><code>XIP</code></td><td class="num">4800</td><td class="num">0</td><td class="num">3519</td><td class="num"><b>1281</b></td><td class="num">0.0 %（95 % CI -0.0–0.3 %）</td></tr>
+<tr><td><code>XIP-ICACHE</code></td><td class="num">4800</td><td class="num">0</td><td class="num">4800</td><td class="num"><b>0</b></td><td class="num">—（無危險故障）</td></tr>
+</table></div>
+<p class="note">限制：(1) 抽樣結果，非形式化證明；DC 的信賴區間見上表。(2) 與先前 v1.4 活動（77 k）未逐 partition 比對。(3) WDT / SYS / ECC 的 residual 未逐筆做根因分析（只有分類 sdc / hang / exc，見 tsv），是否補機制由使用者決定。(4) 記憶體 ECC 3 bit 故障屬超出 SECDED 保證範圍。(5) 本結果不含閘級（post-layout）注入。(6) 工具修正：xip 工作負載的注入通知曾落在韌體 UART 字串中間造成誤判為 FAIL，已在 <code>run_fi_asil.py</code> 修正並對 xip_selftest 的 FAIL 項目重跑（見 <code>fi_asil_results_fixed.tsv</code>）。</p>
+</section>
+
+<section id="limitations">
+<h2><span class="n">11</span>限制與已知問題</h2>
+<ul>
+<li><strong>CPU 需為 v1.1 以上</strong>：v1.0 有 ERRATA-0003（redirect 與跨邊界取指同拍時執行錯誤指令），帶中斷的韌體會觸發；本 SoC 已使用 v1.1。</li>
+<li><strong>匯流排錯誤</strong>：BUS_ERR_EN=0 時為非精確回報；BUS_ERR_EN=1 可產生精確 access fault。</li>
+<li>ROM / SRAM 的實體實作需要相應 memory macro wrapper。</li>
+<li>PLIC 暫存器 layout 與 M1A 參考 SoC 不同（v2 用標準 bit i），舊韌體需修改。</li>
+</ul>
+</section>
+
+<section id="integration">
+<h2><span class="n">12</span>整合注意事項與交付內容</h2>
+<ul>
+  <li>Filelist：<code>soc/rtl/magpie_soc.f</code>（repo 根目錄相對路徑）；頂層 <code>magpie_soc_top</code>。</li>
+  <li>SDC：<code>clk</code> 單一時脈；<code>tck</code> 為非同步時脈群組；GPIO、SPI slave、I2C、CAN、UART RX 輸入在 IP 內同步。</li>
+  <li>Pad：I2C 需 open-drain pad 與外部上拉；SPI/I2C 的 _oe 接 pad 輸出致能。</li>
+  <li>DFT：mux-D full scan（16 條 chain）在 DC 後以 Tessent 插入，RTL 不變；任務模式 <code>test_mode=0</code>、<code>scan_en=0</code>。測試腳位、chain 與覆蓋率見 <a href="../reports/magpie_soc_dft.html">SoC DFT 報告</a>。</li>
+  <li>交付：RTL、filelist、SoC 韌體與 TB（<code>soc/fw</code>、<code>soc/dv</code>）、本 datasheet、CPU 與各 IP datasheet。</li>
+</ul>
+</section>
+
+<section id="revision">
+<h2><span class="n">13</span>修訂紀錄</h2>
+<div class="tw"><table>
+<tr><th>版本</th><th>日期</th><th>內容</th></tr>
+<tr><td>2.0</td><td>2026-11-30</td><td>新增可選 XIP、I-cache、位址與安全事件；PPA 與效能待確認。</td></tr>
+<tr><td>1.3b</td><td>2026-11-27</td><td>ADR-0030：WFI 時脈閘控、DM SBA 與 debug 修正、I2C duty。</td></tr>
+<tr><td>1.3a.2</td><td>2026-11-26</td><td>csr.v Verilator 5.040 相容（ERRATA-0026），行為不變</td></tr>
+<tr><td>1.3a.1</td><td>2026-11-26</td><td>SYSCTL OVF 修正（SOC-ERRATA-0008）；CPU 1.3a.1</td></tr>
+<tr><td>1.3a</td><td>2026-11-26</td><td>JTAG DTM 同步（f<sub>tck</sub> ≤ f<sub>clk</sub>/8）、DM 重置中止、PLIC/匯流排錯誤/AXI WRAP 修正（SOC-ERRATA-0001..0003）；mtip/msip/meip 進核心前打一拍</td></tr>
+<tr><td>1.0</td><td>2026-11-26</td><td>初版（SoC v1）：整合 8 個 APB 周邊、level-gateway PLIC、SYSCTL</td></tr>
+</table></div>
+</section>
+
+</main></body>
+</html>

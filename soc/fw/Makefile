@@ -7,7 +7,7 @@ ROOT := $(abspath ../..)
 OUT ?= $(ROOT)/flow/sim/work/soc_fw
 CROSS := riscv64-unknown-elf-
 PYTHON ?= python3
-NAMES := boot_sram uart_tx uart_loop gpio timer wdt clint bus_errors plic_level spi i2c can sysctl wfi_clock safety
+NAMES := boot_sram uart_tx uart_loop gpio timer wdt clint bus_errors plic_level spi i2c can sysctl wfi_clock safety safety_cfg wdt_safety
 SW := $(ROOT)/sw
 SWOUT := $(OUT)/sw
 # MEM_ECC=1: crt0 clears the SRAM at boot (ECC SoC); also writes <test>.ecc.hex
@@ -49,3 +49,9 @@ $(eval $(call RULE,can,12))
 $(eval $(call RULE,sysctl,13))
 $(eval $(call RULE,wfi_clock,14))
 $(eval $(call RULE,safety,15))
+$(eval $(call RULE,safety_cfg,16))
+$(eval $(call RULE,wdt_safety,17))
+$(eval $(call RULE,wdt_safety,17))
+$(eval $(call RULE,wdt_safety,17))
+$(eval $(call RULE,wdt_safety,17))
+$(eval $(call RULE,wdt_safety,17))

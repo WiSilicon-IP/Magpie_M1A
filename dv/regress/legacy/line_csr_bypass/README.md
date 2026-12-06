@@ -5,7 +5,7 @@
 Run from the repository root:
 
 ```sh
-source tools/env/env.sh
+source flow/lib/env.sh
 python3.12 dv/regress/legacy/run_all.py line_csr_bypass -j 1 --cov --work "$PWD/flow/jobs/cpuv-26/work"
 python3.12 flow/jobs/cpuv-26/merge.py
 ```

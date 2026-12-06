@@ -2,7 +2,7 @@
      Copyright (c) 2026 WiSilicon. All rights reserved. Magpie_M1A — see LICENSE for terms. -->
 # dv — design verification
 
-Verification IP for the Magpie_M1A core. Regression run scripts live in [`regress/`](regress).
+Verification IP for the Magpie_M1A core. Simulation run scripts live in [`../sim/`](../sim).
 
 - `tb/` — self-checking unit testbenches (one per block) plus the Spike / riscv-dv lockstep
   testbench stubs.
@@ -14,4 +14,4 @@ Verification IP for the Magpie_M1A core. Regression run scripts live in [`regres
 
 **Correctness authority** is Spike per-commit lockstep. The full lockstep/riscv-dv toolchain
 (Verilator/VCS + Spike drivers) is not included in this release; the unit testbenches run
-standalone under Verilator or VCS (see [`regress/`](regress)).
+standalone under Verilator or VCS (see [`../sim/`](../sim)).

@@ -4,7 +4,7 @@
 # Magpie_M1A — see LICENSE for terms.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
-source "$ROOT/tools/env/env.sh"
+source "$ROOT/flow/lib/env.sh"
 OUT=${1:-"$ROOT/flow/jobs/m2-timer-dbg-09/sweep"}
 mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)

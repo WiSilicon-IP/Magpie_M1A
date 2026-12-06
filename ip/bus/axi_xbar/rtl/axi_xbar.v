@@ -51,12 +51,26 @@ module axi_xbar #(
     // A cleared bit makes that window DECERR for master m and lets synthesis
     // remove the path (e.g. Harvard I-side: ROM + SRAM only).
     parameter [NM*NS-1:0] CONN = {NM*NS{1'b1}},
+    // interface protection (safety mechanism R11, see axi_par_lib.v):
+    //   0 = off (default, identical to the unprotected crossbar; *chk outputs 0)
+    //   1 = payload parity: AW/AR address+control, W data+strobe, B/R response
+    //   2 = 1 + VALID/READY inverted-copy checks and handshake monitors
+    parameter integer PARITY = 0,
     // derived -- do not override
     parameter integer MIW  = (NM > 1) ? $clog2(NM) : 1,
     parameter integer SIDW = IDW + MIW,
     parameter integer SW   = $clog2(NS + 1),
     parameter integer CW   = $clog2(MAXO + 1),
-    parameter integer SBW  = DW / 8
+    parameter integer SBW  = DW / 8,
+    parameter integer IDC  = (IDW + 7) / 8,
+    parameter integer SIDC = (SIDW + 7) / 8,
+    parameter integer AXCK = AW / 8 + IDC + 3,      // master-side AW/AR check bits
+    parameter integer SXCK = AW / 8 + SIDC + 3,     // slave-side  AW/AR check bits
+    parameter integer WCK  = DW / 8 + 1,
+    parameter integer BCK  = IDC + 1,
+    parameter integer SBCK = SIDC + 1,
+    parameter integer RCK  = DW / 8 + IDC + 1,
+    parameter integer SRCK = DW / 8 + SIDC + 1
 ) (
     input  wire                 clk,
     input  wire                 rst_n,
@@ -133,12 +147,53 @@ module axi_xbar #(
     input  wire [NS*2-1:0]      m_axi_rresp,
     input  wire [NS-1:0]        m_axi_rlast,
     input  wire [NS-1:0]        m_axi_rvalid,
-    output wire [NS-1:0]        m_axi_rready
+    output wire [NS-1:0]        m_axi_rready,
+
+    // ---------------- interface protection (PARITY > 0) ----------------
+    // payload check bits, layouts in axi_par_lib.v; outputs are 0 when PARITY=0
+    input  wire [NM*AXCK-1:0]   s_axi_awchk,
+    input  wire [NM*WCK-1:0]    s_axi_wchk,
+    output wire [NM*BCK-1:0]    s_axi_bchk,
+    input  wire [NM*AXCK-1:0]   s_axi_archk,
+    output wire [NM*RCK-1:0]    s_axi_rchk,
+    output wire [NS*SXCK-1:0]   m_axi_awchk,
+    output wire [NS*WCK-1:0]    m_axi_wchk,
+    input  wire [NS*SBCK-1:0]   m_axi_bchk,
+    output wire [NS*SXCK-1:0]   m_axi_archk,
+    input  wire [NS*SRCK-1:0]   m_axi_rchk,
+    // handshake checks (PARITY = 2), 5 bits per port, inverted copies:
+    //   s_axi_hchk_in [m*5 +: 5] = ~{rready, bready, arvalid, wvalid, awvalid}
+    //   s_axi_hchk_out[m*5 +: 5] = ~{rvalid, bvalid, arready, wready, awready}
+    //   m_axi_hchk_out[s*5 +: 5] = ~{rready, bready, arvalid, wvalid, awvalid}
+    //   m_axi_hchk_in [s*5 +: 5] = ~{rvalid, bvalid, arready, wready, awready}
+    input  wire [NM*5-1:0]      s_axi_hchk_in,
+    output wire [NM*5-1:0]      s_axi_hchk_out,
+    output wire [NS*5-1:0]      m_axi_hchk_out,
+    input  wire [NS*5-1:0]      m_axi_hchk_in,
+    // self-test injection (from SYSCTL SAFETY_INJ): while high, the checker
+    // compare is inverted so every valid beat on that path flags an error
+    //   [0] master-port request checks (AW/AR/W)  [1] slave-port response checks (B/R)
+    input  wire [1:0]           par_inj_i,
+    // registered error pulse: high in the cycle after any check fails
+    output wire                 par_err_o
 );
 
     // -------------------------------------------------------------------------
     // helpers
     // -------------------------------------------------------------------------
+    // parity of the master-index bits that land in byte k of the slave-side ID
+    // (slave ID = {master_index, master_ID}; index bit j sits at IDW + j)
+    function idxp;
+        input [MIW-1:0] g;
+        input integer   k;
+        integer j;
+        begin
+            idxp = 1'b0;
+            for (j = 0; j < MIW; j = j + 1)
+                if (((IDW + j) / 8) == k) idxp = idxp ^ g[j];
+        end
+    endfunction
+
     function [SW-1:0] decode;
         input [AW-1:0] a;
         input [NS-1:0] conn;      // slaves this master may reach
@@ -183,6 +238,8 @@ module axi_xbar #(
     wire [NS*NM-1:0] aw_gnt, ar_gnt, w_gnt;
     wire [NM*SW-1:0] wr_tgt_w, rd_tgt_w;
     wire [NM-1:0]    wr_busy_w, rd_busy_w;     // outstanding count != 0
+    wire [NM-1:0]    perr_m;                   // protection errors, master ports
+    wire [NS-1:0]    perr_s;                   // protection errors, slave ports
 
     // =========================================================================
     // per-master side
@@ -312,6 +369,81 @@ module axi_xbar #(
                     endcase
                 end
             end
+
+            // ---------------- interface protection (master port) ----------------
+            if (PARITY > 0) begin : g_par
+                // request checks: recompute and compare (HSR-BUS-01, HSR-BUS-03)
+                wire [AXCK-1:0] aw_exp, ar_exp;
+                wire [WCK-1:0]  w_exp;
+                axi_par_ax #(.AW(AW), .IDW(IDW)) u_aw (
+                    .id(s_axi_awid[m*IDW +: IDW]), .addr(awaddr), .len(s_axi_awlen[m*8 +: 8]),
+                    .size(s_axi_awsize[m*3 +: 3]), .burst(s_axi_awburst[m*2 +: 2]),
+                    .lock(s_axi_awlock[m]), .cache(s_axi_awcache[m*4 +: 4]),
+                    .prot(s_axi_awprot[m*3 +: 3]), .chk(aw_exp));
+                axi_par_ax #(.AW(AW), .IDW(IDW)) u_ar (
+                    .id(s_axi_arid[m*IDW +: IDW]), .addr(araddr), .len(s_axi_arlen[m*8 +: 8]),
+                    .size(s_axi_arsize[m*3 +: 3]), .burst(s_axi_arburst[m*2 +: 2]),
+                    .lock(s_axi_arlock[m]), .cache(s_axi_arcache[m*4 +: 4]),
+                    .prot(s_axi_arprot[m*3 +: 3]), .chk(ar_exp));
+                axi_par_w #(.DW(DW)) u_w (
+                    .data(s_axi_wdata[m*DW +: DW]), .strb(s_axi_wstrb[m*SBW +: SBW]),
+                    .last(s_axi_wlast[m]), .chk(w_exp));
+                wire inj = par_inj_i[0];
+                wire e_aw = awvalid && ((aw_exp ^ {{(AXCK-1){1'b0}}, inj}) != s_axi_awchk[m*AXCK +: AXCK]);
+                wire e_ar = arvalid && ((ar_exp ^ {{(AXCK-1){1'b0}}, inj}) != s_axi_archk[m*AXCK +: AXCK]);
+                wire e_w  = wvalid  && ((w_exp  ^ {{(WCK-1){1'b0}},  inj}) != s_axi_wchk [m*WCK  +: WCK]);
+
+                // response check bits to the master (HSR-BUS-04): forwarded from
+                // the slave, master-index bits removed from the ID parity; the
+                // DECERR slave is a source, so its check bits are generated here
+                wire [SBCK-1:0] sb_chk = m_axi_bchk[wr_tgt*SBCK +: SBCK];
+                wire [SRCK-1:0] sr_chk = m_axi_rchk[rd_tgt*SRCK +: SRCK];
+                wire [IDC-1:0]  b_idc, r_idc;
+                genvar k;
+                for (k = 0; k < IDC; k = k + 1) begin : g_idc
+                    assign b_idc[k] = sb_chk[k]          ^ idxp(m, k);
+                    assign r_idc[k] = sr_chk[DW/8 + k]   ^ idxp(m, k);
+                end
+                wire [BCK-1:0] dec_bchk;
+                wire [RCK-1:0] dec_rchk;
+                axi_par_b #(.IDW(IDW)) u_db (.id(dec_bid), .resp(2'b11), .chk(dec_bchk));
+                axi_par_r #(.DW(DW), .IDW(IDW)) u_dr (.id(dec_rid), .data({DW{1'b0}}),
+                    .resp(2'b11), .last(dec_rlast), .chk(dec_rchk));
+                assign s_axi_bchk[m*BCK +: BCK] = wr_dec ? dec_bchk : {sb_chk[SIDC], b_idc};
+                assign s_axi_rchk[m*RCK +: RCK] = rd_dec ? dec_rchk :
+                                                  {sr_chk[DW/8 + SIDC], r_idc, sr_chk[DW/8-1:0]};
+
+                // handshake checks and monitors (HSR-BUS-05)
+                wire e_hs;
+                if (PARITY > 1) begin : g_hs
+                    wire [4:0] hin = {s_axi_rready[m], s_axi_bready[m], arvalid, wvalid, awvalid};
+                    assign s_axi_hchk_out[m*5 +: 5] = ~{s_axi_rvalid[m], s_axi_bvalid[m],
+                                                        s_axi_arready[m], s_axi_wready[m],
+                                                        s_axi_awready[m]};
+                    // VALID must stay high until READY
+                    reg aw_p, w_p, ar_p;
+                    always @(posedge clk or negedge rst_n) begin
+                        if (!rst_n) begin
+                            aw_p <= 1'b0; w_p <= 1'b0; ar_p <= 1'b0;
+                        end else begin
+                            aw_p <= awvalid && !s_axi_awready[m];
+                            w_p  <= wvalid  && !s_axi_wready[m];
+                            ar_p <= arvalid && !s_axi_arready[m];
+                        end
+                    end
+                    assign e_hs = (s_axi_hchk_in[m*5 +: 5] != ~hin) ||
+                                  (aw_p && !awvalid) || (w_p && !wvalid) || (ar_p && !arvalid);
+                end else begin : g_nohs
+                    assign s_axi_hchk_out[m*5 +: 5] = 5'b0;
+                    assign e_hs = 1'b0;
+                end
+                assign perr_m[m] = e_aw || e_ar || e_w || e_hs;
+            end else begin : g_nopar
+                assign s_axi_bchk[m*BCK +: BCK]  = {BCK{1'b0}};
+                assign s_axi_rchk[m*RCK +: RCK]  = {RCK{1'b0}};
+                assign s_axi_hchk_out[m*5 +: 5]  = 5'b0;
+                assign perr_m[m] = 1'b0;
+            end
         end
     endgenerate
 
@@ -424,6 +556,93 @@ module axi_xbar #(
                                      (wr_tgt_w[bm*SW +: SW] == s);
             assign m_axi_rready[s] = (rm < NM) && s_axi_rready[rm] && rd_busy_w[rm] &&
                                      (rd_tgt_w[rm*SW +: SW] == s);
+
+            // ---------------- interface protection (slave port) ----------------
+            if (PARITY > 0) begin : g_par
+                // request check bits forwarded from the granted master; the
+                // master index prefixed to the ID is folded into the ID parity
+                wire [AXCK-1:0] mc_aw = s_axi_awchk[aw_g*AXCK +: AXCK];
+                wire [AXCK-1:0] mc_ar = s_axi_archk[ar_g*AXCK +: AXCK];
+                wire [SIDC-1:0] aw_sid, ar_sid;
+                genvar k;
+                for (k = 0; k < SIDC; k = k + 1) begin : g_sid
+                    if (k < IDC) begin : g_old
+                        assign aw_sid[k] = mc_aw[AW/8 + k] ^ idxp(aw_g, k);
+                        assign ar_sid[k] = mc_ar[AW/8 + k] ^ idxp(ar_g, k);
+                    end else begin : g_new
+                        assign aw_sid[k] = ~idxp(aw_g, k);
+                        assign ar_sid[k] = ~idxp(ar_g, k);
+                    end
+                end
+                assign m_axi_awchk[s*SXCK +: SXCK] = {mc_aw[AXCK-1 -: 3], aw_sid, mc_aw[AW/8-1:0]};
+                assign m_axi_archk[s*SXCK +: SXCK] = {mc_ar[AXCK-1 -: 3], ar_sid, mc_ar[AW/8-1:0]};
+                assign m_axi_wchk [s*WCK  +: WCK]  = s_axi_wchk[aw_g*WCK +: WCK];
+
+                // response checks from the slave (HSR-BUS-04)
+                wire [SBCK-1:0] b_exp;
+                wire [SRCK-1:0] r_exp;
+                axi_par_b #(.IDW(SIDW)) u_b (.id(m_axi_bid[s*SIDW +: SIDW]),
+                    .resp(m_axi_bresp[s*2 +: 2]), .chk(b_exp));
+                axi_par_r #(.DW(DW), .IDW(SIDW)) u_r (.id(m_axi_rid[s*SIDW +: SIDW]),
+                    .data(m_axi_rdata[s*DW +: DW]), .resp(m_axi_rresp[s*2 +: 2]),
+                    .last(m_axi_rlast[s]), .chk(r_exp));
+                wire inj = par_inj_i[1];
+                wire e_b = m_axi_bvalid[s] && ((b_exp ^ {{(SBCK-1){1'b0}}, inj}) != m_axi_bchk[s*SBCK +: SBCK]);
+                wire e_r = m_axi_rvalid[s] && ((r_exp ^ {{(SRCK-1){1'b0}}, inj}) != m_axi_rchk[s*SRCK +: SRCK]);
+
+                // handshake checks and monitors (HSR-BUS-05)
+                wire e_hs;
+                if (PARITY > 1) begin : g_hs
+                    wire [4:0] hin = {m_axi_rvalid[s], m_axi_bvalid[s], m_axi_arready[s],
+                                      m_axi_wready[s], m_axi_awready[s]};
+                    assign m_axi_hchk_out[s*5 +: 5] = ~{m_axi_rready[s], m_axi_bready[s],
+                                                        m_axi_arvalid[s], m_axi_wvalid[s],
+                                                        m_axi_awvalid[s]};
+                    reg b_p, r_p;
+                    always @(posedge clk or negedge rst_n) begin
+                        if (!rst_n) begin
+                            b_p <= 1'b0; r_p <= 1'b0;
+                        end else begin
+                            b_p <= m_axi_bvalid[s] && !m_axi_bready[s];
+                            r_p <= m_axi_rvalid[s] && !m_axi_rready[s];
+                        end
+                    end
+                    // a response with no outstanding request from that master
+                    wire b_orphan = m_axi_bvalid[s] && !((bm < NM) && wr_busy_w[bm] &&
+                                                         (wr_tgt_w[bm*SW +: SW] == s));
+                    wire r_orphan = m_axi_rvalid[s] && !((rm < NM) && rd_busy_w[rm] &&
+                                                         (rd_tgt_w[rm*SW +: SW] == s));
+                    assign e_hs = (m_axi_hchk_in[s*5 +: 5] != ~hin) ||
+                                  (b_p && !m_axi_bvalid[s]) || (r_p && !m_axi_rvalid[s]) ||
+                                  b_orphan || r_orphan;
+                end else begin : g_nohs
+                    assign m_axi_hchk_out[s*5 +: 5] = 5'b0;
+                    assign e_hs = 1'b0;
+                end
+                assign perr_s[s] = e_b || e_r || e_hs;
+            end else begin : g_nopar
+                assign m_axi_awchk[s*SXCK +: SXCK] = {SXCK{1'b0}};
+                assign m_axi_archk[s*SXCK +: SXCK] = {SXCK{1'b0}};
+                assign m_axi_wchk [s*WCK  +: WCK]  = {WCK{1'b0}};
+                assign m_axi_hchk_out[s*5 +: 5]    = 5'b0;
+                assign perr_s[s] = 1'b0;
+            end
+        end
+    endgenerate
+
+    // -------------------------------------------------------------------------
+    // error report (HSR-BUS-08: one register stage, error -> par_err_o in 1 clk)
+    // -------------------------------------------------------------------------
+    generate
+        if (PARITY > 0) begin : g_err
+            reg err_q;
+            always @(posedge clk or negedge rst_n) begin
+                if (!rst_n) err_q <= 1'b0;
+                else        err_q <= (|perr_m) || (|perr_s);
+            end
+            assign par_err_o = err_q;
+        end else begin : g_noerr
+            assign par_err_o = 1'b0;
         end
     endgenerate
 

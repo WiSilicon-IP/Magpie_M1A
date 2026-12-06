@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magpie M1A ASIL B 安全機制交付說明（lane/dcls-asilb）</title>
+<style>
+  :root { --fg:#1c2330; --mut:#5b6677; --line:#d5dbe5; --bg:#ffffff; --soft:#f4f6fa; --acc:#0b5cad; --ok:#1a7f4b; --warn:#a05a00; }
+  @media (prefers-color-scheme: dark) { :root { --fg:#e6eaf2; --mut:#9aa6b8; --line:#333c4b; --bg:#141922; --soft:#1c232f; --acc:#6db3ff; --ok:#5fd08f; --warn:#f0b35a; } }
+  body { font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif; color:var(--fg); background:var(--bg); line-height:1.65; max-width:1080px; margin:0 auto; padding:28px 22px 60px; }
+  h1 { font-size:1.6rem; margin:0 0 4px; } h2 { font-size:1.2rem; margin:34px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--line); }
+  p, li { font-size:.95rem; } .meta { color:var(--mut); font-size:.88rem; }
+  .box { background:var(--soft); border:1px solid var(--line); border-left:4px solid var(--acc); border-radius:6px; padding:12px 16px; margin:14px 0; }
+  .box.warn { border-left-color:var(--warn); }
+  table { border-collapse:collapse; width:100%; margin:10px 0 16px; font-size:.87rem; }
+  th, td { border:1px solid var(--line); padding:6px 9px; vertical-align:top; text-align:left; } th { background:var(--soft); }
+  .tw { overflow-x:auto; } code { background:var(--soft); padding:1px 5px; border-radius:4px; font-size:.86em; }
+  .p { color:var(--ok); font-weight:700; } .w { color:var(--warn); font-weight:700; }
+</style>
+</head>
+<body>
+<h1>ASIL B 安全機制交付說明</h1>
+<p class="meta">日期 2026-11-28 ・ 分支 <code>lane/dcls-asilb</code>，基底 develop <code>ec48d52</code>（v1.4）・ 交付對象：整合線<br>
+介面變更的核准依據：Hans 於 2026-11-28 核准 ASIL B 規劃全部建議（訊息 <code>cmsg_0142ruhzA738HLaFxYUiMjdRJ4hkLX1dYPZZwABstuc1kQ</code>）。資源編號依 <code>docs/html/integration/soc_resource_map.html</code>。</p>
+
+<div class="box">
+<b>原則</b>：所有新功能都由參數控制，預設值為 0。預設組態下 SoC 測試的週期數與 v1.4 相同；<code>cpu_m1_top</code> 在 <code>NMI_EN=0</code>、<code>BUS_ERR_EN=0</code> 時與 v1.4 的循序等價已用 yosys 證明（見第 5 節）。
+</div>
+
+<h2>1. 對應的安全需求</h2>
+<div class="tw"><table>
+<tr><th>項目</th><th>HSR</th><th>內容</th><th>狀態</th></tr>
+<tr><td>R1</td><td>HSR-MEM-02</td><td>ECC 位址折入的補充證明：雙位址位元錯必報、未被偵測的位址錯至少差三個位元</td><td class="p">完成（位址折入本身在 v1.4 已有）</td></tr>
+<tr><td>R2</td><td>HSR-MEM-05</td><td>記憶體背景掃洗：閒置週期讀一個字，單位元錯更正後寫回，ROM 只回報</td><td class="p">完成</td></tr>
+<tr><td>R9</td><td>HSR-CPU-06</td><td>core 的 NMI；每個安全事件可分別設為重置、NMI 或只立旗標</td><td class="p">完成</td></tr>
+<tr><td>R10</td><td>HSR-CPU-05、HSR-MEM-04</td><td>匯流排錯誤轉成精確的 instruction／load／store access fault</td><td class="w">CPU 層完成；SoC 接線與 AMO 路徑未做</td></tr>
+<tr><td>R12</td><td>HSR-SYS-03/04/05、HSR-DBG-03</td><td>安全組態一次性鎖定；測試模式、外部安全請求、除錯活動旗標</td><td class="p">完成</td></tr>
+<tr><td>R17</td><td>HSR-MEM-07</td><td>ROM 解碼範圍隨 <code>ROM_WORDS</code>（8192 = 32 KB）</td><td class="w">解碼完成；39 位元巨集待實體線</td></tr>
+<tr><td>R19</td><td>HSR-SYS-08</td><td>reset 產生器的看門狗非同步介面（主時脈停止時仍可重置並拉錯誤腳位）</td><td class="w">rstgen 端完成並有單元測試；看門狗端由 periph-b 接上</td></tr>
+<tr><td>第 3 步</td><td>—</td><td>safety_evt 16 位元、SAFETY_EVT_EN／INJ／IE／NMI_EN、PLIC 10、IPID 1.1</td><td class="p">完成；[2]–[6]、[8]、[9] 先接 0</td></tr>
+</table></div>
+
+<h2>2. 新參數與新埠</h2>
+<div class="tw"><table>
+<tr><th>模組</th><th>參數（預設）</th><th>新埠</th></tr>
+<tr><td><code>magpie_soc_top</code></td><td><code>MEM_SCRUB</code>(0)、<code>SAFETY_NMI</code>(0)、<code>SAFETY_PINS</code>(0)、<code>SAFETY_WDT_ASYNC</code>(0)；<code>ROM_WORDS</code> 現在同時決定 ROM 解碼範圍</td><td>輸入 <code>ext_safety_req_i</code>（非同步、高態有效，內部兩級同步）、<code>test_mode_i</code>；只在 <code>SAFETY_PINS=1</code> 使用，否則可不接</td></tr>
+<tr><td><code>core</code>／<code>cpu_m1_top</code>／<code>cpu_m1_dcls_top</code></td><td><code>NMI_EN</code>(0)、<code>NMI_CAUSE</code>(0x8000_0010)、<code>BUS_ERR_EN</code>(0)</td><td>輸入 <code>nmi_i</code>、<code>ibus_err</code>、<code>dbus_err</code>（core 內為 <code>i_mem_err</code>、<code>d_mem_err</code>）；對應參數為 0 時忽略，可不接</td></tr>
+<tr><td><code>cpu_m1_lockstep</code></td><td><code>NMI_EN</code>、<code>NMI_CAUSE</code>、<code>BUS_ERR_EN</code>（須與主核相同）</td><td>輸入 <code>nmi_i</code>、<code>ibus_err_i</code>、<code>dbus_err_i</code>；延遲向量 156 → 159 位元</td></tr>
+<tr><td><code>soc_mem_ecc</code></td><td><code>SCRUB</code>(0)</td><td><code>scrub_en_i</code>、<code>scrub_exp_i[3:0]</code>、<code>scrub_pass_o</code></td></tr>
+<tr><td><code>soc_rstgen</code></td><td><code>WDT_ASYNC</code>(0)</td><td><code>safety_evt</code>／<code>safety_clr</code>／<code>safety_flags</code> 改為 16 位元；新增 <code>sys_evt[2:0]</code>、<code>sys_clr</code>、<code>sys_flags</code>；非同步輸入 <code>wdt_arst_req_a_i</code>、<code>wdt_safety_req_a_i</code>、<code>wdt_err_a_i</code></td></tr>
+<tr><td><code>soc_sysctl</code></td><td>—</td><td>見第 3 節；另輸出 <code>safety_cfg_lock_o</code>（供 XIP 等模組鎖定設定）、<code>safety_inj_o[15:0]</code>、<code>safety_irq_o</code></td></tr>
+</table></div>
+<p>NMI 的行為：<code>nmi_i</code> 的上升緣被鎖存，像中斷一樣在指令邊界進入，但不受 <code>mstatus.MIE</code> 與 <code>mie</code> 控制；<code>mepc</code> 為被中斷的 PC，<code>mcause</code> 為 <code>NMI_CAUSE</code>，經 <code>mtvec</code> 進入。進入後到 <code>mret</code> 之前不再接受下一個 NMI。除錯模式中不進入。</p>
+
+<h2>3. 系統控制暫存器（APB slot 7，IPID 0x5359_0101）</h2>
+<div class="tw"><table>
+<tr><th>位移</th><th>名稱</th><th>內容</th></tr>
+<tr><td>0x014</td><td>SAFETY_CTRL</td><td>[0] MAJOR_RST_EN（重置反應的總開關，預設 1）；[4] DBG_IS_ERR（除錯活動視為安全錯誤，預設 0）；[31] LOCK，一次性，鎖住 0x014、0x02C、0x030、0x034、0x038、0x03C、0x050，並強制關閉錯誤注入，直到下次系統重置</td></tr>
+<tr><td>0x018</td><td>SAFETY_STAT</td><td>[7:0] 事件 7..0 的旗標；[31:24] 事件 15..8 的旗標；皆為寫 1 清除、POR 網域。[8] 鎖步比對中；[9] 有鎖步；[10] 有 ECC；[11] 有 NMI；[12] 有掃洗；[18:16] 事件 7 的細節：除錯活動／測試模式／外部請求（寫 1 清除）</td></tr>
+<tr><td>0x030</td><td>SAFETY_EVT_EN</td><td>[15:0] 各事件是否觸發系統重置；預設 0xFFFF</td></tr>
+<tr><td>0x034</td><td>SAFETY_INJ</td><td>[15:0] 各來源的自我測試注入請求（框架；[0]、[1] 未使用）</td></tr>
+<tr><td>0x038</td><td>SAFETY_IE</td><td>[15:0] 各旗標是否送 PLIC 來源 10</td></tr>
+<tr><td>0x03C</td><td>SAFETY_NMI_EN</td><td>[15:0] 各事件是否送 NMI（需 <code>SAFETY_NMI=1</code>）；預設 0</td></tr>
+<tr><td>0x050</td><td>SCRUB_CTRL</td><td>[0] 啟用；[11:8] 間隔指數 n：每 2^(n+4) 拍讀一個字</td></tr>
+<tr><td>0x054</td><td>SCRUB_STAT</td><td>[15:0] 已完成的 SRAM 掃洗圈數</td></tr>
+</table></div>
+<p>事件位元：[0] 鎖步、[1] 記憶體不可更正、[2] 匯流排 parity、[3] XIP、[4] 看門狗、[5] secure、[6] I-cache、[7] 系統完整性、[8] GPIO、[9] Timer。本次只驅動 [0]、[1]、[7]。<br>
+SAFETY_STAT 把 16 個事件旗標拆成 [7:0] 與 [31:24]，是為了不搬動 v1.4 已存在的 [8]–[12] 狀態位元。韌體標頭提供巨集 <code>SOC_SYSCTL_SAFETY_EVT(stat)</code> 還原成事件順序。若整合線偏好另開一個暫存器放 16 個旗標，改動很小。</p>
+
+<h2>4. 需要其他線配合的事項</h2>
+<div class="tw"><table>
+<tr><th>對象</th><th>事項</th></tr>
+<tr><td>整合線</td><td>R10 的 SoC 接線：<code>axil_bridge</code> 與 v1.4 快速路徑要把錯誤回應（含 ECC 的 <code>rerr</code>）送到 <code>ibus_err</code>／<code>dbus_err</code>，並把 <code>BUS_ERR_EN</code> 接到 SoC 參數。合併關卡的 <code>fault</code> 步驟已把新測試 <code>safety_cfg</code> 列為「故意觸發安全錯誤」。資料手冊、IP-XACT、軟體手冊中的 IPID 與暫存器表需重新產生</td></tr>
+<tr><td>periph-b（看門狗）</td><td><code>wdt_rst_o</code>、<code>safety_req_o</code>、<code>wdt_err_o</code> 必須由<b>不受 <code>sys_rst_n</code> 清除</b>的暫存器輸出（POR 重置，或看到重置後自行清除），否則請求會把自己清掉。訊號需無突波。接到 <code>soc_rstgen</code> 的三個 <code>wdt_*_a_i</code> 並設 <code>SAFETY_WDT_ASYNC=1</code>；同步後的安全請求另接 <code>safety_evt[4]</code></td></tr>
+<tr><td>簽核線</td><td><code>WDT_ASYNC=1</code> 時 rstgen 有同時具非同步 set 與 reset 的暫存器，且 set 來自另一個時脈域，需要 CDC／RDC 審查與對應的元件。錯誤腳位在該組態下含組合路徑</td></tr>
+<tr><td>xip</td><td>設定鎖可取用 <code>soc_sysctl.safety_cfg_lock_o</code>（HSR-XIP-04）</td></tr>
+<tr><td>實體線</td><td>39 位元 SRAM／ROM 巨集與 8192 字的 ROM 巨集（HSR-MEM-07）</td></tr>
+<tr><td>formal</td><td>建議新增性質：<code>BUS_ERR_EN=1</code> 時，帶錯誤回應的 load 不寫入暫存器、帶錯誤的取指不退休</td></tr>
+<tr><td>secure</td><td>若除錯認證新增「已解鎖」或 dmactive 輸出，可併入除錯活動旗標</td></tr>
+</table></div>
+
+<h2>5. 驗證證據</h2>
+<div class="tw"><table>
+<tr><th>項目</th><th>結果</th></tr>
+<tr><td><code>cpu_m1_top</code> 與 v1.4 等價（新功能關閉，RV32A=1、PMP=8）</td><td class="p">yosys 循序等價證明通過（7,431 個等價點），對象為 develop ec48d52 的 <code>cpu_m1_top</code></td></tr>
+<tr><td>SoC 測試（16 項，含新增的 <code>safety_cfg</code>）</td><td class="p">10 種組態各 16/16：預設（行為記憶體、巨集模型）、鎖步、ECC+NMI+掃洗、僅腳位、全安全組態、全安全加非同步看門狗參數、全安全加強制預測、全安全加 v1.4 快速路徑、ROM 32 KB。預設組態週期數與 v1.4 相同</td></tr>
+<tr><td>CPU 合併關卡 <code>--quick</code></td><td class="p">20 個步驟全數通過（含 v1.4 新增的快速路徑步驟、強制預測、fault、spec_dir）</td></tr>
+<tr><td>R10 定向測試 <code>dv/regress/legacy/bus_err</code></td><td class="p">通過：load、store、取指、位元組與半字、跨字組指令的第二個字出錯；mcause、mepc、mtval 正確，load 的目的暫存器不變；5 種等待拍數組合；另一次以 <code>BUS_ERR_EN=0</code> 確認輸入被忽略</td></tr>
+<tr><td>R19 單元測試 <code>soc/dv/unit/reset_tb.sv</code></td><td class="p">通過：時脈停止時非同步重置與錯誤腳位生效；時脈恢復後維持 HOLD 拍再同步釋放；原因與旗標保留、可清除；<code>WDT_ASYNC=0</code> 的實例不受影響</td></tr>
+<tr><td>SBY</td><td class="p">ECC 編解碼 E01–E07 通過；鎖步比對器 L01–L08 歸納證明通過</td></tr>
+</table></div>
+
+<h2>6. 已知限制</h2>
+<ul>
+<li>R10 尚未涵蓋 AMO／LR／SC 的各拍（RV32A）。</li>
+<li>R10 目前只有定向測試，尚無 riscv-dv 與形式性質。</li>
+<li>對鎖步不符使用 NMI 反應時，處理常式是在可能已出錯的主核上執行；這個選項比較適合記憶體錯誤與外部請求。</li>
+<li>掃洗器的寫回若與功能寫入撞到同一個字會放棄並於下一輪重讀；掃洗期間功能存取優先，寫回會讓匯流排多等一拍。</li>
+<li>位址折入的殘餘：三個以上位址位元同時錯且恰好線性相依時無法偵測，約為隨機多位元位址錯的 1/64。</li>
+<li>除錯活動設為錯誤且反應為重置時，除錯器一連上就會重置系統，這是量產組態的預期行為。</li>
+</ul>
+</body>
+</html>

@@ -6,7 +6,7 @@
 #   empty macro stand-ins), SRAM and ROM parameter sets. Output: build/lint/soc_mem/
 set -euo pipefail
 cd "$(dirname "$0")/../../../.."   # package root, script-relative
-source tools/env/env.sh >/dev/null   # MAGPIE_ROOT + tech cfg
+source flow/lib/env.sh >/dev/null   # MAGPIE_ROOT + tech cfg
 ROOT=$MAGPIE_ROOT
 IPD=$ROOT/ip/sys/soc_mem
 rc=0

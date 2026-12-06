@@ -17,10 +17,13 @@ ip/bus/axi2apb/rtl/axi2apb.v
 -f ip/periph/apb_i2c/rtl/apb_i2c.f
 -f ip/periph/apb_spi/rtl/apb_spi.f
 -f ip/periph/apb_can/rtl/apb_can.f
+-f ip/periph/xip_qspi/rtl/xip_qspi.f
 soc/rtl/soc_mem.v
 -f ip/sys/soc_mem/rtl/soc_mem_t28.f
 soc/rtl/soc_rstgen.v
 soc/rtl/axi4_to_reg.v
+soc/rtl/soc_mem_fastpath.v
+soc/rtl/soc_icache.v
 soc/rtl/soc_plic.v
 soc/rtl/soc_icg.v
 soc/rtl/soc_sysctl.v

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 WiSilicon. All rights reserved.
 // Magpie_M1A — see LICENSE for terms.
 //
-// fv_csr.sv — block-level proofs on rtl/csr.v with every input free (any sequence of
+// fv_csr.sv — block-level proofs on rtl/csr.v (M1A v2.0 core) with every input free (any sequence of
 // CSR-instruction writes, debug abstract writes, trap entry/exit, debug entry).
 // Unbounded (k-induction) where the property is inductive.
 //   B01 mtvec[1:0] == 0 (direct mode only)      B02 mepc[0] == 0, dpc[0] == 0
@@ -39,14 +39,18 @@ module fv_csr #(
     input wire        irq_external_pulse,
     input wire        mtip,
     input wire        msip,
-    input wire        meip
+    input wire        meip,
+    // v2.0 csr inputs, free like the others
+    input wire        wfi_sleep_i,
+    input wire        nmi_i,
+    input wire        instr_unretire
 );
     reg init = 1'b1;
     always @(posedge clk) init <= 1'b0;
     wire resetn = !init;
 
     wire [31:0] csr_rdata, debug_csr_rdata, dpc_o, mtvec_o, mepc_o, irq_cause;
-    wire        dcsr_step_o, dcsr_ebreakm_o, irq_pending;
+    wire        dcsr_step_o, dcsr_stepie_o, dcsr_ebreakm_o, irq_pending, irq_wake_pending;
     wire        trigger_csr_we, trigger_debug_csr_we;
     wire [11:0] trigger_csr_waddr, trigger_debug_csr_waddr;
     wire [31:0] trigger_csr_wdata, trigger_debug_csr_wdata;
@@ -54,25 +58,25 @@ module fv_csr #(
     wire [ 8*8-1:0] pmp_cfg_o;
 
     csr #(.RV32A(0), .PMP_ENTRIES(PMP_ENTRIES)) u_csr (
-        .clk(clk), .resetn(resetn),
+        .clk(clk), .resetn(resetn), .wfi_sleep_i(wfi_sleep_i), .nmi_i(nmi_i),
         .csr_raddr(csr_raddr), .csr_rdata(csr_rdata),
         .csr_we(csr_we), .csr_waddr(csr_waddr), .csr_op(csr_op),
         .csr_wdata(csr_wdata), .csr_old_val(csr_old_val),
-        .instr_retired(instr_retired),
+        .instr_retired(instr_retired), .instr_unretire(instr_unretire),
         .trap_enter(trap_enter), .trap_pc(trap_pc), .trap_cause(trap_cause), .trap_mtval(trap_mtval),
         .trap_exit(trap_exit),
         .debug_csr_we(debug_csr_we), .debug_csr_waddr(debug_csr_waddr),
         .debug_csr_wdata(debug_csr_wdata), .debug_csr_rdata(debug_csr_rdata),
         .debug_halt_enter(debug_halt_enter), .debug_halt_pc(debug_halt_pc),
         .debug_halt_cause(debug_halt_cause),
-        .dpc_o(dpc_o), .dcsr_step_o(dcsr_step_o), .dcsr_ebreakm_o(dcsr_ebreakm_o),
+        .dpc_o(dpc_o), .dcsr_step_o(dcsr_step_o), .dcsr_stepie_o(dcsr_stepie_o), .dcsr_ebreakm_o(dcsr_ebreakm_o),
         .trigger_csr_rdata(trigger_csr_rdata), .trigger_debug_csr_rdata(trigger_debug_csr_rdata),
         .trigger_csr_we(trigger_csr_we), .trigger_csr_waddr(trigger_csr_waddr),
         .trigger_csr_wdata(trigger_csr_wdata),
         .trigger_debug_csr_we(trigger_debug_csr_we), .trigger_debug_csr_waddr(trigger_debug_csr_waddr),
         .trigger_debug_csr_wdata(trigger_debug_csr_wdata),
         .irq_external_pulse(irq_external_pulse), .mtip(mtip), .msip(msip), .meip(meip),
-        .mtvec_o(mtvec_o), .mepc_o(mepc_o), .irq_pending(irq_pending), .irq_cause(irq_cause),
+        .mtvec_o(mtvec_o), .mepc_o(mepc_o), .irq_pending(irq_pending), .irq_wake_pending(irq_wake_pending), .irq_cause(irq_cause),
         .pmp_addr_o(pmp_addr_o), .pmp_cfg_o(pmp_cfg_o)
     );
 

@@ -9,7 +9,7 @@ mkdir -p "$WORK"
 cd "$WORK"
 trap 'rc=$?; if (( rc != 0 )); then echo "LEGACY_TEST FAIL fv_dbg_resume_stall exit_$rc"; fi' EXIT
 vcs -full64 -sverilog -timescale=1ns/1ns "+incdir+$MAGPIE_ROOT/rtl" ${VCS_EXTRA:-} -top tb $(bash "$MAGPIE_ROOT/dv/regress/legacy/rtl_files.sh") "$SRC/tb.v" -o "$WORK/simv" > compile.log 2>&1
-source "$MAGPIE_ROOT/tools/env/env.sh"
+source "$MAGPIE_ROOT/flow/lib/env.sh"
 magpie_throttle
 "$WORK/simv" +vcs+lic+wait ${SIM_EXTRA:-} | tee sim.log
 grep -q '^PASS:' sim.log

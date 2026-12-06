@@ -12,7 +12,7 @@ ROOT = HERE.parents[3]
 sys.path.insert(0, str(ROOT / 'dv/regress'))
 sys.path.insert(0, str(HERE))
 from spike_commit import parse_spike_commits  # noqa: E402
-sys.path.insert(0, str(ROOT / 'tools/env'))
+sys.path.insert(0, str(ROOT / 'flow/lib'))
 os.environ['MAGPIE_NPROC'] = '64'
 os.environ['MAGPIE_LOAD_FRAC'] = '0.703125'
 from throttle import wait_for_load, DEFAULT_JOBS  # noqa: E402  shared CPU-load throttle

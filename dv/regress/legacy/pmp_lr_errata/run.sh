@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 : "${MAGPIE_ROOT:?}" "${WORK:?}"
-source "$MAGPIE_ROOT/tools/env/env.sh"
+source "$MAGPIE_ROOT/flow/lib/env.sh"
 script="$MAGPIE_ROOT/dv/regress/legacy/pmp_lr_errata/directed.py"
 for n in 4 8; do
   magpie_throttle

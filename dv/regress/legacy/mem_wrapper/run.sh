@@ -3,7 +3,7 @@
 # Copyright (c) 2026 WiSilicon. All rights reserved.
 # Magpie_M1A — see LICENSE for terms.
 set -euo pipefail
-source "$MAGPIE_ROOT/tools/env/env.sh"
+source "$MAGPIE_ROOT/flow/lib/env.sh"
 D="$(cd "$(dirname "$0")" && pwd)"
 cd "$WORK"
 trap 'echo "LEGACY_TEST FAIL mem_wrapper execution"' ERR

@@ -15,7 +15,14 @@ task automatic apb_gpio_regs_check_reset(input logic [31:0] base);
     bus.apb_check(base + 32'h020, 32'hffffffff, 32'hffffffff, "IPOL reset");
     bus.apb_check(base + 32'h024, 32'h00000000, 32'hffffffff, "IBOTH reset");
     bus.apb_check(base + 32'h028, 32'h00000000, 32'hffffffff, "IS reset");
-    bus.apb_check(base + 32'hffc, 32'h47500100, 32'hffffffff, "IPID reset");
+    bus.apb_check(base + 32'h040, 32'h00000000, 32'hffffffff, "SAFE_VAL reset");
+    bus.apb_check(base + 32'h044, 32'h00000000, 32'hffffffff, "SAFE_OE reset");
+    bus.apb_check(base + 32'h048, 32'h00000000, 32'hffffffff, "RB_EN reset");
+    bus.apb_check(base + 32'h04c, 32'h00000010, 32'h0000ffff, "RB_FILT reset");
+    bus.apb_check(base + 32'h050, 32'h00000000, 32'hffffffff, "RB_ERR reset");
+    bus.apb_check(base + 32'h054, 32'h00000000, 32'h00000003, "SFT_CTRL reset");
+    bus.apb_check(base + 32'h058, 32'h00000000, 32'h00000001, "SFT_LOCK reset");
+    bus.apb_check(base + 32'hffc, 32'h47500101, 32'hffffffff, "IPID reset");
 endtask
 
 task automatic apb_gpio_regs_check_rw(input logic [31:0] base);
@@ -79,6 +86,66 @@ task automatic apb_gpio_regs_check_rw(input logic [31:0] base);
     bus.apb_write(base + 32'h024, 32'hffffffff, 4'h1);
     bus.apb_check(base + 32'h024, 32'h000000ff, 32'hffffffff, "IBOTH pstrb");
     bus.apb_write(base + 32'h024, 32'h00000000);  // restore reset value
+    bus.apb_write(base + 32'h040, 32'hffffffff);
+    bus.apb_check(base + 32'h040, 32'hffffffff, 32'hffffffff, "SAFE_VAL rw ffffffff");
+    bus.apb_write(base + 32'h040, 32'ha5a5a5a5);
+    bus.apb_check(base + 32'h040, 32'ha5a5a5a5, 32'hffffffff, "SAFE_VAL rw a5a5a5a5");
+    bus.apb_write(base + 32'h040, 32'h5a5a5a5a);
+    bus.apb_check(base + 32'h040, 32'h5a5a5a5a, 32'hffffffff, "SAFE_VAL rw 5a5a5a5a");
+    bus.apb_write(base + 32'h040, 32'h00000000);
+    bus.apb_check(base + 32'h040, 32'h00000000, 32'hffffffff, "SAFE_VAL rw 00000000");
+    bus.apb_write(base + 32'h040, 32'h0);
+    bus.apb_write(base + 32'h040, 32'hffffffff, 4'h1);
+    bus.apb_check(base + 32'h040, 32'h000000ff, 32'hffffffff, "SAFE_VAL pstrb");
+    bus.apb_write(base + 32'h040, 32'h00000000);  // restore reset value
+    bus.apb_write(base + 32'h044, 32'hffffffff);
+    bus.apb_check(base + 32'h044, 32'hffffffff, 32'hffffffff, "SAFE_OE rw ffffffff");
+    bus.apb_write(base + 32'h044, 32'ha5a5a5a5);
+    bus.apb_check(base + 32'h044, 32'ha5a5a5a5, 32'hffffffff, "SAFE_OE rw a5a5a5a5");
+    bus.apb_write(base + 32'h044, 32'h5a5a5a5a);
+    bus.apb_check(base + 32'h044, 32'h5a5a5a5a, 32'hffffffff, "SAFE_OE rw 5a5a5a5a");
+    bus.apb_write(base + 32'h044, 32'h00000000);
+    bus.apb_check(base + 32'h044, 32'h00000000, 32'hffffffff, "SAFE_OE rw 00000000");
+    bus.apb_write(base + 32'h044, 32'h0);
+    bus.apb_write(base + 32'h044, 32'hffffffff, 4'h1);
+    bus.apb_check(base + 32'h044, 32'h000000ff, 32'hffffffff, "SAFE_OE pstrb");
+    bus.apb_write(base + 32'h044, 32'h00000000);  // restore reset value
+    bus.apb_write(base + 32'h048, 32'hffffffff);
+    bus.apb_check(base + 32'h048, 32'hffffffff, 32'hffffffff, "RB_EN rw ffffffff");
+    bus.apb_write(base + 32'h048, 32'ha5a5a5a5);
+    bus.apb_check(base + 32'h048, 32'ha5a5a5a5, 32'hffffffff, "RB_EN rw a5a5a5a5");
+    bus.apb_write(base + 32'h048, 32'h5a5a5a5a);
+    bus.apb_check(base + 32'h048, 32'h5a5a5a5a, 32'hffffffff, "RB_EN rw 5a5a5a5a");
+    bus.apb_write(base + 32'h048, 32'h00000000);
+    bus.apb_check(base + 32'h048, 32'h00000000, 32'hffffffff, "RB_EN rw 00000000");
+    bus.apb_write(base + 32'h048, 32'h0);
+    bus.apb_write(base + 32'h048, 32'hffffffff, 4'h1);
+    bus.apb_check(base + 32'h048, 32'h000000ff, 32'hffffffff, "RB_EN pstrb");
+    bus.apb_write(base + 32'h048, 32'h00000000);  // restore reset value
+    bus.apb_write(base + 32'h04c, 32'h0000ffff);
+    bus.apb_check(base + 32'h04c, 32'h0000ffff, 32'h0000ffff, "RB_FILT rw ffffffff");
+    bus.apb_write(base + 32'h04c, 32'h0000a5a5);
+    bus.apb_check(base + 32'h04c, 32'h0000a5a5, 32'h0000ffff, "RB_FILT rw a5a5a5a5");
+    bus.apb_write(base + 32'h04c, 32'h00005a5a);
+    bus.apb_check(base + 32'h04c, 32'h00005a5a, 32'h0000ffff, "RB_FILT rw 5a5a5a5a");
+    bus.apb_write(base + 32'h04c, 32'h00000000);
+    bus.apb_check(base + 32'h04c, 32'h00000000, 32'h0000ffff, "RB_FILT rw 00000000");
+    bus.apb_write(base + 32'h04c, 32'h0);
+    bus.apb_write(base + 32'h04c, 32'hffffffff, 4'h1);
+    bus.apb_check(base + 32'h04c, 32'h000000ff, 32'h0000ffff, "RB_FILT pstrb");
+    bus.apb_write(base + 32'h04c, 32'h00000010);  // restore reset value
+    bus.apb_write(base + 32'h054, 32'h00000003);
+    bus.apb_check(base + 32'h054, 32'h00000003, 32'h00000003, "SFT_CTRL rw ffffffff");
+    bus.apb_write(base + 32'h054, 32'h00000001);
+    bus.apb_check(base + 32'h054, 32'h00000001, 32'h00000003, "SFT_CTRL rw a5a5a5a5");
+    bus.apb_write(base + 32'h054, 32'h00000002);
+    bus.apb_check(base + 32'h054, 32'h00000002, 32'h00000003, "SFT_CTRL rw 5a5a5a5a");
+    bus.apb_write(base + 32'h054, 32'h00000000);
+    bus.apb_check(base + 32'h054, 32'h00000000, 32'h00000003, "SFT_CTRL rw 00000000");
+    bus.apb_write(base + 32'h054, 32'h0);
+    bus.apb_write(base + 32'h054, 32'hffffffff, 4'h1);
+    bus.apb_check(base + 32'h054, 32'h00000003, 32'h00000003, "SFT_CTRL pstrb");
+    bus.apb_write(base + 32'h054, 32'h00000000);  // restore reset value
 endtask
 
 task automatic apb_gpio_regs_check_decode(input logic [31:0] base);
@@ -105,6 +172,22 @@ task automatic apb_gpio_regs_check_decode(input logic [31:0] base);
     if (bus.last_slverr) begin bus.err_cnt++; $display("[REGS] IBOTH: unexpected PSLVERR"); end
     bus.apb_read(base + 32'h028, d); bus.chk_cnt++;
     if (bus.last_slverr) begin bus.err_cnt++; $display("[REGS] IS: unexpected PSLVERR"); end
+    bus.apb_read(base + 32'h040, d); bus.chk_cnt++;
+    if (bus.last_slverr) begin bus.err_cnt++; $display("[REGS] SAFE_VAL: unexpected PSLVERR"); end
+    bus.apb_read(base + 32'h044, d); bus.chk_cnt++;
+    if (bus.last_slverr) begin bus.err_cnt++; $display("[REGS] SAFE_OE: unexpected PSLVERR"); end
+    bus.apb_read(base + 32'h048, d); bus.chk_cnt++;
+    if (bus.last_slverr) begin bus.err_cnt++; $display("[REGS] RB_EN: unexpected PSLVERR"); end
+    bus.apb_read(base + 32'h04c, d); bus.chk_cnt++;
+    if (bus.last_slverr) begin bus.err_cnt++; $display("[REGS] RB_FILT: unexpected PSLVERR"); end
+    bus.apb_read(base + 32'h050, d); bus.chk_cnt++;
+    if (bus.last_slverr) begin bus.err_cnt++; $display("[REGS] RB_ERR: unexpected PSLVERR"); end
+    bus.apb_read(base + 32'h054, d); bus.chk_cnt++;
+    if (bus.last_slverr) begin bus.err_cnt++; $display("[REGS] SFT_CTRL: unexpected PSLVERR"); end
+    bus.apb_read(base + 32'h058, d); bus.chk_cnt++;
+    if (bus.last_slverr) begin bus.err_cnt++; $display("[REGS] SFT_LOCK: unexpected PSLVERR"); end
+    bus.apb_read(base + 32'h05c, d); bus.chk_cnt++;
+    if (bus.last_slverr) begin bus.err_cnt++; $display("[REGS] SFT_STAT: unexpected PSLVERR"); end
     bus.apb_read(base + 32'hffc, d); bus.chk_cnt++;
     if (bus.last_slverr) begin bus.err_cnt++; $display("[REGS] IPID: unexpected PSLVERR"); end
     bus.apb_read(base + 32'h02c, d); bus.chk_cnt++;

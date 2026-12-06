@@ -5,11 +5,11 @@
 Run from the repository root:
 
 ```sh
-source tools/env/env.sh
+source flow/lib/env.sh
 make -C dv/regress all
 ```
 
-Requires VCS, `patch`, Python 3.12, and the RISC-V GCC/binutils and Spike in `tools/env/env.sh`. Obtain the pinned upstream suite once:
+Requires VCS, `patch`, Python 3.12, and the RISC-V GCC/binutils and Spike in `flow/lib/env.sh`. Obtain the pinned upstream suite once:
 
 ```sh
 export ARCH_TEST="$MAGPIE_ROOT/build/deps/riscv-arch-test"

@@ -1,0 +1,321 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+     Copyright (c) 2026 WiSilicon. All rights reserved. Magpie_M1A — see LICENSE for terms. -->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magpie_M1A CPU Datasheet</title>
+<meta name="magpie:doc" content="datasheet">
+<meta name="magpie:ip" content="cpu_m1a">
+<meta name="magpie:version" content="2.0">
+<style>
+:root{--bg:#ffffff;--fg:#1b2026;--muted:#5b6672;--line:#d6dbe0;--panel:#f5f7f8;--accent:#0f6e6a;
+--ok:#2d7a3a;--okbg:#e3f2e5;--warn:#a45a00;--warnbg:#fbefdc;--bad:#b0322b;--badbg:#f8e4e2}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--fg:#e4e8ec;--muted:#9aa5b0;--line:#2e3740;--panel:#1b2127;
+--accent:#4cc2b9;--ok:#6fcf7e;--okbg:#173320;--warn:#f0a94a;--warnbg:#3a2a12;--bad:#f07a72;--badbg:#3d1c1a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.65 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:28px 16px 64px}
+header{border-bottom:2px solid var(--accent);padding-bottom:14px;margin-bottom:6px}
+.brand{font:600 12px/1 Consolas,monospace;letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+h1{font-size:28px;margin:6px 0 2px}
+.sub{color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--muted);margin-top:8px}
+h2{font-size:18px;margin:34px 0 10px;padding-top:6px;border-top:1px solid var(--line)}
+h2 .n{color:var(--accent);font-family:Consolas,monospace;margin-right:8px}
+h3{font-size:15px;margin:20px 0 6px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--panel);color:var(--muted);font-size:12px;letter-spacing:.03em}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:5px;margin:8px 0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+code,pre{font-family:Consolas,"IBM Plex Mono",monospace;font-size:.9em}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:10px;overflow-x:auto}
+.chip{display:inline-block;font-size:11.5px;font-weight:700;padding:0 8px;border-radius:10px;line-height:20px}
+.ok{background:var(--okbg);color:var(--ok)}.warn{background:var(--warnbg);color:var(--warn)}.bad{background:var(--badbg);color:var(--bad)}
+.feat{columns:2 320px;padding-left:18px}
+.fig{border:1px solid var(--line);border-radius:5px;padding:10px;overflow-x:auto;background:var(--panel)}
+.fig svg{display:block;width:100%;height:auto;min-width:700px}
+.fig svg .box{fill:var(--bg);stroke:var(--fg);stroke-width:1.3}
+.fig svg .hi{fill:var(--okbg);stroke:var(--accent);stroke-width:1.5}
+.fig svg text{fill:var(--fg);font:13px system-ui,sans-serif}
+.fig svg .s{fill:var(--muted);font-size:11px}
+.fig svg .ln{stroke:var(--fg);stroke-width:1.5;fill:none}
+.cap{font-size:12px;color:var(--muted);margin-top:4px}
+.note{background:var(--warnbg);border-radius:4px;padding:10px 14px}
+@media print{h2{break-after:avoid}.tw,.fig{break-inside:avoid}}
+</style>
+</head>
+<body><main>
+<p class="note">Experimental project: the user decides at the end whether to redo this item.</p>
+
+
+<header>
+  <div class="brand">Magpie_M1A · Datasheet</div>
+  <h1>Magpie_M1A CPU</h1>
+  <div class="sub">32-bit RISC-V 處理器核：RV32IMC + Zba/Zbb/Zbs + Zicond，3 級 in-order 管線（F / X / W），M-mode，可選雙核鎖步（DCLS），對 Spike 逐指令 lockstep 驗證。</div>
+  <div class="meta">
+    <span>design_id <code>cpu_m1a</code></span>
+    <span>version 2.0（3-stage core，MIMPID 0x0002_0000）</span>
+    <span>RTL fingerprint <code>7c8ef4a2ee40</code></span>
+    <span>date 2026-12-06</span>
+    <span>status <span class="chip warn">draft</span></span>
+  </div>
+</header>
+
+<section id="overview">
+<h2><span class="n">1</span>概述與特色</h2>
+<p>Magpie_M1A 是給嵌入式控制、IoT 與 MCU 類 SoC 使用的小型 RISC-V 核。原生匯流排是 Harvard 架構的管線化指令與資料埠（req / gnt，回應依序返回，OBI 風格），可直接接 TCM，或經內附的 adapter 與橋接成 AXI4-Lite 接上系統互連。在參考 SoC 中 CPU I/D 與 DM SBA 共用互連。<!-- soc/rtl/magpie_soc_top.v:189-210,254-257 --></p>
+<ul class="feat">
+  <li>ISA：RV32I、M、C、Zba、Zbb、Zbs、Zicond、Zicsr、Zifencei；A 為建置選項</li>
+  <li>3 級 in-order 管線（F / X / W）：解耦取指佇列（4 entries），X 級完成解碼、執行、分支解析與記憶體請求，W 級接收記憶體回應並寫回</li>
+  <li>全相聯 BTB（預設 16 項）+ return address stack；預測正確的 taken 分支無 bubble；RV32C 在 F 級展開</li>
+  <li>Pipelined 乘法器：latency 2、throughput 1；iterative 除法器</li>
+  <li>M-mode；PMP 為建置選項（0 / 4 / 8 entries，ADR-0024）</li>
+  <li>RISC-V Debug：DM/DTM（JTAG）、4 個 trigger（硬體斷點）</li>
+  <li>中斷：外部（PLIC）、timer 與 software（CLINT），優先序 MEI &gt; MSI &gt; MTI</li>
+  <li>可選雙核鎖步（<code>cpu_m1_dcls_top</code>，<code>LOCKSTEP=1</code>）：shadow 核延遲 1–3 拍執行，比較器輸出錯誤旗標；屬安全機制選項，本版不宣稱任何功能安全認證</li>
+  <li>可選精確匯流排錯誤（<code>BUS_ERR_EN</code>）與 NMI（<code>NMI_EN</code>）</li>
+  <li>Commit trace 介面，供 lockstep 驗證</li>
+</ul>
+</section>
+
+<section id="block-diagram">
+<h2><span class="n">2</span>方塊圖</h2>
+<div class="fig">
+<svg viewBox="0 0 860 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Magpie_M1A CPU pipeline block diagram">
+  <rect class="hi" x="20" y="40" width="170" height="150" rx="4"/>
+  <text x="105" y="62" text-anchor="middle">F</text>
+  <text class="s" x="105" y="86" text-anchor="middle">PC / BTB / RAS</text>
+  <text class="s" x="105" y="104" text-anchor="middle">RV32C decompress</text>
+  <text class="s" x="105" y="122" text-anchor="middle">fetch queue (4)</text>
+  <rect class="hi" x="220" y="40" width="170" height="150" rx="4"/>
+  <text x="305" y="62" text-anchor="middle">X（解碼）</text>
+  <text class="s" x="305" y="86" text-anchor="middle">decode (idu)</text>
+  <text class="s" x="305" y="104" text-anchor="middle">regfile 31×32</text>
+  <text class="s" x="305" y="122" text-anchor="middle">forwarding, CSR</text>
+  <rect class="hi" x="420" y="40" width="200" height="150" rx="4"/>
+  <text x="520" y="62" text-anchor="middle">X（執行）</text>
+  <text class="s" x="520" y="86" text-anchor="middle">ALU · BMU (Zb*/Zicond)</text>
+  <text class="s" x="520" y="104" text-anchor="middle">MUL (2/1) · DIV (iter.)</text>
+  <text class="s" x="520" y="122" text-anchor="middle">LSU 請求 · PMP · redirect</text>
+  <rect class="hi" x="650" y="40" width="170" height="150" rx="4"/>
+  <text x="735" y="62" text-anchor="middle">W</text>
+  <text class="s" x="735" y="86" text-anchor="middle">load / MUL result, regfile write</text>
+  <text class="s" x="735" y="104" text-anchor="middle">trap / IRQ / debug entry</text>
+  <text class="s" x="735" y="122" text-anchor="middle">commit trace</text>
+  <path class="ln" d="M190 115 H220 M390 115 H420 M620 115 H650"/>
+  <rect class="box" x="20" y="210" width="170" height="36" rx="4"/><text x="105" y="233" text-anchor="middle">ibus（指令）</text>
+  <rect class="box" x="420" y="210" width="200" height="36" rx="4"/><text x="520" y="233" text-anchor="middle">dbus（資料）</text>
+  <path class="ln" d="M105 190 V210 M520 190 V210"/>
+  <rect class="box" x="650" y="210" width="170" height="36" rx="4"/><text x="735" y="233" text-anchor="middle">IRQ / Debug / trigger</text>
+  <path class="ln" d="M735 190 V210"/>
+</svg>
+</div>
+<div class="cap">圖 1. 管線結構（X 級在圖中分成解碼與執行兩框，實際為同一級）。單一時脈域 <code>clk</code>。</div>
+</section>
+
+<section id="interfaces">
+<h2><span class="n">3</span>介面與腳位</h2>
+<p>頂層 <code>cpu_m1_top</code>（原生匯流排）。AXI4-Lite 版本為 <code>cpu_m1_axil_top</code>（M_AXI_I 唯讀、M_AXI_D 讀寫）。</p>
+<div class="tw"><table>
+<tr><th>訊號</th><th>方向</th><th class="num">寬度</th><th>時脈域</th><th>說明</th></tr>
+<tr><td><code>clk</code></td><td>in</td><td class="num">1</td><td>—</td><td>核心時脈</td></tr>
+<tr><td><code>resetn</code></td><td>in</td><td class="num">1</td><td>clk</td><td>低態有效，同步釋放</td></tr>
+<!-- rtl/cpu_m1_top.v:36-61,104-105; rtl/cpu_m1_axil_top.v:17-28,85 -->
+<tr><td><code>reset_pc[31:0]</code></td><td>in</td><td class="num">32</td><td>clk</td><td>resetn 為低時每個上升緣取樣的開機位址；兩種頂層皆有</td></tr>
+<tr><td><code>core_wfi</code></td><td>out</td><td class="num">1</td><td>clk</td><td>睡眠且無喚醒條件時為 1；喚醒條件可組合地使其為 0；兩種頂層皆有</td></tr>
+<tr><td><code>trap</code></td><td>out</td><td class="num">1</td><td>clk</td><td>致命停止狀態指示（除錯用）</td></tr>
+<tr><td><code>ibus_req / ibus_addr / ibus_gnt</code></td><td>out/out/in</td><td class="num">1/32/1</td><td>clk</td><td>取指請求；<code>req &amp;&amp; gnt</code> 的上升緣接受一筆請求，未接受前 req 與位址保持</td></tr>
+<tr><td><code>ibus_ready / ibus_rdata / ibus_err</code></td><td>in</td><td class="num">1/32/1</td><td>clk</td><td>依序回應，最早在接受後下一拍；<code>ibus_err</code> 僅 <code>BUS_ERR_EN=1</code> 時使用</td></tr>
+<tr><td><code>dbus_req / addr / we / wstrb / wdata</code></td><td>out</td><td class="num">1/32/1/4/32</td><td>clk</td><td>資料存取請求；讀取時 wstrb = 0；未接受前全部保持</td></tr>
+<tr><td><code>dbus_gnt</code></td><td>in</td><td class="num">1</td><td>clk</td><td><strong>v2.0 新增</strong>：資料請求接受。從屬端每拍都能接受時可接 1</td></tr>
+<tr><td><code>dbus_ready / dbus_rdata / dbus_err</code></td><td>in</td><td class="num">1/32/1</td><td>clk</td><td>讀寫皆有依序回應；讀資料隨 ready 取樣；<code>dbus_err</code> 僅 <code>BUS_ERR_EN=1</code> 時使用</td></tr>
+<tr><td><code>nmi_i</code></td><td>in</td><td class="num">1</td><td>clk</td><td>不可遮蔽中斷，僅 <code>NMI_EN=1</code> 時使用</td></tr>
+<tr><td><code>meip / mtip / msip</code></td><td>in</td><td class="num">1/1/1</td><td>clk</td><td>外部、timer、software 中斷（level）</td></tr>
+<tr><td><code>irq_external_pulse</code></td><td>in</td><td class="num">1</td><td>clk</td><td>舊版脈衝式外部中斷，SoC 不用時接 0</td></tr>
+<tr><td><code>dm_halt_req / dm_resume_req</code></td><td>in</td><td class="num">1/1</td><td>clk</td><td>來自 Debug Module</td></tr>
+<tr><td><code>dm_hart_halted / debug_mode</code></td><td>out</td><td class="num">1/1</td><td>clk</td><td>debug 狀態；SoC 用 debug_mode 暫停 Timer/WDT</td></tr>
+<tr><td><code>dm_acc_*</code></td><td>in/out</td><td class="num">—</td><td>clk</td><td>Debug abstract register access（GPR/CSR）</td></tr>
+<tr><td><code>dbg_pc / dbg_instr / dbg_state</code></td><td>out</td><td class="num">32/32/3</td><td>clk</td><td>觀察用，非功能介面</td></tr>
+<tr><td><code>bp_pred_*_o / bp_ext_*_i</code></td><td>out/in</td><td class="num">—</td><td>clk</td><td>鎖步用的預測輸出／輸入；不使用鎖步時 <code>bp_ext_*</code> 接 0、<code>bp_pred_*</code> 不接</td></tr>
+</table></div>
+<p><strong>從 v1.x 移轉</strong>：v2.0 的匯流排由「req 保持到 ready」改為 req / gnt 加依序回應。保留舊式從屬端的整合者可用內附的 <code>ibus_pipe2legacy</code> / <code>dbus_pipe2legacy</code>（<code>cpu_m1_axil_top</code> 與參考 SoC 的非快速路徑都這樣接）。新增 <code>dbus_gnt</code> 腳位；參數 <code>BTB_WAYS</code>、<code>BTB_TAG_BITS</code>、<code>BTB_ALLOC_ON_TAKEN</code>、<code>FETCH_*</code> 已移除，<code>BTB_ENTRIES</code> 保留。</p>
+<p>雙核鎖步頂層 <code>cpu_m1_dcls_top</code> 的腳位與 <code>cpu_m1_top</code> 相同，另有 <code>clk_free</code>、<code>clk_en</code>、<code>shadow_clk</code>、<code>shadow_clk_en</code>、<code>test_mode_i</code>、<code>lockstep_selftest_i</code>、<code>lockstep_err_clr_i</code>、<code>lockstep_cmp_en_o</code>、<code>lockstep_err_o[1:0]</code>（2'b01 = 無錯誤）、<code>lockstep_err_pulse_o</code>；<code>LOCKSTEP=0</code> 時這些輸出為閒置值。</p>
+</section>
+
+<section id="parameters">
+<h2><span class="n">4</span>參數</h2>
+<div class="tw"><table>
+<tr><th>參數</th><th>預設</th><th>合法範圍</th><th>說明 / 影響</th></tr>
+<tr><td><code>RESET_PC</code></td><td><code>32'h0000_0000</code></td><td>任意 4-byte 對齊位址</td><td>core 參數；兩種 wrapper 啟用 reset_pc 腳位，必須將腳位接至所需向量，參數不會替代未連接的腳位</td></tr>
+<tr><td><code>MIMPID</code></td><td><code>0x0002_0000</code></td><td>32 位元</td><td>唯讀實作版本識別值（主版號 &lt;&lt; 16 | 次版號 &lt;&lt; 8）；v2.0 = 0x0002_0000（v1.x 為 0x0001_0300）</td></tr>
+<tr><td><code>RV32A</code></td><td>0</td><td>0, 1</td><td>1 = 加入 A 擴充（AMO、LR/SC）與 misa.A；增加 LSU 與解碼面積</td></tr>
+<tr><td><code>PMP_ENTRIES</code></td><td>0</td><td>0、4、8</td><td>PMP 區段數（ADR-0024；RTL 上限 8）；0 時 PMP 邏輯被移除。其他值在 elaboration 報錯。</td></tr>
+<tr><td><code>PMP_GRANULARITY</code></td><td>0</td><td>0–10</td><td>PMP 粒度參數；範圍外 elaboration 報錯。</td></tr>
+<tr><td><code>BTB_ENTRIES</code></td><td>16</td><td>&ge; 1</td><td>全相聯 BTB 項數</td></tr>
+<tr><td><code>BUS_ERR_EN</code></td><td>0</td><td>0, 1</td><td>1 = <code>ibus_err</code> / <code>dbus_err</code> 產生精確 access fault；0 時這兩個輸入被忽略</td></tr>
+<tr><td><code>NMI_EN</code> / <code>NMI_CAUSE</code></td><td>0 / <code>0x8000_0010</code></td><td>0, 1 / 32 位元</td><td>1 = <code>nmi_i</code> 為不可遮蔽中斷，mcause 取 NMI_CAUSE</td></tr>
+<tr><td><code>LOCKSTEP</code> / <code>LOCKSTEP_OFFSET</code> / <code>SHADOW_BP</code></td><td>0 / 2 / 0</td><td>0, 1 / 1–3 / 0, 1</td><td>僅 <code>cpu_m1_dcls_top</code>：鎖步開關、shadow 延遲拍數、shadow 是否自建 BTB</td></tr>
+<!-- rtl/cpu_m1_top.v:36-40,174-185; rtl/csr.v:161-188 -->
+</table></div>
+</section>
+
+<section id="registers">
+<h2><span class="n">5</span>暫存器摘要（CSR）</h2>
+<p>CSR 指令存取未實作位址，或實際寫入位址編碼 [11:10]=11 的唯讀 CSR，產生 illegal instruction；CSRRS/CSRRC 的來源為 x0（立即數為 0）時不寫入。0x7B0–0x7B3 僅 Debug Mode 可由 CSR 指令存取。下列常數零及 PMP 保留位址是 RTL 接受的位址，與未實作位址不同。</p>
+<!-- rtl/core.v:907-936; rtl/csr.v:194-215,237-248,294-334,404-428,440-490; rtl/trigger.v:54,137-149,206-211; rtl/def.vh:175-205 -->
+<div class="tw"><table><tr><th>位址</th><th>名稱</th><th>存取</th><th>重置值</th><th>說明</th></tr>
+<tr><td>0x300</td><td>mstatus</td><td>RW</td><td>0x0000_1800</td><td>MIE、MPIE；MPP=M</td></tr>
+<tr><td>0x301</td><td>misa</td><td>常數，寫入忽略</td><td>0x4000_1106（RV32A=0）</td><td>RV32A=1 時 bit 0 為 1</td></tr>
+<tr><td>0x304 / 0x305</td><td>mie / mtvec</td><td>RW</td><td>0 / 0</td><td>mtvec direct</td></tr>
+<tr><td>0x310</td><td>mstatush</td><td>RW，常數零</td><td>0</td><td>寫入忽略</td></tr>
+<tr><td>0x320</td><td>mcountinhibit</td><td>RW</td><td>0</td><td>實作 CY、IR</td></tr>
+<tr><td>0x323–0x33F</td><td>mhpmevent3–31</td><td>RW，常數零</td><td>0</td><td>寫入忽略</td></tr>
+<tr><td>0x340–0x343</td><td>mscratch / mepc / mcause / mtval</td><td>RW</td><td>各 0</td><td>mepc bit 0 為 0</td></tr>
+<tr><td>0x344</td><td>mip</td><td>讀取輸入，寫入忽略</td><td>依中斷輸入</td><td>MEIP、MTIP、MSIP</td></tr>
+<tr><td>0x3A0–0x3AF</td><td>pmpcfg</td><td>RW</td><td>0</td><td>僅 0x3A0（4/8 entries）、0x3A1（8 entries）有效，其餘讀 0 寫忽略</td></tr>
+<tr><td>0x3B0–0x3EF</td><td>pmpaddr</td><td>RW</td><td>0</td><td>僅啟用的 entry 0–7 有效，其餘讀 0 寫忽略</td></tr>
+<tr><td>0x7A0–0x7A2</td><td>tselect / tdata1 / tdata2</td><td>RW</td><td>各 0</td><td>四組 trigger</td></tr>
+<tr><td>0x7A3 / 0x7A4</td><td>tdata3 / tinfo</td><td>寫入忽略</td><td>0 / 0x40</td><td>tdata3 常數零；tinfo 表示 mcontrol6</td></tr>
+<tr><td>0x7B0</td><td>dcsr</td><td>RW，Debug</td><td>0x4000_0003</td><td>step、stepie、ebreakm、cause</td></tr>
+<tr><td>0x7B1–0x7B3</td><td>dpc / dscratch0 / dscratch1</td><td>RW，Debug</td><td>各 0</td><td>dpc bit 0 為 0</td></tr>
+<tr><td>0xB00 / 0xB80 / 0xB02 / 0xB82</td><td>mcycle / mcycleh / minstret / minstreth</td><td>RW</td><td>各 0</td><td>64-bit 計數器</td></tr>
+<tr><td>0xB03–0xB1F / 0xB83–0xB9F</td><td>mhpmcounter3–31 / 高半部</td><td>RW，常數零</td><td>0</td><td>寫入忽略</td></tr>
+<tr><td>0xC00 / 0xC80 / 0xC02 / 0xC82</td><td>cycle / cycleh / instret / instreth</td><td>RO</td><td>各 0</td><td>machine 計數器別名</td></tr>
+<tr><td>0xF11 / 0xF12 / 0xF14 / 0xF15</td><td>mvendorid / marchid / mhartid / mconfigptr</td><td>RO</td><td>各 0</td><td>常數零</td></tr>
+<tr><td>0xF13</td><td>mimpid</td><td>RO</td><td>0x0002_0000</td><td>MIMPID 參數</td></tr></table></div>
+</section>
+
+<section id="operation">
+<h2><span class="n">6</span>功能說明與操作流程</h2>
+<h3>重置與開機</h3>
+<p>resetn 釋放後從重置期間取樣的 <code>reset_pc</code> 取指。中斷預設關閉；韌體設定 mtvec、mie，再設 mstatus.MIE。</p>
+<pre>/* 開啟 machine timer 與外部中斷 */
+extern void trap_entry(void);
+asm volatile("csrw mtvec, %0" :: "r"(trap_entry));
+asm volatile("csrs mie, %0"   :: "r"((1u &lt;&lt; 11) | (1u &lt;&lt; 7)));
+asm volatile("csrsi mstatus, 8");</pre>
+<h3>例外與中斷</h3>
+<p>同步例外（illegal、ecall、ebreak、misaligned load/store、PMP fault）皆為精確例外：mepc 指向出錯指令，mcause 依規格編碼。中斷在指令邊界進入，優先序 MEI &gt; MSI &gt; MTI。<code>mret</code> 回到 mepc 並還原 MIE。</p>
+<!-- rtl/core.v:143-146,933-936,1141-1152,1374-1377,1753-1769; rtl/csr.v:599-607 -->
+<h3>WFI、除錯與原子指令</h3><p>WFI 為合法 M-mode 指令；已 pending 且 mie 對應位元啟用的中斷（不受 mstatus.MIE 影響），或 debug halt 請求喚醒。Debug Mode 或單步時 WFI 為 NOP。睡眠且無喚醒時 core_wfi 為 1，喚醒條件可在時脈恢復前使其下降。</p><p>Debug cause 優先序為 trigger &gt; ebreak &gt; haltreq &gt; step（本實作無 resethaltreq）；ebreak 的 dpc 指向該指令。單步期間 stepie=0 遮蔽中斷，stepie=1 允許依正常中斷條件進入。RV32A 啟用時，AMO 在 X 級等較舊的 W 指令完成後才發出讀取，再於回應後寫回；確保較舊 trap 或 halt 先解決。</p>
+<h3>管線特性</h3>
+<ul>
+<li>ALU 結果在 X 級可直接 forward；load 與 MUL 結果在 W 出現的那一拍不 forward，緊接的相依指令等一拍（load-use 1，與 Ibex 相同）。</li>
+<li>MUL 結果在 W 級寫回；DIV 為 iterative，期間 X 級 stall。</li>
+<li>分支、跳躍在 X 級解析並立即 redirect 取指；預測正確的 taken 分支沒有 bubble。</li>
+<li><code>fence.i</code> 清空取指佇列並重新取指（核心沒有 I-cache；SoC 的 I-cache 由 SoC 處理）。</li>
+</ul>
+</section>
+
+<section id="timing">
+<h2><span class="n">7</span>時序</h2>
+<div class="tw"><table>
+<tr><th>項目</th><th>週期</th><th>備註</th></tr>
+<tr><td>ALU / Zb* / Zicond</td><td>1</td><td>結果在 X 級 forward 給下一指令</td></tr>
+<tr><td>Load-use</td><td>+1 stall</td><td>記憶體 0 wait state 時</td></tr>
+<tr><td>MUL / MULH*</td><td>throughput 1；相依指令緊接時 +1</td><td>結果在 W 級寫回</td></tr>
+<tr><td>DIV / REM</td><td>iterative（約 32+ 週期）</td><td>期間管線 stall</td></tr>
+<tr><td>匯流排存取</td><td>req / gnt 接受，下一拍起依序回應</td><td>資料埠最多 2 筆未回應、取指最多 4 筆；經 pipe2legacy adapter 時一次一筆</td></tr>
+</table></div>
+<!-- rtl/cpu_m1_top.v:119-150,153-169; rtl/lsu.v:59-81 -->
+<p>請求在 <code>req &amp;&amp; gnt</code> 的上升緣被接受；接受前 req、位址、we、wstrb、wdata 保持不變。每個 <code>ready</code> 依序回應最舊的未回應請求（讀與寫都有回應），最早在接受後的下一拍；同一拍可接受新請求並回應舊請求。D 埠讀取時 wstrb = 0；wstrb bit i 對應 wdata[8i+7:8i]；SB 資料複製至四個 byte、SH 資料複製至兩個 halfword。</p>
+<p>效能（v2.0 3-stage core，週期量測）：CoreMark/MHz <strong>2.951</strong>（-O2）／<strong>3.199</strong>（Ibex 旗標組），核心接 1 拍同步記憶體模型（同一 binary、同一記憶體模型下 Ibex maxperf 為 2.845 / 3.130）；全功能組態（RV32A、PMP、debug、NMI、bus error、DCLS）與功能全關的週期數完全相同。v2.0 SoC 層 CoreMark 矩陣未重量測，SoC datasheet 第 7 節的矩陣為 v1.4 參考值。Dhrystone 未量測。</p>
+</section>
+
+<section id="clock-reset-irq">
+<h2><span class="n">8</span>時脈、重置與中斷</h2>
+<ul>
+  <li>時脈：單一時脈 <code>clk</code>，無內部閘控（SoC 以 <code>core_wfi</code> 在外部閘控）。DCLS 版本另有 <code>clk_free</code> 與 <code>shadow_clk</code>，見第 3 節。</li>
+  <li>重置：<code>resetn</code> 低態有效、同步取樣；重置後 PC = 取樣的 reset_pc，CSR 為上表重置值，暫存器檔不清除（x0 恆為 0）。</li>
+  <li>中斷：<code>meip</code>、<code>mtip</code>、<code>msip</code> 為 level，需由來源端（PLIC/CLINT）維持到軟體清除。在 v2 SoC 中，meip 來自 soc_plic（source 1–8）。</li>
+</ul>
+</section>
+
+<section id="ppa">
+<h2><span class="n">9</span>PPA（含條件）</h2>
+<div class="tw"><table>
+<tr><th>項目</th><th class="num">數值</th><th>條件</th><th>來源</th><th>狀態</th></tr>
+<tr><td><strong>設計目標</strong></td><td class="num"><strong>500 MHz（2.0 ns）</strong></td><td>全 SVT、SS 0.81 V / 125 °C（Hans 2026-11-26 決定）</td><td>—</td><td><span class="chip ok">目標</span></td></tr>
+<tr><td colspan="5"><strong>v2.0（3-stage core，RTL fingerprint 7c8ef4a2ee40，2026-12-06）</strong></td></tr>
+<tr><td>合成（pre-layout）</td><td class="num">cpu_m1_top 1.50 ns：WNS −0.237 ns；≈ 64.3 kGE；4,042 flops</td><td>DC compile_ultra，28 nm SVT，SS 0.81 V 125 °C，預設組態；Formality RTL→網表 PASS（4,258 點）</td><td><code>docs/html/reports/signoff_formality_v2.0.html</code></td><td><span class="chip warn">合成估計</span></td></tr>
+<tr><td>合成（pre-layout）</td><td class="num">cpu_m1_dcls_top（LOCKSTEP=1）1.50 ns：WNS −0.102 ns；≈ 112.9 kGE；8,187 flops</td><td>同上；Formality PASS（8,336 點）</td><td>同上</td><td><span class="chip warn">合成估計</span></td></tr>
+<tr><td>頻率</td><td class="num">設計目標 500 MHz（2.0 ns）</td><td>SoC 全功能組態在 2.0 ns 合成 WNS 0（SS 0.81 V −40 °C + 5% derate，LVT 上限 10%，見 SoC datasheet 第 9 節）；核心層 AMO 讀資料→AMO 新值路徑約 627 MHz 為限制</td><td>SoC datasheet 第 9 節</td><td><span class="chip warn">合成估計，未經 post-route 簽核</span></td></tr>
+<tr><td>簽核</td><td class="num">Formality、SpyGlass、SBY</td><td>見 <code>docs/html/reports/signoff_*_v2.0.html</code></td><td><code>tools/check_signoff.py</code></td><td><span class="chip ok">見報告</span></td></tr>
+<tr><td colspan="5">v2.0 沒有做 APR、post-route STA 或功耗簽核。以下為 4-stage v1.x 的歷史數字，僅供參考，不適用於 v2.0。</td></tr>
+<tr><td colspan="5"><strong>v1.4（4-stage，參考；RTL 與 develop 1cd3b06 同源；簽核基準 lane/signoff-v14 aeb2c68，2026-11-29）</strong></td></tr>
+<tr><td>合成（pre-layout）</td><td class="num">cpu_m1_top 1.50 ns：WNS −0.122 ns（I2O），reg2reg 0.000；面積 23,381 µm²（≈ 61.9 kGE）；4,345 flops</td><td>DC X-2025.06-SP3 compile_ultra，STDCELL_SVT，SS 0.81 V 125 °C，預設組態（RV32A=0、PMP=0）；面積小於 v1.3b 是因 BTB 預設由 64 項 2-way 縮為 16 項直接映射（ADR-0031：u_cpu 30,591 → 21,487 µm² @2.0 ns）</td><td><code>build/signoff/syn/cpu_v14b/syn/</code>（signoff 線）</td><td><span class="chip warn">trial</span></td></tr>
+<tr><td>簽核</td><td class="num">Formality RTL→網表 PASS；SBY：csr_blk、pmp_ref、APB、ecc_codec、lockstep_cmp prove PASS，core 三組態 bounded（深度 20 / 18 / 16）PASS；debug 回歸 26/26；SpyGlass 僅餘 rfu.v:47 SYNTH_5143（REPORT）</td><td>OSS CAD Suite 2026-11-26；完整 merge gate 通過</td><td><code>build/signoff/syn/cpu_v14b/lec/</code>、<code>build/formal/fpv/v14b/summary.tsv</code></td><td><span class="chip ok">PASS</span></td></tr>
+<tr><td colspan="5">v1.4 沒有重跑 post-route sign-off；v1.3a.2 的實體數字如下，僅供參考。</td></tr>
+<tr><td colspan="5"><strong>SoC 實體 sign-off（v1.3a.2 netlist，APR route + PrimeTime，2026-11-27）</strong></td></tr>
+<tr><td>功耗（CPU 核）</td><td class="num">1.74 mW @ 500 MHz（約 3.5 µW/MHz）</td><td>TT 25 °C；SAIF 向量功耗（SoC 韌體 CPU 迴圈）；PrimeTime PX，route 後網表</td><td>STA 線 lane/sta d783117，<code>build/signoff/soc_v13a2_saif_cpu/route/ppa.html</code></td><td><span class="chip ok">sign-off（SAIF）</span></td></tr>
+<tr><td colspan="5"><strong>新環境（EDA_Server，2026-11-26）</strong></td></tr>
+<tr><td>頻率</td><td class="num">667 MHz 目標，WNS −0.027 ns（TNS −1.774 ns）</td><td>1.50 ns clock；STDCELL_SVT SVT <code>ssg0p81v125c</code>；DC X-2025.06-SP3 compile_ultra；頂層 cpu_m1_top</td><td><code>build/phys/cpu_m1_top/syn/reports/qor.rpt</code>（phys 線）</td><td><span class="chip warn">trial（未達標 27 ps）</span></td></tr>
+<tr><td>時脈掃描</td><td class="num">1.3 / 1.4 / 1.5 / 1.6 / 2.0 ns → WNS −0.066 / −0.054 / −0.027 / −0.010 / 0.000 ns</td><td>同上條件；面積隨約束 30.6–32.4k µm²（≈ 81–86 kGE）；2.0 ns（500 MHz，設計目標）WNS = 0；1.3–1.6 ns 為探索點</td><td>phys 線 DC 掃描</td><td><span class="chip warn">trial</span></td></tr>
+<tr><td>面積</td><td class="num">32,281 µm²（≈ 85.4 kGE）</td><td>同上；組合 14,479 µm²、時序 17,802 µm²；31,422 cells；kGE 以 NAND2 0.378 µm² 換算</td><td><code>…/syn/reports/area.rpt</code></td><td><span class="chip warn">trial</span></td></tr>
+<tr><td>功耗</td><td class="num">8.05 mW（leakage 0.51 mW）</td><td>同上，DC 預設 toggle 假設，非向量功耗；已由上方 SAIF sign-off 數字取代</td><td><code>…/syn/reports/power.rpt</code></td><td><span class="chip warn">trial</span></td></tr>
+<tr><td>DFT / LEC</td><td class="num">stuck-at 99.99%</td><td>Tessent scan + ATPG；Formality RTL→gate 7,221 點與 gate→scan 皆 PASS</td><td>phys 線報告</td><td><span class="chip warn">trial</span></td></tr>
+<tr><td colspan="5"><strong>舊環境（凍結前，參考）</strong></td></tr>
+<tr><td>頻率</td><td class="num">699.3 MHz</td><td>1.43 ns clock；28 nm STDCELL_SVT SVT；TT / ssg0p81v0c / ffg0p88v125c 皆 WNS = 0；DC X-2025.06-SP2 compile_ultra</td><td><code>legacy docs/reports/multicorner_qor.md</code></td><td><span class="chip warn">trial（舊環境）</span></td></tr>
+<tr><td>面積</td><td class="num">≈ 80.7 kGE</td><td>同上；NAND2 等效（0.378 µm²），不含 TCM SRAM macro</td><td>GitHub README、<code>legacy docs/datasheet.html</code></td><td><span class="chip warn">trial（舊環境）</span></td></tr>
+<tr><td>功耗</td><td class="num">約 13–17 mW</td><td>DC 預設 toggle 假設，非向量功耗</td><td><code>legacy docs/reports/multicorner_qor.md</code></td><td><span class="chip warn">trial（舊環境）</span></td></tr>
+</table></div>
+<p class="note">舊環境數字是 ssg0p81v<strong>0c</strong>（低溫角落）且無 DFT；新環境用較嚴格的 ssg0p81v<strong>125c</strong>，在 1.5 ns 差 27 ps。兩者都是 DC 試合成，無 CTS、無實體資訊。Innovus APR 與 PrimeTime 多角落完成後更新為 sign-off 數字。</p>
+</section>
+
+<section id="verification">
+<h2><span class="n">10</span>驗證狀態</h2>
+<p>v2.0 RTL（2026-12-06）。VCS、Spike、OSS CAD Suite（SBY）、SpyGlass、Formality。</p>
+<div class="tw"><table>
+<tr><th>項目</th><th>結果</th><th>證據</th></tr>
+<tr><td>Code coverage closure（核心）</td><td>line 989/1005、cond 1777/1837、toggle 22444/23668、branch 674/689、fsm 10/10、functional 440/604；其餘每一項皆有書面 waiver，調整後全部 100%</td><td><code>dv/cov</code></td></tr>
+<tr><td>Spike 逐指令 lockstep（random + directed、riscv-dv、中斷）</td><td>closure 的 26 個 lane 全部 PASS</td><td><code>dv/</code></td></tr>
+<tr><td>v1.x 定向測試移植（legacy runner）</td><td>60 PASS、29 BLOCKED（介面不適用 3-stage core 的 v1 單元測試）、0 FAIL</td><td><code>dv/legacy</code></td></tr>
+<tr><td>SoC 韌體測試</td><td>17/17，於行為模型、記憶體巨集模型與 DCLS + 快速路徑組態</td><td><code>soc/dv</code></td></tr>
+<tr><td>DCLS 故障注入</td><td>30 次注入，0 未偵測；SoC 層 selftest 207 位元 walking</td><td><code>soc/dv/lockstep_fi.sv</code></td></tr>
+<tr><td>形式驗證</td><td>見 <code>docs/html/reports/signoff_sby_v2.0.html</code></td><td><code>formal/</code></td></tr>
+<tr><td>FPGA（PYNQ-Z2，40 MHz）</td><td>20/20 板上範例 PASS</td><td><code>fpga/</code></td></tr>
+<tr><td>Lint / CDC</td><td>SpyGlass 0 未豁免訊息</td><td><code>docs/html/reports/signoff_spyglass_v2.0.html</code></td></tr>
+</table></div>
+</section>
+
+<section id="limitations">
+<h2><span class="n">11</span>限制與已知問題</h2>
+<ul>
+<li>v2.0 換用 3-stage core，v1.x errata 中屬於 4-stage 實作的條目不適用 v2.0；逐項狀態見 <a href="../errata/index.html">errata 一覽</a>。</li>
+<li>ERRATA-V20-LINT：四項 RTL 整理延到 v2.1（合成後皆移除，無功能影響）。</li>
+<li>時序：核心層 AMO 讀資料→AMO 新值路徑約 627 MHz；FPGA 上 X 級 data trigger → redirect 為關鍵路徑（PYNQ-Z2 以 40 MHz 執行）。</li>
+<li>預設 <code>BUS_ERR_EN=0</code> 時匯流排錯誤不產生精確例外；SoC 以 SYSCTL 非精確回報。</li>
+<li>非法 16-bit 指令 mtval 為 0；僅 M-mode、無 MMU/cache/F/D。</li>
+</ul>
+</section>
+
+<section id="integration">
+<h2><span class="n">12</span>整合注意事項與交付內容</h2>
+<ul>
+  <li>Filelist：<code>rtl/filelist.f</code>（repo 根目錄相對路徑，完整 CPU）；<code>rtl/core.f</code> 只含核心。頂層 <code>cpu_m1_top</code>、<code>cpu_m1_axil_top</code> 或 <code>cpu_m1_dcls_top</code>。</li>
+  <li>SDC：單一時脈；DCLS 時 <code>shadow_clk</code> 為 <code>clk_free</code> 經整合者的時脈閘控單元產生，需以 generated clock 約束。</li>
+  <li>CDC：無內部跨時脈域；JTAG（tck）跨域在 DTM 內處理。</li>
+  <li>交付：RTL、filelist、unit TB、lockstep/arch-test 回歸（<code>dv/regress</code>）、本 datasheet、SoC datasheet。</li>
+</ul>
+</section>
+
+<section id="revision">
+<h2><span class="n">13</span>修訂紀錄</h2>
+<div class="tw"><table>
+<tr><th>版本</th><th>日期</th><th>內容</th></tr>
+<tr><td>2.0</td><td>2026-12-06</td><td>3-stage core（F / X / W）取代 4-stage core；管線化匯流排（新增 <code>dbus_gnt</code>）；雙核鎖步 <code>cpu_m1_dcls_top</code>；MIMPID 0x0002_0000；v2.0 合成 PPA</td></tr>
+<tr><td>1.0</td><td>2026-11-26</td><td>初版：新環境驗證基線、舊環境 PPA（trial）、已知限制</td></tr>
+<tr><td>1.3b</td><td>2026-11-27</td><td>ADR-0030：WFI、reset_pc、debug/AMO/CSR 修正與整合介面。</td></tr>
+<tr><td>1.3a.2</td><td>2026-11-26</td><td>csr.v Verilator 5.040 相容（ERRATA-0026），行為不變</td></tr>
+<tr><td>1.3a.1</td><td>2026-11-26</td><td>ERRATA-0025：D-port 等待時 DIV/REM 取到無效 load 轉送值（高影響）</td></tr>
+<tr><td>1.3a</td><td>2026-11-26</td><td>PMP 安全修正 0013–0016、0020（34 位元比較）、AMO 0006/0007、debug 0008 部分（ADR-0029）</td></tr>
+<tr><td>1.2</td><td>2026-11-26</td><td>ERRATA-0004/0005/0010 修正、debug CSR 讀取寫法（ADR-0028）；SoC 中斷打一拍</td></tr>
+<tr><td>1.1</td><td>2026-11-26</td><td>ERRATA-0003 修正（ADR-0027）；新增中斷掃描驗證；新環境 DC trial PPA</td></tr>
+</table></div>
+</section>
+
+</main></body>
+</html>

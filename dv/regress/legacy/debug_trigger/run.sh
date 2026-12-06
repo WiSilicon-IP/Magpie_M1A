@@ -9,7 +9,7 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 mkdir -p "$WORK"
 cd "$WORK"
 vcs -full64 -sverilog -timescale=1ns/1ns +incdir+"$MAGPIE_ROOT/rtl" ${VCS_EXTRA:-} -top tb_debug_trigger -o "$WORK/simv" $(bash "$MAGPIE_ROOT/dv/regress/legacy/rtl_files.sh") "$DIR/dm.v" "$DIR/tb_debug_trigger.v" > compile.log 2>&1
-source "$MAGPIE_ROOT/tools/env/env.sh"
+source "$MAGPIE_ROOT/flow/lib/env.sh"
 magpie_throttle
 "$WORK/simv" +vcs+lic+wait ${SIM_EXTRA:-} | tee sim.log
 if grep -Eq 'FAIL|Error|ERROR|Fatal|\$error' sim.log || ! grep -q '^PASS:' sim.log; then

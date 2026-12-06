@@ -16,7 +16,9 @@
 
 `default_nettype none
 
-module dtm (
+module dtm #(
+    parameter AUTH = 0          // passed to dm; see dm.v
+) (
     input  wire        clk,
     input  wire        rst,
     input  wire        sys_rst_n,
@@ -48,7 +50,15 @@ module dtm (
     input wire sba_rvalid, output wire sba_rready, output wire sba_busy,
 
     output wire [63:0] dmi_reads,
-    output wire [63:0] dmi_writes
+    output wire [63:0] dmi_writes,
+
+    // authentication (AUTH = 1 only), see dm.v
+    input  wire        auth_ok_i,
+    input  wire        authbusy_i,
+    input  wire        sba_en_i,
+    output wire        authdata_we_o,
+    output wire [31:0] authdata_wdata_o,
+    input  wire [31:0] authdata_rdata_i
 );
     localparam [31:0] DTM_IDCODE = 32'h10A9_8AD3;
 
@@ -113,7 +123,7 @@ module dtm (
 
     assign tdo = tdo_r;
 
-    dm u_dm (
+    dm #(.AUTH(AUTH)) u_dm (
         .clk            (clk),
         .rst            (rst),
         .sys_rst_n      (sys_rst_n),
@@ -141,7 +151,10 @@ module dtm (
         .sba_rdata(sba_rdata), .sba_rresp(sba_rresp), .sba_rvalid(sba_rvalid), .sba_rready(sba_rready),
         .sba_busy(sba_busy),
         .dmi_reads      (dmi_reads),
-        .dmi_writes     (dmi_writes)
+        .dmi_writes     (dmi_writes),
+        .auth_ok_i(auth_ok_i), .authbusy_i(authbusy_i), .sba_en_i(sba_en_i),
+        .authdata_we_o(authdata_we_o), .authdata_wdata_o(authdata_wdata_o),
+        .authdata_rdata_i(authdata_rdata_i)
     );
 
     always @* begin

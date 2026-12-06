@@ -5,7 +5,7 @@
 set -u
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 export PATH="${FPV_OSS:-$HOME/tools/oss/oss-cad-suite}/bin:$PATH"
-source "$ROOT/tools/env/throttle.sh"
+source "$ROOT/flow/lib/throttle.sh"
 cd "$ROOT"
 OUT="$ROOT/build/formal/apb"
 mkdir -p "$OUT"

@@ -37,7 +37,7 @@ module tb_bp_unit;
     reg [TAG_BITS-1:0] tag_patterns [0:7];
     reg [31:0]         target_patterns [0:13];
 
-    bp dut (
+    bp #(.ENTRIES(64), .WAYS(2), .TAG_BITS(26), .ALLOC_ON_TAKEN(0)) dut (   // v1.3b configuration (two-way); tb_bp_dm_unit covers the v1.4 default
         .clk(clk),
         .resetn(resetn),
         .if_pc(if_pc),

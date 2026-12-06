@@ -1,0 +1,1222 @@
+[
+  {
+    "idx": 0,
+    "class": "br_taken",
+    "event": "wb_sync_trap",
+    "sv_expr": "mem_armed && (kind_c == K_BR_T) && (wb_take_sync_trap)",
+    "source_line": 162,
+    "class_source_line": 153,
+    "config": "a0p0",
+    "label": "X0_br_taken_wb_sync_trap"
+  },
+  {
+    "idx": 1,
+    "class": "br_taken",
+    "event": "wb_data_trap",
+    "sv_expr": "mem_armed && (kind_c == K_BR_T) && (wb_take_data_trap)",
+    "source_line": 162,
+    "class_source_line": 153,
+    "config": "a0p0",
+    "label": "X1_br_taken_wb_data_trap"
+  },
+  {
+    "idx": 2,
+    "class": "br_taken",
+    "event": "wb_mret",
+    "sv_expr": "mem_armed && (kind_c == K_BR_T) && (ex_wb_valid_r && ex_wb_is_mret_r)",
+    "source_line": 162,
+    "class_source_line": 153,
+    "config": "a0p0",
+    "label": "X2_br_taken_wb_mret"
+  },
+  {
+    "idx": 3,
+    "class": "br_taken",
+    "event": "wfi_enter",
+    "sv_expr": "mem_armed && (kind_c == K_BR_T) && (wfi_enter)",
+    "source_line": 164,
+    "class_source_line": 153,
+    "config": "a0p0",
+    "label": "X3_br_taken_wfi_enter"
+  },
+  {
+    "idx": 4,
+    "class": "br_taken",
+    "event": "win_trap",
+    "sv_expr": "resetn && win_open && (win_kind == K_BR_T) && (wb_take_sync_trap || wb_take_data_trap)",
+    "source_line": 168,
+    "class_source_line": 153,
+    "config": "a0p0",
+    "label": "X4_br_taken_win_trap"
+  },
+  {
+    "idx": 5,
+    "class": "br_not_taken",
+    "event": "wb_sync_trap",
+    "sv_expr": "mem_armed && (kind_c == K_BR_NT) && (wb_take_sync_trap)",
+    "source_line": 162,
+    "class_source_line": 153,
+    "config": "a0p0",
+    "label": "X5_br_not_taken_wb_sync_trap"
+  },
+  {
+    "idx": 6,
+    "class": "br_not_taken",
+    "event": "wb_data_trap",
+    "sv_expr": "mem_armed && (kind_c == K_BR_NT) && (wb_take_data_trap)",
+    "source_line": 162,
+    "class_source_line": 153,
+    "config": "a0p0",
+    "label": "X6_br_not_taken_wb_data_trap"
+  },
+  {
+    "idx": 7,
+    "class": "br_not_taken",
+    "event": "wb_mret",
+    "sv_expr": "mem_armed && (kind_c == K_BR_NT) && (ex_wb_valid_r && ex_wb_is_mret_r)",
+    "source_line": 162,
+    "class_source_line": 153,
+    "config": "a0p0",
+    "label": "X7_br_not_taken_wb_mret"
+  },
+  {
+    "idx": 8,
+    "class": "br_not_taken",
+    "event": "wfi_enter",
+    "sv_expr": "mem_armed && (kind_c == K_BR_NT) && (wfi_enter)",
+    "source_line": 164,
+    "class_source_line": 153,
+    "config": "a0p0",
+    "label": "X8_br_not_taken_wfi_enter"
+  },
+  {
+    "idx": 9,
+    "class": "br_not_taken",
+    "event": "win_trap",
+    "sv_expr": "resetn && win_open && (win_kind == K_BR_NT) && (wb_take_sync_trap || wb_take_data_trap)",
+    "source_line": 168,
+    "class_source_line": 153,
+    "config": "a0p0",
+    "label": "X9_br_not_taken_win_trap"
+  },
+  {
+    "idx": 10,
+    "class": "jal",
+    "event": "wb_sync_trap",
+    "sv_expr": "mem_armed && (kind_c == K_JAL) && (wb_take_sync_trap)",
+    "source_line": 162,
+    "class_source_line": 153,
+    "config": "a0p0",
+    "label": "X10_jal_wb_sync_trap"
+  },
+  {
+    "idx": 11,
+    "class": "jal",
+    "event": "wfi_enter",
+    "sv_expr": "mem_armed && (kind_c == K_JAL) && (wfi_enter)",
+    "source_line": 164,
+    "class_source_line": 153,
+    "config": "a0p0",
+    "label": "X11_jal_wfi_enter"
+  },
+  {
+    "idx": 12,
+    "class": "jal",
+    "event": "win_trap",
+    "sv_expr": "resetn && win_open && (win_kind == K_JAL) && (wb_take_sync_trap || wb_take_data_trap)",
+    "source_line": 168,
+    "class_source_line": 153,
+    "config": "a0p0",
+    "label": "X12_jal_win_trap"
+  },
+  {
+    "idx": 13,
+    "class": "jalr",
+    "event": "wb_sync_trap",
+    "sv_expr": "mem_armed && (kind_c == K_JALR) && (wb_take_sync_trap)",
+    "source_line": 162,
+    "class_source_line": 154,
+    "config": "a0p0",
+    "label": "X13_jalr_wb_sync_trap"
+  },
+  {
+    "idx": 14,
+    "class": "jalr",
+    "event": "wb_data_trap",
+    "sv_expr": "mem_armed && (kind_c == K_JALR) && (wb_take_data_trap)",
+    "source_line": 162,
+    "class_source_line": 154,
+    "config": "a0p0",
+    "label": "X14_jalr_wb_data_trap"
+  },
+  {
+    "idx": 15,
+    "class": "jalr",
+    "event": "wb_mret",
+    "sv_expr": "mem_armed && (kind_c == K_JALR) && (ex_wb_valid_r && ex_wb_is_mret_r)",
+    "source_line": 162,
+    "class_source_line": 154,
+    "config": "a0p0",
+    "label": "X15_jalr_wb_mret"
+  },
+  {
+    "idx": 16,
+    "class": "jalr",
+    "event": "wfi_enter",
+    "sv_expr": "mem_armed && (kind_c == K_JALR) && (wfi_enter)",
+    "source_line": 164,
+    "class_source_line": 154,
+    "config": "a0p0",
+    "label": "X16_jalr_wfi_enter"
+  },
+  {
+    "idx": 17,
+    "class": "jalr",
+    "event": "win_trap",
+    "sv_expr": "resetn && win_open && (win_kind == K_JALR) && (wb_take_sync_trap || wb_take_data_trap)",
+    "source_line": 168,
+    "class_source_line": 154,
+    "config": "a0p0",
+    "label": "X17_jalr_win_trap"
+  },
+  {
+    "idx": 18,
+    "class": "ras",
+    "event": "wb_sync_trap",
+    "sv_expr": "mem_armed && (kind_c == K_RAS) && (wb_take_sync_trap)",
+    "source_line": 162,
+    "class_source_line": 154,
+    "config": "a0p0",
+    "label": "X18_ras_wb_sync_trap"
+  },
+  {
+    "idx": 19,
+    "class": "ras",
+    "event": "wb_data_trap",
+    "sv_expr": "mem_armed && (kind_c == K_RAS) && (wb_take_data_trap)",
+    "source_line": 162,
+    "class_source_line": 154,
+    "config": "a0p0",
+    "label": "X19_ras_wb_data_trap"
+  },
+  {
+    "idx": 20,
+    "class": "ras",
+    "event": "wb_mret",
+    "sv_expr": "mem_armed && (kind_c == K_RAS) && (ex_wb_valid_r && ex_wb_is_mret_r)",
+    "source_line": 162,
+    "class_source_line": 154,
+    "config": "a0p0",
+    "label": "X20_ras_wb_mret"
+  },
+  {
+    "idx": 21,
+    "class": "ras",
+    "event": "wfi_enter",
+    "sv_expr": "mem_armed && (kind_c == K_RAS) && (wfi_enter)",
+    "source_line": 164,
+    "class_source_line": 154,
+    "config": "a0p0",
+    "label": "X21_ras_wfi_enter"
+  },
+  {
+    "idx": 22,
+    "class": "ras",
+    "event": "win_trap",
+    "sv_expr": "resetn && win_open && (win_kind == K_RAS) && (wb_take_sync_trap || wb_take_data_trap)",
+    "source_line": 168,
+    "class_source_line": 154,
+    "config": "a0p0",
+    "label": "X22_ras_win_trap"
+  },
+  {
+    "idx": 23,
+    "class": "alu",
+    "event": "win_trap",
+    "sv_expr": "resetn && win_open && (win_kind == K_ALU) && (wb_take_sync_trap || wb_take_data_trap)",
+    "source_line": 168,
+    "class_source_line": 154,
+    "config": "a0p0",
+    "label": "X23_alu_win_trap"
+  },
+  {
+    "idx": 24,
+    "class": "load",
+    "event": "wb_sync_trap",
+    "sv_expr": "mem_armed && (kind_c == K_LOAD) && (wb_take_sync_trap)",
+    "source_line": 162,
+    "class_source_line": 154,
+    "config": "a0p0",
+    "label": "X24_load_wb_sync_trap"
+  },
+  {
+    "idx": 25,
+    "class": "load",
+    "event": "wb_mret",
+    "sv_expr": "mem_armed && (kind_c == K_LOAD) && (ex_wb_valid_r && ex_wb_is_mret_r)",
+    "source_line": 162,
+    "class_source_line": 154,
+    "config": "a0p0",
+    "label": "X25_load_wb_mret"
+  },
+  {
+    "idx": 26,
+    "class": "load",
+    "event": "self_trigger",
+    "sv_expr": "mem_armed && (kind_c == K_LOAD) && (mem_trigger_hit || ex_mem_trigger_hit_r)",
+    "source_line": 166,
+    "class_source_line": 154,
+    "config": "a0p0",
+    "label": "X26_load_self_trigger"
+  },
+  {
+    "idx": 27,
+    "class": "store",
+    "event": "wb_sync_trap",
+    "sv_expr": "mem_armed && (kind_c == K_STORE) && (wb_take_sync_trap)",
+    "source_line": 162,
+    "class_source_line": 155,
+    "config": "a0p0",
+    "label": "X27_store_wb_sync_trap"
+  },
+  {
+    "idx": 28,
+    "class": "store",
+    "event": "wb_mret",
+    "sv_expr": "mem_armed && (kind_c == K_STORE) && (ex_wb_valid_r && ex_wb_is_mret_r)",
+    "source_line": 162,
+    "class_source_line": 155,
+    "config": "a0p0",
+    "label": "X28_store_wb_mret"
+  },
+  {
+    "idx": 29,
+    "class": "store",
+    "event": "wfi_enter",
+    "sv_expr": "mem_armed && (kind_c == K_STORE) && (wfi_enter)",
+    "source_line": 164,
+    "class_source_line": 155,
+    "config": "a0p0",
+    "label": "X29_store_wfi_enter"
+  },
+  {
+    "idx": 30,
+    "class": "store",
+    "event": "self_trigger",
+    "sv_expr": "mem_armed && (kind_c == K_STORE) && (mem_trigger_hit || ex_mem_trigger_hit_r)",
+    "source_line": 166,
+    "class_source_line": 155,
+    "config": "a0p0",
+    "label": "X30_store_self_trigger"
+  },
+  {
+    "idx": 31,
+    "class": "amo",
+    "event": "wb_irq",
+    "sv_expr": "mem_armed && (kind_c == K_AMO) && (wb_take_irq)",
+    "source_line": 161,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X31_amo_wb_irq"
+  },
+  {
+    "idx": 32,
+    "class": "amo",
+    "event": "wb_sync_trap",
+    "sv_expr": "mem_armed && (kind_c == K_AMO) && (wb_take_sync_trap)",
+    "source_line": 162,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X32_amo_wb_sync_trap"
+  },
+  {
+    "idx": 33,
+    "class": "amo",
+    "event": "wb_data_trap",
+    "sv_expr": "mem_armed && (kind_c == K_AMO) && (wb_take_data_trap)",
+    "source_line": 162,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X33_amo_wb_data_trap"
+  },
+  {
+    "idx": 34,
+    "class": "amo",
+    "event": "wb_mret",
+    "sv_expr": "mem_armed && (kind_c == K_AMO) && (ex_wb_valid_r && ex_wb_is_mret_r)",
+    "source_line": 162,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X34_amo_wb_mret"
+  },
+  {
+    "idx": 35,
+    "class": "amo",
+    "event": "dbg_halt",
+    "sv_expr": "mem_armed && (kind_c == K_AMO) && (debug_halt_enter && !dcsr_step)",
+    "source_line": 163,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X35_amo_dbg_halt"
+  },
+  {
+    "idx": 36,
+    "class": "amo",
+    "event": "dbg_step",
+    "sv_expr": "mem_armed && (kind_c == K_AMO) && (debug_halt_enter && dcsr_step)",
+    "source_line": 163,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X36_amo_dbg_step"
+  },
+  {
+    "idx": 37,
+    "class": "amo",
+    "event": "wfi_enter",
+    "sv_expr": "mem_armed && (kind_c == K_AMO) && (wfi_enter)",
+    "source_line": 164,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X37_amo_wfi_enter"
+  },
+  {
+    "idx": 38,
+    "class": "amo",
+    "event": "self_pmp",
+    "sv_expr": "mem_armed && (kind_c == K_AMO) && (pmp_data_fault)",
+    "source_line": 165,
+    "class_source_line": 155,
+    "config": "a1p8",
+    "label": "X38_amo_self_pmp"
+  },
+  {
+    "idx": 39,
+    "class": "amo",
+    "event": "self_trigger",
+    "sv_expr": "mem_armed && (kind_c == K_AMO) && (mem_trigger_hit || ex_mem_trigger_hit_r)",
+    "source_line": 166,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X39_amo_self_trigger"
+  },
+  {
+    "idx": 40,
+    "class": "amo",
+    "event": "irq_pending",
+    "sv_expr": "mem_armed && (kind_c == K_AMO) && (irq_pending && !wb_take_irq)",
+    "source_line": 166,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X40_amo_irq_pending"
+  },
+  {
+    "idx": 41,
+    "class": "amo",
+    "event": "haltreq",
+    "sv_expr": "mem_armed && (kind_c == K_AMO) && (dm_halt_req)",
+    "source_line": 166,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X41_amo_haltreq"
+  },
+  {
+    "idx": 42,
+    "class": "amo",
+    "event": "win_irq",
+    "sv_expr": "resetn && win_open && (win_kind == K_AMO) && wb_take_irq",
+    "source_line": 168,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X42_amo_win_irq"
+  },
+  {
+    "idx": 43,
+    "class": "amo",
+    "event": "win_halt",
+    "sv_expr": "resetn && win_open && (win_kind == K_AMO) && debug_halt_enter",
+    "source_line": 168,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X43_amo_win_halt"
+  },
+  {
+    "idx": 44,
+    "class": "lr",
+    "event": "wb_irq",
+    "sv_expr": "mem_armed && (kind_c == K_LR) && (wb_take_irq)",
+    "source_line": 161,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X44_lr_wb_irq"
+  },
+  {
+    "idx": 45,
+    "class": "lr",
+    "event": "wb_sync_trap",
+    "sv_expr": "mem_armed && (kind_c == K_LR) && (wb_take_sync_trap)",
+    "source_line": 162,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X45_lr_wb_sync_trap"
+  },
+  {
+    "idx": 46,
+    "class": "lr",
+    "event": "wb_data_trap",
+    "sv_expr": "mem_armed && (kind_c == K_LR) && (wb_take_data_trap)",
+    "source_line": 162,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X46_lr_wb_data_trap"
+  },
+  {
+    "idx": 47,
+    "class": "lr",
+    "event": "wb_mret",
+    "sv_expr": "mem_armed && (kind_c == K_LR) && (ex_wb_valid_r && ex_wb_is_mret_r)",
+    "source_line": 162,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X47_lr_wb_mret"
+  },
+  {
+    "idx": 48,
+    "class": "lr",
+    "event": "dbg_halt",
+    "sv_expr": "mem_armed && (kind_c == K_LR) && (debug_halt_enter && !dcsr_step)",
+    "source_line": 163,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X48_lr_dbg_halt"
+  },
+  {
+    "idx": 49,
+    "class": "lr",
+    "event": "dbg_step",
+    "sv_expr": "mem_armed && (kind_c == K_LR) && (debug_halt_enter && dcsr_step)",
+    "source_line": 163,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X49_lr_dbg_step"
+  },
+  {
+    "idx": 50,
+    "class": "lr",
+    "event": "wfi_enter",
+    "sv_expr": "mem_armed && (kind_c == K_LR) && (wfi_enter)",
+    "source_line": 164,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X50_lr_wfi_enter"
+  },
+  {
+    "idx": 51,
+    "class": "lr",
+    "event": "self_pmp",
+    "sv_expr": "mem_armed && (kind_c == K_LR) && (pmp_data_fault)",
+    "source_line": 165,
+    "class_source_line": 155,
+    "config": "a1p8",
+    "label": "X51_lr_self_pmp"
+  },
+  {
+    "idx": 52,
+    "class": "lr",
+    "event": "self_trigger",
+    "sv_expr": "mem_armed && (kind_c == K_LR) && (mem_trigger_hit || ex_mem_trigger_hit_r)",
+    "source_line": 166,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X52_lr_self_trigger"
+  },
+  {
+    "idx": 53,
+    "class": "lr",
+    "event": "irq_pending",
+    "sv_expr": "mem_armed && (kind_c == K_LR) && (irq_pending && !wb_take_irq)",
+    "source_line": 166,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X53_lr_irq_pending"
+  },
+  {
+    "idx": 54,
+    "class": "lr",
+    "event": "haltreq",
+    "sv_expr": "mem_armed && (kind_c == K_LR) && (dm_halt_req)",
+    "source_line": 166,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X54_lr_haltreq"
+  },
+  {
+    "idx": 55,
+    "class": "lr",
+    "event": "win_irq",
+    "sv_expr": "resetn && win_open && (win_kind == K_LR) && wb_take_irq",
+    "source_line": 168,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X55_lr_win_irq"
+  },
+  {
+    "idx": 56,
+    "class": "lr",
+    "event": "win_halt",
+    "sv_expr": "resetn && win_open && (win_kind == K_LR) && debug_halt_enter",
+    "source_line": 168,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X56_lr_win_halt"
+  },
+  {
+    "idx": 57,
+    "class": "sc",
+    "event": "wb_irq",
+    "sv_expr": "mem_armed && (kind_c == K_SC) && (wb_take_irq)",
+    "source_line": 161,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X57_sc_wb_irq"
+  },
+  {
+    "idx": 58,
+    "class": "sc",
+    "event": "wb_sync_trap",
+    "sv_expr": "mem_armed && (kind_c == K_SC) && (wb_take_sync_trap)",
+    "source_line": 162,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X58_sc_wb_sync_trap"
+  },
+  {
+    "idx": 59,
+    "class": "sc",
+    "event": "wb_data_trap",
+    "sv_expr": "mem_armed && (kind_c == K_SC) && (wb_take_data_trap)",
+    "source_line": 162,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X59_sc_wb_data_trap"
+  },
+  {
+    "idx": 60,
+    "class": "sc",
+    "event": "wb_mret",
+    "sv_expr": "mem_armed && (kind_c == K_SC) && (ex_wb_valid_r && ex_wb_is_mret_r)",
+    "source_line": 162,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X60_sc_wb_mret"
+  },
+  {
+    "idx": 61,
+    "class": "sc",
+    "event": "dbg_halt",
+    "sv_expr": "mem_armed && (kind_c == K_SC) && (debug_halt_enter && !dcsr_step)",
+    "source_line": 163,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X61_sc_dbg_halt"
+  },
+  {
+    "idx": 62,
+    "class": "sc",
+    "event": "dbg_step",
+    "sv_expr": "mem_armed && (kind_c == K_SC) && (debug_halt_enter && dcsr_step)",
+    "source_line": 163,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X62_sc_dbg_step"
+  },
+  {
+    "idx": 63,
+    "class": "sc",
+    "event": "wfi_enter",
+    "sv_expr": "mem_armed && (kind_c == K_SC) && (wfi_enter)",
+    "source_line": 164,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X63_sc_wfi_enter"
+  },
+  {
+    "idx": 64,
+    "class": "sc",
+    "event": "self_pmp",
+    "sv_expr": "mem_armed && (kind_c == K_SC) && (pmp_data_fault)",
+    "source_line": 165,
+    "class_source_line": 155,
+    "config": "a1p8",
+    "label": "X64_sc_self_pmp"
+  },
+  {
+    "idx": 65,
+    "class": "sc",
+    "event": "self_trigger",
+    "sv_expr": "mem_armed && (kind_c == K_SC) && (mem_trigger_hit || ex_mem_trigger_hit_r)",
+    "source_line": 166,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X65_sc_self_trigger"
+  },
+  {
+    "idx": 66,
+    "class": "sc",
+    "event": "irq_pending",
+    "sv_expr": "mem_armed && (kind_c == K_SC) && (irq_pending && !wb_take_irq)",
+    "source_line": 166,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X66_sc_irq_pending"
+  },
+  {
+    "idx": 67,
+    "class": "sc",
+    "event": "haltreq",
+    "sv_expr": "mem_armed && (kind_c == K_SC) && (dm_halt_req)",
+    "source_line": 166,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X67_sc_haltreq"
+  },
+  {
+    "idx": 68,
+    "class": "sc",
+    "event": "win_irq",
+    "sv_expr": "resetn && win_open && (win_kind == K_SC) && wb_take_irq",
+    "source_line": 168,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X68_sc_win_irq"
+  },
+  {
+    "idx": 69,
+    "class": "sc",
+    "event": "win_halt",
+    "sv_expr": "resetn && win_open && (win_kind == K_SC) && debug_halt_enter",
+    "source_line": 168,
+    "class_source_line": 155,
+    "config": "a1p0",
+    "label": "X69_sc_win_halt"
+  },
+  {
+    "idx": 70,
+    "class": "csr",
+    "event": "wfi_enter",
+    "sv_expr": "mem_armed && (kind_c == K_CSR) && (wfi_enter)",
+    "source_line": 164,
+    "class_source_line": 156,
+    "config": "a0p0",
+    "label": "X70_csr_wfi_enter"
+  },
+  {
+    "idx": 71,
+    "class": "csr",
+    "event": "win_trap",
+    "sv_expr": "resetn && win_open && (win_kind == K_CSR) && (wb_take_sync_trap || wb_take_data_trap)",
+    "source_line": 168,
+    "class_source_line": 156,
+    "config": "a0p0",
+    "label": "X71_csr_win_trap"
+  },
+  {
+    "idx": 72,
+    "class": "fence",
+    "event": "wb_irq",
+    "sv_expr": "mem_armed && (kind_c == K_FENCE) && (wb_take_irq)",
+    "source_line": 161,
+    "class_source_line": 156,
+    "config": "a0p0",
+    "label": "X72_fence_wb_irq"
+  },
+  {
+    "idx": 73,
+    "class": "fence",
+    "event": "wb_sync_trap",
+    "sv_expr": "mem_armed && (kind_c == K_FENCE) && (wb_take_sync_trap)",
+    "source_line": 162,
+    "class_source_line": 156,
+    "config": "a0p0",
+    "label": "X73_fence_wb_sync_trap"
+  },
+  {
+    "idx": 74,
+    "class": "fence",
+    "event": "wb_data_trap",
+    "sv_expr": "mem_armed && (kind_c == K_FENCE) && (wb_take_data_trap)",
+    "source_line": 162,
+    "class_source_line": 156,
+    "config": "a0p0",
+    "label": "X74_fence_wb_data_trap"
+  },
+  {
+    "idx": 75,
+    "class": "fence",
+    "event": "wb_mret",
+    "sv_expr": "mem_armed && (kind_c == K_FENCE) && (ex_wb_valid_r && ex_wb_is_mret_r)",
+    "source_line": 162,
+    "class_source_line": 156,
+    "config": "a0p0",
+    "label": "X75_fence_wb_mret"
+  },
+  {
+    "idx": 76,
+    "class": "fence",
+    "event": "dbg_halt",
+    "sv_expr": "mem_armed && (kind_c == K_FENCE) && (debug_halt_enter && !dcsr_step)",
+    "source_line": 163,
+    "class_source_line": 156,
+    "config": "a0p0",
+    "label": "X76_fence_dbg_halt"
+  },
+  {
+    "idx": 77,
+    "class": "fence",
+    "event": "wfi_enter",
+    "sv_expr": "mem_armed && (kind_c == K_FENCE) && (wfi_enter)",
+    "source_line": 164,
+    "class_source_line": 156,
+    "config": "a0p0",
+    "label": "X77_fence_wfi_enter"
+  },
+  {
+    "idx": 78,
+    "class": "fence",
+    "event": "irq_pending",
+    "sv_expr": "mem_armed && (kind_c == K_FENCE) && (irq_pending && !wb_take_irq)",
+    "source_line": 166,
+    "class_source_line": 156,
+    "config": "a0p0",
+    "label": "X78_fence_irq_pending"
+  },
+  {
+    "idx": 79,
+    "class": "fence",
+    "event": "haltreq",
+    "sv_expr": "mem_armed && (kind_c == K_FENCE) && (dm_halt_req)",
+    "source_line": 166,
+    "class_source_line": 156,
+    "config": "a0p0",
+    "label": "X79_fence_haltreq"
+  },
+  {
+    "idx": 80,
+    "class": "fence",
+    "event": "win_irq",
+    "sv_expr": "resetn && win_open && (win_kind == K_FENCE) && wb_take_irq",
+    "source_line": 168,
+    "class_source_line": 156,
+    "config": "a0p0",
+    "label": "X80_fence_win_irq"
+  },
+  {
+    "idx": 81,
+    "class": "fence",
+    "event": "win_trap",
+    "sv_expr": "resetn && win_open && (win_kind == K_FENCE) && (wb_take_sync_trap || wb_take_data_trap)",
+    "source_line": 168,
+    "class_source_line": 156,
+    "config": "a0p0",
+    "label": "X81_fence_win_trap"
+  },
+  {
+    "idx": 82,
+    "class": "fence_i",
+    "event": "wb_irq",
+    "sv_expr": "mem_armed && (kind_c == K_FENCEI) && (wb_take_irq)",
+    "source_line": 161,
+    "class_source_line": 156,
+    "config": "a0p0",
+    "label": "X82_fence_i_wb_irq"
+  },
+  {
+    "idx": 83,
+    "class": "fence_i",
+    "event": "wb_sync_trap",
+    "sv_expr": "mem_armed && (kind_c == K_FENCEI) && (wb_take_sync_trap)",
+    "source_line": 162,
+    "class_source_line": 156,
+    "config": "a0p0",
+    "label": "X83_fence_i_wb_sync_trap"
+  },
+  {
+    "idx": 84,
+    "class": "fence_i",
+    "event": "dbg_halt",
+    "sv_expr": "mem_armed && (kind_c == K_FENCEI) && (debug_halt_enter && !dcsr_step)",
+    "source_line": 163,
+    "class_source_line": 156,
+    "config": "a0p0",
+    "label": "X84_fence_i_dbg_halt"
+  },
+  {
+    "idx": 85,
+    "class": "fence_i",
+    "event": "irq_pending",
+    "sv_expr": "mem_armed && (kind_c == K_FENCEI) && (irq_pending && !wb_take_irq)",
+    "source_line": 166,
+    "class_source_line": 156,
+    "config": "a0p0",
+    "label": "X85_fence_i_irq_pending"
+  },
+  {
+    "idx": 86,
+    "class": "fence_i",
+    "event": "haltreq",
+    "sv_expr": "mem_armed && (kind_c == K_FENCEI) && (dm_halt_req)",
+    "source_line": 166,
+    "class_source_line": 156,
+    "config": "a0p0",
+    "label": "X86_fence_i_haltreq"
+  },
+  {
+    "idx": 87,
+    "class": "fence_i",
+    "event": "win_irq",
+    "sv_expr": "resetn && win_open && (win_kind == K_FENCEI) && wb_take_irq",
+    "source_line": 168,
+    "class_source_line": 156,
+    "config": "a0p0",
+    "label": "X87_fence_i_win_irq"
+  },
+  {
+    "idx": 88,
+    "class": "fence_i",
+    "event": "win_trap",
+    "sv_expr": "resetn && win_open && (win_kind == K_FENCEI) && (wb_take_sync_trap || wb_take_data_trap)",
+    "source_line": 168,
+    "class_source_line": 156,
+    "config": "a0p0",
+    "label": "X88_fence_i_win_trap"
+  },
+  {
+    "idx": 89,
+    "class": "mret",
+    "event": "wb_irq",
+    "sv_expr": "mem_armed && (kind_c == K_MRET) && (wb_take_irq)",
+    "source_line": 161,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X89_mret_wb_irq"
+  },
+  {
+    "idx": 90,
+    "class": "mret",
+    "event": "wb_sync_trap",
+    "sv_expr": "mem_armed && (kind_c == K_MRET) && (wb_take_sync_trap)",
+    "source_line": 162,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X90_mret_wb_sync_trap"
+  },
+  {
+    "idx": 91,
+    "class": "mret",
+    "event": "wb_data_trap",
+    "sv_expr": "mem_armed && (kind_c == K_MRET) && (wb_take_data_trap)",
+    "source_line": 162,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X91_mret_wb_data_trap"
+  },
+  {
+    "idx": 92,
+    "class": "mret",
+    "event": "wb_mret",
+    "sv_expr": "mem_armed && (kind_c == K_MRET) && (ex_wb_valid_r && ex_wb_is_mret_r)",
+    "source_line": 162,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X92_mret_wb_mret"
+  },
+  {
+    "idx": 93,
+    "class": "mret",
+    "event": "wfi_enter",
+    "sv_expr": "mem_armed && (kind_c == K_MRET) && (wfi_enter)",
+    "source_line": 164,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X93_mret_wfi_enter"
+  },
+  {
+    "idx": 94,
+    "class": "mret",
+    "event": "irq_pending",
+    "sv_expr": "mem_armed && (kind_c == K_MRET) && (irq_pending && !wb_take_irq)",
+    "source_line": 166,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X94_mret_irq_pending"
+  },
+  {
+    "idx": 95,
+    "class": "mret",
+    "event": "win_irq",
+    "sv_expr": "resetn && win_open && (win_kind == K_MRET) && wb_take_irq",
+    "source_line": 168,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X95_mret_win_irq"
+  },
+  {
+    "idx": 96,
+    "class": "mret",
+    "event": "win_trap",
+    "sv_expr": "resetn && win_open && (win_kind == K_MRET) && (wb_take_sync_trap || wb_take_data_trap)",
+    "source_line": 168,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X96_mret_win_trap"
+  },
+  {
+    "idx": 97,
+    "class": "ecall_ebreak",
+    "event": "clean",
+    "sv_expr": "mem_armed && (kind_c == K_ECALL) && (pc_redirect && redirect_from_mem && !core_mem_stall)",
+    "source_line": 161,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X97_ecall_ebreak_clean"
+  },
+  {
+    "idx": 98,
+    "class": "ecall_ebreak",
+    "event": "wb_irq",
+    "sv_expr": "mem_armed && (kind_c == K_ECALL) && (wb_take_irq)",
+    "source_line": 161,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X98_ecall_ebreak_wb_irq"
+  },
+  {
+    "idx": 99,
+    "class": "ecall_ebreak",
+    "event": "wb_sync_trap",
+    "sv_expr": "mem_armed && (kind_c == K_ECALL) && (wb_take_sync_trap)",
+    "source_line": 162,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X99_ecall_ebreak_wb_sync_trap"
+  },
+  {
+    "idx": 100,
+    "class": "ecall_ebreak",
+    "event": "wb_data_trap",
+    "sv_expr": "mem_armed && (kind_c == K_ECALL) && (wb_take_data_trap)",
+    "source_line": 162,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X100_ecall_ebreak_wb_data_trap"
+  },
+  {
+    "idx": 101,
+    "class": "ecall_ebreak",
+    "event": "wb_mret",
+    "sv_expr": "mem_armed && (kind_c == K_ECALL) && (ex_wb_valid_r && ex_wb_is_mret_r)",
+    "source_line": 162,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X101_ecall_ebreak_wb_mret"
+  },
+  {
+    "idx": 102,
+    "class": "ecall_ebreak",
+    "event": "dbg_halt",
+    "sv_expr": "mem_armed && (kind_c == K_ECALL) && (debug_halt_enter && !dcsr_step)",
+    "source_line": 163,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X102_ecall_ebreak_dbg_halt"
+  },
+  {
+    "idx": 103,
+    "class": "ecall_ebreak",
+    "event": "wfi_enter",
+    "sv_expr": "mem_armed && (kind_c == K_ECALL) && (wfi_enter)",
+    "source_line": 164,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X103_ecall_ebreak_wfi_enter"
+  },
+  {
+    "idx": 104,
+    "class": "ecall_ebreak",
+    "event": "irq_pending",
+    "sv_expr": "mem_armed && (kind_c == K_ECALL) && (irq_pending && !wb_take_irq)",
+    "source_line": 166,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X104_ecall_ebreak_irq_pending"
+  },
+  {
+    "idx": 105,
+    "class": "ecall_ebreak",
+    "event": "haltreq",
+    "sv_expr": "mem_armed && (kind_c == K_ECALL) && (dm_halt_req)",
+    "source_line": 166,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X105_ecall_ebreak_haltreq"
+  },
+  {
+    "idx": 106,
+    "class": "ecall_ebreak",
+    "event": "win_irq",
+    "sv_expr": "resetn && win_open && (win_kind == K_ECALL) && wb_take_irq",
+    "source_line": 168,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X106_ecall_ebreak_win_irq"
+  },
+  {
+    "idx": 107,
+    "class": "ecall_ebreak",
+    "event": "win_trap",
+    "sv_expr": "resetn && win_open && (win_kind == K_ECALL) && (wb_take_sync_trap || wb_take_data_trap)",
+    "source_line": 168,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X107_ecall_ebreak_win_trap"
+  },
+  {
+    "idx": 108,
+    "class": "wfi",
+    "event": "wb_irq",
+    "sv_expr": "mem_armed && (kind_c == K_WFI) && (wb_take_irq)",
+    "source_line": 161,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X108_wfi_wb_irq"
+  },
+  {
+    "idx": 109,
+    "class": "wfi",
+    "event": "wb_sync_trap",
+    "sv_expr": "mem_armed && (kind_c == K_WFI) && (wb_take_sync_trap)",
+    "source_line": 162,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X109_wfi_wb_sync_trap"
+  },
+  {
+    "idx": 110,
+    "class": "wfi",
+    "event": "wb_data_trap",
+    "sv_expr": "mem_armed && (kind_c == K_WFI) && (wb_take_data_trap)",
+    "source_line": 162,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X110_wfi_wb_data_trap"
+  },
+  {
+    "idx": 111,
+    "class": "wfi",
+    "event": "wb_mret",
+    "sv_expr": "mem_armed && (kind_c == K_WFI) && (ex_wb_valid_r && ex_wb_is_mret_r)",
+    "source_line": 162,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X111_wfi_wb_mret"
+  },
+  {
+    "idx": 112,
+    "class": "wfi",
+    "event": "dbg_halt",
+    "sv_expr": "mem_armed && (kind_c == K_WFI) && (debug_halt_enter && !dcsr_step)",
+    "source_line": 163,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X112_wfi_dbg_halt"
+  },
+  {
+    "idx": 113,
+    "class": "wfi",
+    "event": "wfi_enter",
+    "sv_expr": "mem_armed && (kind_c == K_WFI) && (wfi_enter)",
+    "source_line": 164,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X113_wfi_wfi_enter"
+  },
+  {
+    "idx": 114,
+    "class": "wfi",
+    "event": "irq_pending",
+    "sv_expr": "mem_armed && (kind_c == K_WFI) && (irq_pending && !wb_take_irq)",
+    "source_line": 166,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X114_wfi_irq_pending"
+  },
+  {
+    "idx": 115,
+    "class": "wfi",
+    "event": "win_irq",
+    "sv_expr": "resetn && win_open && (win_kind == K_WFI) && wb_take_irq",
+    "source_line": 168,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X115_wfi_win_irq"
+  },
+  {
+    "idx": 116,
+    "class": "wfi",
+    "event": "win_trap",
+    "sv_expr": "resetn && win_open && (win_kind == K_WFI) && (wb_take_sync_trap || wb_take_data_trap)",
+    "source_line": 168,
+    "class_source_line": 157,
+    "config": "a0p0",
+    "label": "X116_wfi_win_trap"
+  },
+  {
+    "idx": 117,
+    "class": "muldiv",
+    "event": "wb_sync_trap",
+    "sv_expr": "mem_armed && (kind_c == K_MULDIV) && (wb_take_sync_trap)",
+    "source_line": 162,
+    "class_source_line": 158,
+    "config": "a0p0",
+    "label": "X117_muldiv_wb_sync_trap"
+  },
+  {
+    "idx": 118,
+    "class": "muldiv",
+    "event": "wb_data_trap",
+    "sv_expr": "mem_armed && (kind_c == K_MULDIV) && (wb_take_data_trap)",
+    "source_line": 162,
+    "class_source_line": 158,
+    "config": "a0p0",
+    "label": "X118_muldiv_wb_data_trap"
+  },
+  {
+    "idx": 119,
+    "class": "muldiv",
+    "event": "wb_mret",
+    "sv_expr": "mem_armed && (kind_c == K_MULDIV) && (ex_wb_valid_r && ex_wb_is_mret_r)",
+    "source_line": 162,
+    "class_source_line": 158,
+    "config": "a0p0",
+    "label": "X119_muldiv_wb_mret"
+  },
+  {
+    "idx": 120,
+    "class": "muldiv",
+    "event": "wfi_enter",
+    "sv_expr": "mem_armed && (kind_c == K_MULDIV) && (wfi_enter)",
+    "source_line": 164,
+    "class_source_line": 158,
+    "config": "a0p0",
+    "label": "X120_muldiv_wfi_enter"
+  },
+  {
+    "idx": 121,
+    "class": "muldiv",
+    "event": "win_trap",
+    "sv_expr": "resetn && win_open && (win_kind == K_MULDIV) && (wb_take_sync_trap || wb_take_data_trap)",
+    "source_line": 168,
+    "class_source_line": 158,
+    "config": "a0p0",
+    "label": "X121_muldiv_win_trap"
+  }
+]

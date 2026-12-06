@@ -68,7 +68,11 @@ module axil_bridge (
     output wire        m_axi_d_bready,
     input  wire [ 1:0] m_axi_d_bresp,
 
-    output wire        dbg_axi_err          // sticky: any RRESP/BRESP != OKAY/EXOKAY
+    output wire        dbg_axi_err,         // sticky: any RRESP/BRESP != OKAY/EXOKAY
+    // Error response of the access that completes in this cycle (valid with *_ready).
+    // For cpu_m1_top.ibus_err / dbus_err (HSR-CPU-05); may be left open.
+    output wire        ibus_err,
+    output wire        dbus_err
 );
     localparam [1:0] I_IDLE = 2'd0, I_AR = 2'd1, I_R = 2'd2;
     localparam [1:0] D_IDLE = 2'd0, D_AR = 2'd1, D_R = 2'd2, D_AW = 2'd3;
@@ -139,6 +143,8 @@ module axil_bridge (
                          (d_aw_done || (m_axi_d_awvalid && m_axi_d_awready)) &&
                          (d_w_done  || (m_axi_d_wvalid  && m_axi_d_wready)));
     assign dbus_rdata = m_axi_d_rdata;
+    assign ibus_err   = ibus_ready && m_axi_i_rresp[1];
+    assign dbus_err   = dbus_ready && ((d_state == D_R) ? m_axi_d_rresp[1] : m_axi_d_bresp[1]);
 
     // sticky AXI error flag (non-OKAY response) for the integrator
     reg axi_err_q;

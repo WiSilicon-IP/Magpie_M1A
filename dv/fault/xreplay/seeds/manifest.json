@@ -1,0 +1,544 @@
+{
+"source": "lane/formal bb212e6 formal/fpv/xcells/results.json",
+"seeds": [
+{
+"label": "X0_br_taken_wb_sync_trap",
+"class": "br_taken",
+"event": "wb_sync_trap",
+"config": "a0p0",
+"cycles": 8
+},
+{
+"label": "X1_br_taken_wb_data_trap",
+"class": "br_taken",
+"event": "wb_data_trap",
+"config": "a0p0",
+"cycles": 8
+},
+{
+"label": "X2_br_taken_wb_mret",
+"class": "br_taken",
+"event": "wb_mret",
+"config": "a0p0",
+"cycles": 8
+},
+{
+"label": "X3_br_taken_wfi_enter",
+"class": "br_taken",
+"event": "wfi_enter",
+"config": "a0p0",
+"cycles": 8
+},
+{
+"label": "X5_br_not_taken_wb_sync_trap",
+"class": "br_not_taken",
+"event": "wb_sync_trap",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X6_br_not_taken_wb_data_trap",
+"class": "br_not_taken",
+"event": "wb_data_trap",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X7_br_not_taken_wb_mret",
+"class": "br_not_taken",
+"event": "wb_mret",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X8_br_not_taken_wfi_enter",
+"class": "br_not_taken",
+"event": "wfi_enter",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X10_jal_wb_sync_trap",
+"class": "jal",
+"event": "wb_sync_trap",
+"config": "a0p0",
+"cycles": 8
+},
+{
+"label": "X11_jal_wfi_enter",
+"class": "jal",
+"event": "wfi_enter",
+"config": "a0p0",
+"cycles": 8
+},
+{
+"label": "X13_jalr_wb_sync_trap",
+"class": "jalr",
+"event": "wb_sync_trap",
+"config": "a0p0",
+"cycles": 8
+},
+{
+"label": "X14_jalr_wb_data_trap",
+"class": "jalr",
+"event": "wb_data_trap",
+"config": "a0p0",
+"cycles": 8
+},
+{
+"label": "X15_jalr_wb_mret",
+"class": "jalr",
+"event": "wb_mret",
+"config": "a0p0",
+"cycles": 8
+},
+{
+"label": "X16_jalr_wfi_enter",
+"class": "jalr",
+"event": "wfi_enter",
+"config": "a0p0",
+"cycles": 8
+},
+{
+"label": "X18_ras_wb_sync_trap",
+"class": "ras",
+"event": "wb_sync_trap",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X19_ras_wb_data_trap",
+"class": "ras",
+"event": "wb_data_trap",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X20_ras_wb_mret",
+"class": "ras",
+"event": "wb_mret",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X21_ras_wfi_enter",
+"class": "ras",
+"event": "wfi_enter",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X24_load_wb_sync_trap",
+"class": "load",
+"event": "wb_sync_trap",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X25_load_wb_mret",
+"class": "load",
+"event": "wb_mret",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X26_load_self_trigger",
+"class": "load",
+"event": "self_trigger",
+"config": "a0p0",
+"cycles": 13
+},
+{
+"label": "X27_store_wb_sync_trap",
+"class": "store",
+"event": "wb_sync_trap",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X28_store_wb_mret",
+"class": "store",
+"event": "wb_mret",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X29_store_wfi_enter",
+"class": "store",
+"event": "wfi_enter",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X30_store_self_trigger",
+"class": "store",
+"event": "self_trigger",
+"config": "a0p0",
+"cycles": 13
+},
+{
+"label": "X38_amo_self_pmp",
+"class": "amo",
+"event": "self_pmp",
+"config": "a1p8",
+"cycles": 13
+},
+{
+"label": "X39_amo_self_trigger",
+"class": "amo",
+"event": "self_trigger",
+"config": "a1p0",
+"cycles": 13
+},
+{
+"label": "X40_amo_irq_pending",
+"class": "amo",
+"event": "irq_pending",
+"config": "a1p0",
+"cycles": 13
+},
+{
+"label": "X41_amo_haltreq",
+"class": "amo",
+"event": "haltreq",
+"config": "a1p0",
+"cycles": 11
+},
+{
+"label": "X42_amo_win_irq",
+"class": "amo",
+"event": "win_irq",
+"config": "a1p0",
+"cycles": 17
+},
+{
+"label": "X43_amo_win_halt",
+"class": "amo",
+"event": "win_halt",
+"config": "a1p0",
+"cycles": 14
+},
+{
+"label": "X51_lr_self_pmp",
+"class": "lr",
+"event": "self_pmp",
+"config": "a1p8",
+"cycles": 13
+},
+{
+"label": "X52_lr_self_trigger",
+"class": "lr",
+"event": "self_trigger",
+"config": "a1p0",
+"cycles": 13
+},
+{
+"label": "X53_lr_irq_pending",
+"class": "lr",
+"event": "irq_pending",
+"config": "a1p0",
+"cycles": 13
+},
+{
+"label": "X54_lr_haltreq",
+"class": "lr",
+"event": "haltreq",
+"config": "a1p0",
+"cycles": 11
+},
+{
+"label": "X55_lr_win_irq",
+"class": "lr",
+"event": "win_irq",
+"config": "a1p0",
+"cycles": 16
+},
+{
+"label": "X56_lr_win_halt",
+"class": "lr",
+"event": "win_halt",
+"config": "a1p0",
+"cycles": 14
+},
+{
+"label": "X64_sc_self_pmp",
+"class": "sc",
+"event": "self_pmp",
+"config": "a1p8",
+"cycles": 18
+},
+{
+"label": "X65_sc_self_trigger",
+"class": "sc",
+"event": "self_trigger",
+"config": "a1p0",
+"cycles": 13
+},
+{
+"label": "X66_sc_irq_pending",
+"class": "sc",
+"event": "irq_pending",
+"config": "a1p0",
+"cycles": 13
+},
+{
+"label": "X67_sc_haltreq",
+"class": "sc",
+"event": "haltreq",
+"config": "a1p0",
+"cycles": 11
+},
+{
+"label": "X68_sc_win_irq",
+"class": "sc",
+"event": "win_irq",
+"config": "a1p0",
+"cycles": 14
+},
+{
+"label": "X69_sc_win_halt",
+"class": "sc",
+"event": "win_halt",
+"config": "a1p0",
+"cycles": 12
+},
+{
+"label": "X70_csr_wfi_enter",
+"class": "csr",
+"event": "wfi_enter",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X72_fence_wb_irq",
+"class": "fence",
+"event": "wb_irq",
+"config": "a0p0",
+"cycles": 14
+},
+{
+"label": "X73_fence_wb_sync_trap",
+"class": "fence",
+"event": "wb_sync_trap",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X74_fence_wb_data_trap",
+"class": "fence",
+"event": "wb_data_trap",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X75_fence_wb_mret",
+"class": "fence",
+"event": "wb_mret",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X76_fence_dbg_halt",
+"class": "fence",
+"event": "dbg_halt",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X77_fence_wfi_enter",
+"class": "fence",
+"event": "wfi_enter",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X78_fence_irq_pending",
+"class": "fence",
+"event": "irq_pending",
+"config": "a0p0",
+"cycles": 13
+},
+{
+"label": "X79_fence_haltreq",
+"class": "fence",
+"event": "haltreq",
+"config": "a0p0",
+"cycles": 11
+},
+{
+"label": "X80_fence_win_irq",
+"class": "fence",
+"event": "win_irq",
+"config": "a0p0",
+"cycles": 14
+},
+{
+"label": "X82_fence_i_wb_irq",
+"class": "fence_i",
+"event": "wb_irq",
+"config": "a0p0",
+"cycles": 14
+},
+{
+"label": "X83_fence_i_wb_sync_trap",
+"class": "fence_i",
+"event": "wb_sync_trap",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X84_fence_i_dbg_halt",
+"class": "fence_i",
+"event": "dbg_halt",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X85_fence_i_irq_pending",
+"class": "fence_i",
+"event": "irq_pending",
+"config": "a0p0",
+"cycles": 13
+},
+{
+"label": "X86_fence_i_haltreq",
+"class": "fence_i",
+"event": "haltreq",
+"config": "a0p0",
+"cycles": 11
+},
+{
+"label": "X87_fence_i_win_irq",
+"class": "fence_i",
+"event": "win_irq",
+"config": "a0p0",
+"cycles": 14
+},
+{
+"label": "X89_mret_wb_irq",
+"class": "mret",
+"event": "wb_irq",
+"config": "a0p0",
+"cycles": 14
+},
+{
+"label": "X90_mret_wb_sync_trap",
+"class": "mret",
+"event": "wb_sync_trap",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X91_mret_wb_data_trap",
+"class": "mret",
+"event": "wb_data_trap",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X92_mret_wb_mret",
+"class": "mret",
+"event": "wb_mret",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X93_mret_wfi_enter",
+"class": "mret",
+"event": "wfi_enter",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X94_mret_irq_pending",
+"class": "mret",
+"event": "irq_pending",
+"config": "a0p0",
+"cycles": 13
+},
+{
+"label": "X108_wfi_wb_irq",
+"class": "wfi",
+"event": "wb_irq",
+"config": "a0p0",
+"cycles": 14
+},
+{
+"label": "X109_wfi_wb_sync_trap",
+"class": "wfi",
+"event": "wb_sync_trap",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X110_wfi_wb_data_trap",
+"class": "wfi",
+"event": "wb_data_trap",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X111_wfi_wb_mret",
+"class": "wfi",
+"event": "wb_mret",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X112_wfi_dbg_halt",
+"class": "wfi",
+"event": "dbg_halt",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X113_wfi_wfi_enter",
+"class": "wfi",
+"event": "wfi_enter",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X114_wfi_irq_pending",
+"class": "wfi",
+"event": "irq_pending",
+"config": "a0p0",
+"cycles": 13
+},
+{
+"label": "X115_wfi_win_irq",
+"class": "wfi",
+"event": "win_irq",
+"config": "a0p0",
+"cycles": 14
+},
+{
+"label": "X117_muldiv_wb_sync_trap",
+"class": "muldiv",
+"event": "wb_sync_trap",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X118_muldiv_wb_data_trap",
+"class": "muldiv",
+"event": "wb_data_trap",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X119_muldiv_wb_mret",
+"class": "muldiv",
+"event": "wb_mret",
+"config": "a0p0",
+"cycles": 12
+},
+{
+"label": "X120_muldiv_wfi_enter",
+"class": "muldiv",
+"event": "wfi_enter",
+"config": "a0p0",
+"cycles": 12
+}
+]
+}

@@ -3,7 +3,7 @@
 #   make sim       one seed (SEED, NTXN, PCLKDIV)
 #   make regress   SEEDS x PCLKDIV {1,2,3,5}
 #   make cov       coverage report (HTML) in work/urgReport
-# Requires: source tools/env/env.sh
+# Requires: source flow/lib/env.sh
 # =============================================================================
 ROOT    := $(abspath ../../..)
 BUS     := $(ROOT)/bus

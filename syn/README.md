@@ -16,5 +16,9 @@ Requirements (not included — proprietary):
   dc_shell -f syn/run_dc.tcl        # run from the repository root
   ```
 
-Indicative trial result on the frozen RTL: ~700 MHz (WNS 0), ≈80.7 kGE, ~14 mW. This is a
-synthesis trial, not a production sign-off.
+- `m1a3_top.f` — cpu_m1_top (v2.0, 3-stage core) synthesis filelist; `m1a3_dcls.f` + `m1a3_dcls_syn.v` —
+  DCLS synthesis wrapper (main core + lockstep shadow on one clock).
+
+v2.0 synthesis estimate (SVT, SS 0.81 V 125 °C, 1.50 ns, default configuration): cpu_m1_top ≈ 64.3 kGE,
+WNS −0.237 ns; cpu_m1_dcls_top (LOCKSTEP=1) ≈ 112.9 kGE, WNS −0.102 ns. Not a production sign-off;
+see the CPU datasheet section 9.

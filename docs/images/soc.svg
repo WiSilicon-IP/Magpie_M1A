@@ -1,5 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" font-family="Helvetica,Arial,sans-serif">
-  <!-- Magpie_M1A v1.3b reference SoC (magpie_soc_top). Same visual style as blockdiagram.svg. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 500" font-family="Helvetica,Arial,sans-serif">
   <defs>
     <marker id="sa" markerWidth="9" markerHeight="9" refX="7.5" refY="3" orient="auto">
       <path d="M0,0 L8,3 L0,6 z" fill="#33475b"/>
@@ -14,7 +13,6 @@
     .per{fill:#ffffff;stroke:#5b7083;stroke-width:1.3}
     .dbg{fill:#eef2f7;stroke:#33475b;stroke-width:1.4}
     .io{fill:#fbeee6;stroke:#9c6b3f;stroke-width:1.4}
-    .sys{fill:#f3f6ea;stroke:#5f7a2e;stroke-width:1.4}
     .t{font-size:16px;font-weight:bold;fill:#1c2733}
     .u{font-size:14px;font-weight:bold;fill:#1c2733}
     .s{font-size:12px;fill:#3a4a5a}
@@ -22,63 +20,54 @@
     .irq{stroke:#9c6b3f;stroke-width:1.9;fill:none;stroke-dasharray:6 4;marker-end:url(#si)}
     .il{font-size:12px;fill:#9c6b3f;font-weight:bold}
     .bl{font-size:12px;fill:#33475b;font-weight:bold}
+
   </style>
 
   <!-- Debug chain -->
-  <rect class="io"  x="40"  y="24" width="90"  height="44" rx="7"/><text class="u" x="85"  y="51" text-anchor="middle">JTAG</text>
-  <rect class="dbg" x="160" y="24" width="90"  height="44" rx="7"/><text class="u" x="205" y="51" text-anchor="middle">DTM</text>
-  <rect class="dbg" x="280" y="24" width="150" height="44" rx="7"/><text class="u" x="355" y="44" text-anchor="middle">Debug Module</text><text class="s" x="355" y="60" text-anchor="middle">abstract cmds · SBA</text>
-  <path class="flow" d="M130,46 L156,46"/>
-  <path class="flow" d="M250,46 L276,46"/>
+  <rect class="io"  x="60"  y="28" width="100" height="44" rx="7"/><text class="u" x="110" y="56" text-anchor="middle">JTAG</text>
+  <rect class="dbg" x="190" y="28" width="100" height="44" rx="7"/><text class="u" x="240" y="56" text-anchor="middle">DTM</text>
+  <rect class="dbg" x="320" y="28" width="130" height="44" rx="7"/><text class="u" x="385" y="56" text-anchor="middle">Debug Module</text>
+  <path class="flow" d="M160,50 L190,50"/>
+  <path class="flow" d="M290,50 L320,50"/>
+  <path class="flow" d="M385,72 L385,92 L150,92 L150,120"/>
+  <text class="bl" x="262" y="86" text-anchor="middle">halt / resume</text>
 
-  <!-- CPU -->
-  <rect class="core" x="40" y="104" width="300" height="104" rx="9"/>
-  <text class="t" x="190" y="132" text-anchor="middle">Magpie_M1A CPU (v1.3b)</text>
-  <text class="s" x="190" y="152" text-anchor="middle">RV32IMC + Zba/Zbb/Zbs + Zicond · M-mode</text>
-  <text class="s" x="190" y="170" text-anchor="middle">4-stage pipeline · BP + RAS · 4 triggers</text>
-  <text class="s" x="190" y="188" text-anchor="middle">options: RV32A · PMP 0/4/8 · DCLS lockstep</text>
-  <path class="flow" d="M330,68 L330,100"/><text class="bl" x="338" y="90">halt / resume</text>
+  <!-- Core -->
+  <rect class="core" x="60" y="120" width="180" height="140" rx="9"/>
+  <text class="t" x="150" y="172" text-anchor="middle">cpu_m1 core</text>
+  <text class="s" x="150" y="196" text-anchor="middle">RV32IMC + Zb + Zicond</text>
+  <text class="s" x="150" y="216" text-anchor="middle">4-stage pipeline</text>
 
-  <!-- clock / reset -->
-  <rect class="sys" x="700" y="24" width="260" height="70" rx="8"/>
-  <text class="u" x="830" y="46" text-anchor="middle">Clock &amp; reset</text>
-  <text class="s" x="830" y="64" text-anchor="middle">soc_rstgen: POR · WDT · ndmreset</text>
-  <text class="s" x="830" y="81" text-anchor="middle">CPU clock gate (WFI) · reset cause</text>
+  <!-- Interrupt controllers (above the bus, next to core) -->
+  <rect class="per" x="310" y="140" width="140" height="94" rx="7"/><text class="u" x="380" y="182" text-anchor="middle">CLINT</text><text class="s" x="380" y="202" text-anchor="middle">0x0200_0000</text>
+  <rect class="per" x="480" y="140" width="140" height="94" rx="7"/><text class="u" x="550" y="182" text-anchor="middle">PLIC</text><text class="s" x="550" y="202" text-anchor="middle">0x0C00_0000</text>
+  <rect class="io"  x="650" y="140" width="150" height="94" rx="7"/><text class="u" x="725" y="182" text-anchor="middle">IRQ sources</text><text class="s" x="725" y="202" text-anchor="middle">×7  →  PLIC</text>
 
-  <!-- Interconnect -->
-  <rect class="bus" x="40" y="250" width="640" height="48" rx="8"/>
-  <text class="t" x="360" y="272" text-anchor="middle">AXI4 crossbar — 3 masters × 5 slaves</text><text class="s" x="360" y="290" text-anchor="middle">I-side reaches ROM + SRAM only</text>
-  <path class="flow" d="M110,208 L110,246"/><text class="bl" x="118" y="232">I-bus (AXI4-Lite)</text>
-  <path class="flow" d="M250,208 L250,246"/><text class="bl" x="258" y="232">D-bus</text>
-  <path class="flow" d="M430,46 L470,46 L470,246"/><text class="bl" x="478" y="232">SBA</text>
+  <!-- Interconnect bus -->
+  <rect class="bus" x="60" y="320" width="880" height="52" rx="8"/>
+  <text class="t" x="500" y="344" text-anchor="middle">Interconnect — AXI4-Lite / native bus</text>
+  <text class="s" x="500" y="362" text-anchor="middle">addr_decoder</text>
 
-  <!-- Slaves -->
-  <rect class="per" x="40"  y="338" width="160" height="56" rx="7"/><text class="u" x="120" y="360" text-anchor="middle">Boot ROM 16 KB</text><text class="s" x="120" y="379" text-anchor="middle">0x0000_0000</text>
-  <rect class="per" x="220" y="338" width="160" height="56" rx="7"/><text class="u" x="300" y="360" text-anchor="middle">SRAM 128 KB</text><text class="s" x="300" y="379" text-anchor="middle">0x2000_0000 · ECC option</text>
-  <rect class="per" x="400" y="338" width="140" height="56" rx="7"/><text class="u" x="470" y="360" text-anchor="middle">CLINT</text><text class="s" x="470" y="379" text-anchor="middle">0x0200_0000</text>
-  <rect class="per" x="560" y="338" width="140" height="56" rx="7"/><text class="u" x="630" y="360" text-anchor="middle">PLIC (15 src)</text><text class="s" x="630" y="379" text-anchor="middle">0x0C00_0000</text>
-  <rect class="bus" x="720" y="338" width="240" height="56" rx="7"/><text class="u" x="840" y="360" text-anchor="middle">AXI4 → APB4 bridge</text><text class="s" x="840" y="379" text-anchor="middle">0x1000_0000 · 8 × 4 KB slots</text>
-  <path class="flow" d="M120,298 L120,334"/>
-  <path class="flow" d="M300,298 L300,334"/>
-  <path class="flow" d="M470,298 L470,334"/>
-  <path class="flow" d="M630,298 L630,334"/>
-  <path class="flow" d="M680,274 L840,274 L840,334"/>
+  <!-- Memory-mapped peripherals (below the bus) -->
+  <rect class="per" x="60"  y="410" width="150" height="70" rx="7"/><text class="u" x="135" y="440" text-anchor="middle">Boot ROM</text>
+  <rect class="per" x="250" y="410" width="150" height="70" rx="7"/><text class="u" x="325" y="440" text-anchor="middle">RAM / SRAM</text><text class="s" x="325" y="460" text-anchor="middle">0x2000_0000</text>
+  <rect class="per" x="440" y="410" width="150" height="70" rx="7"/><text class="u" x="515" y="440" text-anchor="middle">UART</text><text class="s" x="515" y="460" text-anchor="middle">0x1000_0000</text>
 
-  <!-- APB peripherals -->
-  <text class="bl" x="40" y="440">APB4 peripherals (slot n · base 0x1000_n000)</text>
-  <rect class="per" x="40"  y="452" width="108" height="50" rx="6"/><text class="u" x="94"  y="474" text-anchor="middle">UART</text><text class="s" x="94"  y="491" text-anchor="middle">slot 0</text>
-  <rect class="per" x="156" y="452" width="108" height="50" rx="6"/><text class="u" x="210" y="474" text-anchor="middle">I2C</text><text class="s" x="210" y="491" text-anchor="middle">slot 1</text>
-  <rect class="per" x="272" y="452" width="108" height="50" rx="6"/><text class="u" x="326" y="474" text-anchor="middle">SPI</text><text class="s" x="326" y="491" text-anchor="middle">slot 2</text>
-  <rect class="per" x="388" y="452" width="108" height="50" rx="6"/><text class="u" x="442" y="474" text-anchor="middle">GPIO ×32</text><text class="s" x="442" y="491" text-anchor="middle">slot 3</text>
-  <rect class="per" x="504" y="452" width="108" height="50" rx="6"/><text class="u" x="558" y="474" text-anchor="middle">Timer ×2</text><text class="s" x="558" y="491" text-anchor="middle">slot 4</text>
-  <rect class="per" x="620" y="452" width="108" height="50" rx="6"/><text class="u" x="674" y="474" text-anchor="middle">WDT</text><text class="s" x="674" y="491" text-anchor="middle">slot 5</text>
-  <rect class="per" x="736" y="452" width="108" height="50" rx="6"/><text class="u" x="790" y="474" text-anchor="middle">CAN 2.0A/B</text><text class="s" x="790" y="491" text-anchor="middle">slot 6</text>
-  <rect class="per" x="852" y="452" width="108" height="50" rx="6"/><text class="u" x="906" y="474" text-anchor="middle">SYSCTL</text><text class="s" x="906" y="491" text-anchor="middle">slot 7</text>
-  <path class="flow" d="M840,394 L840,420 L500,420 L500,448"/>
+  <!-- bus connections (straight stubs) -->
+  <path class="flow" d="M110,260 L110,320"/><text class="bl" x="86" y="300">I-bus</text>
+  <path class="flow" d="M180,260 L180,320"/><text class="bl" x="188" y="300">D-bus</text>
+  <path class="flow" d="M380,234 L380,320"/>
+  <path class="flow" d="M550,234 L550,320"/>
+  <path class="flow" d="M135,410 L135,372"/>
+  <path class="flow" d="M325,410 L325,372"/>
+  <path class="flow" d="M515,410 L515,372"/>
 
-  <!-- Interrupts -->
-  <path class="irq" d="M94,502 L94,540 L630,540 L630,398"/>
-  <text class="il" x="190" y="560">peripheral IRQs 1–7 + bus error 8 (SYSCTL)  →  PLIC</text>
-  <path class="irq" d="M700,350 L716,350 L716,184 L346,184"/><text class="il" x="560" y="178">meip</text>
-  <path class="irq" d="M470,394 L470,410 L732,410 L732,160 L346,160"/><text class="il" x="540" y="154">mtip / msip</text>
+  <!-- IRQ sources -> PLIC (straight) -->
+  <path class="irq" d="M650,187 L620,187"/>
+
+  <!-- interrupt returns to core (straight, above the bus, no crossings) -->
+  <path class="irq" d="M310,190 L240,190"/>
+  <text class="il" x="275" y="182" text-anchor="middle">mtip / msip</text>
+  <path class="irq" d="M550,140 L550,108 L200,108 L200,120"/>
+  <text class="il" x="360" y="102" text-anchor="middle">external IRQ</text>
 </svg>

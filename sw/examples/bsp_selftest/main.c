@@ -4,8 +4,9 @@
 /*
  * bsp_selftest -- regression checks for BSP helpers: BSP_WAIT evaluates a
  * side-effecting condition exactly until it is met (no extra evaluation
- * after the loop), honours its retry limit, and the retained mailbox was
- * zeroed after the power-on reset.
+ * after the loop), honours its retry limit, the retained mailbox was
+ * zeroed after the power-on reset, and the mtime-based delays are accurate
+ * independent of instruction/memory speed.
  */
 #include "bsp.h"
 
@@ -31,6 +32,21 @@ int main(void)
 
     /* mailbox zeroed by crt0 after POR (signature word excluded: TB watches it) */
     BSP_CHECK(BSP_SIM_MARKER == 0, 7);
+
+    /* delays are timed on CLINT mtime, not instruction counts, so they hold
+     * for any memory speed (e.g. the v1.4 memory fast path): the wait is at
+     * least the request and overshoots by a few mtime-poll passes (each pass reads CLINT
+     * over the bus: ~100+ cycles without the fast path) */
+    for (uint32_t req = 200; req <= 3200; req *= 4) {
+        uint64_t t0 = bsp_mtime();
+        bsp_delay_cycles(req);
+        uint64_t dt = bsp_mtime() - t0;
+        BSP_CHECK(dt >= req && dt <= req + 800u, 8);
+    }
+    uint64_t t1 = bsp_mtime();
+    bsp_delay_us(10);
+    uint64_t dus = bsp_mtime() - t1;
+    BSP_CHECK(dus >= 10u * (SOC_MTIME_HZ / 1000000u) && dus <= 10u * (SOC_MTIME_HZ / 1000000u) + 800u, 9);
 
     bsp_printf("bsp_selftest ok\n");
     return 0;

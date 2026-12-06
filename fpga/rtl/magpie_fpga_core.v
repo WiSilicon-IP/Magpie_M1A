@@ -15,7 +15,11 @@
 //   CAN rx      =  can_tx & can_rx_pad        (TB: can_tx -> can_rx)
 // selftest=0: gpio_i comes from the board inputs (buttons/switches/PMOD).
 // The I2C EEPROM, the CAN tx->rx path and the external pads stay connected in
-// both modes (open-drain / dominant-low buses resolve as wired-AND).
+// both modes (open-drain / dominant-low buses resolve as wired-AND), except that in
+// selftest mode the I2C lines do not read the pads back: only the FPGA's weak internal
+// pull-up raises the PMOD pins, and the slow rising edge (~1 us) made the board-only
+// I2C failures (slave saw SDA rise during SCL high = STOP). Self-test checks the logic;
+// the pads are still driven for observation.
 //
 // Status outputs: gpio_o[28] = firmware PASS, gpio_o[29] = firmware FAIL (set
 // by fpga/sw/board_exit.c), trap, and a clock heartbeat.
@@ -76,8 +80,8 @@ module magpie_fpga_core #(
 
     // ---------------------------------------------------------------- I2C (wired-AND)
     wire scl_o_unused, sda_o_unused, scl_oe, sda_oe, ee_sda_low;
-    wire scl_line = ~scl_oe & i2c_scl_pad;
-    wire sda_line = ~sda_oe & ~ee_sda_low & i2c_sda_pad;
+    wire scl_line = ~scl_oe & (st | i2c_scl_pad);
+    wire sda_line = ~sda_oe & ~ee_sda_low & (st | i2c_sda_pad);
     fpga_i2c_eeprom u_eeprom (
         .clk(clk), .rst_n(rst_n), .scl(scl_line), .sda(sda_line), .sda_low(ee_sda_low));
     assign i2c_scl_pull = scl_oe;

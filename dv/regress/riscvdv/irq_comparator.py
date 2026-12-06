@@ -17,8 +17,8 @@ class InterruptTraceError(ValueError):
 def validate_resumed_traps(events, exceptions, firmware=None, image_base=0):
     """Cross-check synchronous traps immediately following interrupt returns."""
     active = False
-    synchronous_index = 0
-    resumed_at = None
+    synchronous_index = 0      # position of this synchronous trap among ALL synchronous traps
+    resumed_at = None          # (Spike sees the same program, so the k-th DUT exception is Spike's k-th)
     for event in events:
         cause = int(event['mcause'])
         if event['event'] == 'enter' and cause & 0x80000000:
@@ -32,13 +32,12 @@ def validate_resumed_traps(events, exceptions, firmware=None, image_base=0):
                     raise InterruptTraceError('missing Spike exception at interrupt resume')
                 spike = exceptions[synchronous_index]
                 same_instruction = int(event['instr']) == int(spike['instr'])
-                # Illegal compressed instructions can be reported as zero by
-                # the DUT's decompressor. Check Spike's original encoding
-                # against the actual image, rather than waiving the mismatch.
+                # The DUT reports a compressed instruction expanded (or zero when it is
+                # illegal); Spike reports the 16-bit encoding. Check Spike's encoding against
+                # the actual image, rather than waiving the mismatch.
                 encoding = int(spike['instr'])
                 offset = int(event['pc']) - image_base
-                if (not same_instruction and int(event['instr']) == 0
-                        and cause == 2 and 0 < encoding <= 0xffff and encoding & 3 != 3
+                if (not same_instruction and 0 < encoding <= 0xffff and encoding & 3 != 3
                         and firmware is not None and 0 <= offset <= len(firmware) - 2):
                     same_instruction = int.from_bytes(firmware[offset:offset + 2], 'little') == encoding
                 if (int(event['pc']) != int(spike['pc']) or cause != int(spike['cause'])
@@ -89,13 +88,16 @@ def strip_interrupts(commits, events):
                 raise InterruptTraceError('mret mepc differs from entry')
             if idx + 1 not in by_idx or int(by_idx[idx + 1]['pc']) != mepc:
                 # The resumed instruction may trap before retiring. Require
-                # the immediately following event to be that synchronous trap
-                # at the exact resume address; its handler remains in the
-                # program stream for normal comparison against Spike.
+                # the immediately following event to be a trap at the exact
+                # resume address: a synchronous trap (its handler remains in
+                # the program stream for normal comparison against Spike), or
+                # an interrupt that was already pending and is enabled again by
+                # this mret (legal: MIE is restored, so it may be taken before
+                # the resume instruction; its own envelope is validated when the
+                # event is processed). The 3-stage M1A v2.0 does the latter.
                 following = events[position + 1] if position + 1 < len(events) else None
                 if not (following is not None and following['event'] == 'enter'
                         and int(following['idx']) == idx + 1
-                        and not (int(following['mcause']) & 0x80000000)
                         and int(following['pc']) == mepc
                         and int(following['mepc']) == mepc):
                     raise InterruptTraceError('first retirement after mret does not resume at entry mepc')

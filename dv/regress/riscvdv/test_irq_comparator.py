@@ -86,6 +86,34 @@ class InterruptComparatorTest(unittest.TestCase):
             validate_resumed_traps(self.events, [compressed])
         self.events[-1]['pc'] = 0x106
         with self.assertRaises(InterruptTraceError): strip_interrupts(self.commits, self.events)
+    def test_pending_interrupt_taken_at_resume_address(self):
+        # mret restores MIE; an interrupt already pending is taken before the resume
+        # instruction retires (M1A v2.0). Both envelopes are stripped, program order holds.
+        self.commits[3:] = [{'idx': 3, 'pc': 0x600, 'instr': 0x13},
+                            {'idx': 4, 'pc': 0x604, 'instr': 0x30200073},
+                            {'idx': 5, 'pc': 0x104, 'instr': 0x13}]
+        self.events += [{'idx': 3, 'event': 'enter', 'pc': 0x104, 'mcause': 0x80000007,
+                         'mepc': 0x104, 'mie': 0x80, 'mip': 0x80, 'mstatus': 8},
+                        {'idx': 4, 'event': 'mret', 'mcause': 0, 'mepc': 0x104}]
+        program, sync, counts = strip_interrupts(self.commits, self.events)
+        self.assertEqual([c['pc'] for c in program], [0x100, 0x104])
+        self.assertEqual(counts, {3: 1, 7: 1})
+        self.assertEqual(sync, [])
+        self.events[2]['pc'] = 0x108          # not at the resume address
+        with self.assertRaises(InterruptTraceError): strip_interrupts(self.commits, self.events)
+    def test_compressed_exception_at_resume_address(self):
+        # an interrupt taken before a c.ebreak (DUT reports it expanded, Spike the 16-bit
+        # encoding); the breakpoint then happens at the resume address
+        events = [{'idx': 3, 'event': 'enter', 'pc': 0x100, 'instr': 0x00100073, 'mcause': 0x80000003, 'mepc': 0x100},
+                  {'idx': 5, 'event': 'mret', 'pc': 0x604, 'instr': 0x30200073, 'mcause': 0, 'mepc': 0x100},
+                  {'idx': 6, 'event': 'enter', 'pc': 0x100, 'instr': 0x00100073, 'mcause': 3, 'mepc': 0x100}]
+        image = bytes(0x100) + (0x9002).to_bytes(2, 'little')
+        spike = [{'pc': 0x100, 'instr': 0x9002, 'cause': 3}]
+        validate_resumed_traps(events, spike, image, 0)
+        with self.assertRaises(InterruptTraceError):
+            validate_resumed_traps(events, [{'pc': 0x100, 'instr': 0x9002, 'cause': 2}], image, 0)
+        with self.assertRaises(InterruptTraceError):     # image holds a different encoding
+            validate_resumed_traps(events, spike, bytes(0x100) + (0x9006).to_bytes(2, 'little'), 0)
     def test_skipped_program_commit_fails_comparison(self):
         spike = [dict(self.commits[0], rd=0, wdata=0),
                  dict(self.commits[3], rd=0, wdata=0),

@@ -12,8 +12,27 @@ module bus_sys_lint_top #(
     parameter integer NM = 2, NS = 5, IDW = 4, NSLV = 8,
     parameter integer SIDW = IDW + 1, NE = NS - 1,
     // Magpie_M1A: m0 = I-side (ROM + SRAM only), m1 = D-side
-    parameter [NM*NS-1:0] CONN = {5'b11111, 5'b00011}
+    parameter [NM*NS-1:0] CONN = {5'b11111, 5'b00011},
+    parameter integer PARITY = 0,          // R11 interface protection (0/1/2)
+    parameter integer IDC = (IDW + 7) / 8, SIDC = (SIDW + 7) / 8,
+    parameter integer AXCK = 4 + IDC + 3, SXCK = 4 + SIDC + 3, WCK = 5,
+    parameter integer BCK = IDC + 1, SBCK = SIDC + 1, RCK = 4 + IDC + 1, SRCK = 4 + SIDC + 1
 ) (
+    // interface protection (unused when PARITY = 0)
+    input  wire [NM*AXCK-1:0]   s_awchk,   input  wire [NM*AXCK-1:0] s_archk,
+    input  wire [NM*WCK-1:0]    s_wchk,    output wire [NM*BCK-1:0]  s_bchk,
+    output wire [NM*RCK-1:0]    s_rchk,
+    input  wire [NM*5-1:0]      s_hchk_in, output wire [NM*5-1:0]    s_hchk_out,
+    output wire [NE*SXCK-1:0]   m_awchk,   output wire [NE*SXCK-1:0] m_archk,
+    output wire [NE*WCK-1:0]    m_wchk,    input  wire [NE*SBCK-1:0] m_bchk,
+    input  wire [NE*SRCK-1:0]   m_rchk,
+    output wire [NE*5-1:0]      m_hchk_out, input wire [NE*5-1:0]    m_hchk_in,
+    output wire [3:0]           paddr_chk, output wire               pctrl_chk,
+    output wire [3:0]           pwdata_chk, output wire              pstrb_chk,
+    input  wire [NSLV*4-1:0]    prdata_chk, input wire [NSLV-1:0]    presp_chk,
+    input  wire [3:0]           par_inj_i,  // [1:0] crossbar, [3:2] bridge
+    output wire                 par_err_o,
+
     input  wire                 clk,
     input  wire                 rst_n,
     input  wire                 pclken,
@@ -73,7 +92,24 @@ module bus_sys_lint_top #(
     wire [NS-1:0]      x_awlock, x_arlock, x_awvalid, x_awready, x_wlast, x_wvalid, x_wready;
     wire [NS-1:0]      x_bvalid, x_bready, x_arvalid, x_arready, x_rlast, x_rvalid, x_rready;
 
-    axi_xbar #(.NM(NM), .NS(NS), .IDW(IDW), .CONN(CONN)) u_xbar (
+    // full slave-side check-bit buses; slot NS-1 goes to the bridge
+    wire [NS*SXCK-1:0] x_awchk, x_archk;
+    wire [NS*WCK-1:0]  x_wchk;
+    wire [NS*SBCK-1:0] x_bchk;
+    wire [NS*SRCK-1:0] x_rchk;
+    wire [NS*5-1:0]    x_hchk_out, x_hchk_in;
+    wire               xbar_err, br_err;
+    assign par_err_o = xbar_err | br_err;
+    assign m_awchk    = x_awchk[NE*SXCK-1:0];  assign m_archk = x_archk[NE*SXCK-1:0];
+    assign m_wchk     = x_wchk[NE*WCK-1:0];    assign m_hchk_out = x_hchk_out[NE*5-1:0];
+    assign x_bchk[NE*SBCK-1:0] = m_bchk;       assign x_rchk[NE*SRCK-1:0] = m_rchk;
+    assign x_hchk_in[NE*5-1:0] = m_hchk_in;
+    axi_xbar #(.NM(NM), .NS(NS), .IDW(IDW), .CONN(CONN), .PARITY(PARITY)) u_xbar (
+        .s_axi_awchk(s_awchk), .s_axi_wchk(s_wchk), .s_axi_bchk(s_bchk), .s_axi_archk(s_archk),
+        .s_axi_rchk(s_rchk), .s_axi_hchk_in(s_hchk_in), .s_axi_hchk_out(s_hchk_out),
+        .m_axi_awchk(x_awchk), .m_axi_wchk(x_wchk), .m_axi_bchk(x_bchk), .m_axi_archk(x_archk),
+        .m_axi_rchk(x_rchk), .m_axi_hchk_out(x_hchk_out), .m_axi_hchk_in(x_hchk_in),
+        .par_inj_i(par_inj_i[1:0]), .par_err_o(xbar_err),
         .clk(clk), .rst_n(rst_n),
         .s_axi_awid(s_awid), .s_axi_awaddr(s_awaddr), .s_axi_awlen(s_awlen), .s_axi_awsize(s_awsize),
         .s_axi_awburst(s_awburst), .s_axi_awlock(s_awlock), .s_axi_awcache(s_awcache), .s_axi_awprot(s_awprot),
@@ -121,9 +157,17 @@ module bus_sys_lint_top #(
 
     // ---- s4 -> bridge ----
     localparam integer A = NS - 1;
-    // AxLOCK / AxCACHE of slot A are not used by the bridge (left open)
+    // AxLOCK / AxCACHE of slot A only feed the bridge parity check (PARITY > 0)
 
-    axi2apb #(.IDW(SIDW), .NSLV(NSLV)) u_bridge (
+    axi2apb #(.IDW(SIDW), .NSLV(NSLV), .PARITY(PARITY), .APB_PARITY(PARITY > 0)) u_bridge (
+        .s_axi_awlock(x_awlock[A]), .s_axi_awcache(x_awcache[A*4 +: 4]),
+        .s_axi_arlock(x_arlock[A]), .s_axi_arcache(x_arcache[A*4 +: 4]),
+        .s_axi_awchk(x_awchk[A*SXCK +: SXCK]), .s_axi_wchk(x_wchk[A*WCK +: WCK]),
+        .s_axi_bchk(x_bchk[A*SBCK +: SBCK]), .s_axi_archk(x_archk[A*SXCK +: SXCK]),
+        .s_axi_rchk(x_rchk[A*SRCK +: SRCK]), .s_axi_hchk_in(x_hchk_out[A*5 +: 5]),
+        .s_axi_hchk_out(x_hchk_in[A*5 +: 5]), .paddr_chk(paddr_chk), .pctrl_chk(pctrl_chk),
+        .pwdata_chk(pwdata_chk), .pstrb_chk(pstrb_chk), .prdata_chk(prdata_chk),
+        .presp_chk(presp_chk), .par_inj_i(par_inj_i[3:2]), .par_err_o(br_err),
         .clk(clk), .rst_n(rst_n), .pclken(pclken),
         .s_axi_awid(x_awid[A*SIDW +: SIDW]), .s_axi_awaddr(x_awaddr[A*32 +: 32]),
         .s_axi_awlen(x_awlen[A*8 +: 8]), .s_axi_awsize(x_awsize[A*3 +: 3]),

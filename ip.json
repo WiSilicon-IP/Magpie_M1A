@@ -2,7 +2,7 @@
   "id": "cpu.cpu_m1a",
   "name": "cpu_m1a",
   "display_name": "Magpie_M1A — RV32IMC + Zba/Zbb/Zbs + Zicond CPU core",
-  "version": "1.3b",
+  "version": "2.0",
   "errata_fixed": [
     "ERRATA-0003 (ADR-0027)",
     "ERRATA-0004 (ADR-0028)",
@@ -11,35 +11,40 @@
     "ERRATA-0006/0007/0013/0014/0015/0016/0020 (v1.3a, ADR-0029)",
     "ERRATA-0025 (v1.3a.1)",
     "ERRATA-0026 (v1.3a.2)",
-    "ERRATA-0008/0012/0017/0019/0021/0022/0023/0024/0027/0028 (v1.3b, ADR-0030)"
+    "ERRATA-0008/0012/0017/0019/0021/0022/0023/0024/0027/0028 (v1.3b, ADR-0030)",
+    "v2.0: 3-stage core replaces the 4-stage core; v1.x CPU errata do not apply (docs/html/errata/index.html)"
   ],
   "kind": "cpu",
   "isa": "RV32IMC_Zba_Zbb_Zbs_Zicond_Zicsr_Zifencei",
   "privilege": "machine",
   "misa": "0x40001106",
   "microarchitecture": {
-    "pipeline": "4-stage in-order",
+    "pipeline": "3-stage in-order (F / X / W)",
     "features": [
-      "branch-predictor",
+      "decoupled-fetch-queue-4",
+      "fully-associative-btb",
       "return-address-stack",
-      "rv32c-cross-boundary-prefetch",
-      "pipelined-multiplier-lat2-thr1",
+      "rvc-expansion-in-fetch",
+      "single-cycle-multiplier-result-in-w",
       "iterative-divider",
       "bit-manipulation-unit",
-      "full-forwarding",
-      "load-use-stall",
-      "optional-pmp"
+      "load-use-1",
+      "optional-pmp",
+      "optional-rv32a",
+      "optional-precise-bus-errors",
+      "optional-nmi",
+      "optional-dual-core-lockstep"
     ]
   },
   "interfaces": [
     {
       "name": "imem",
-      "protocol": "valid-ready",
+      "protocol": "req-gnt-in-order-response",
       "role": "manager"
     },
     {
       "name": "dmem",
-      "protocol": "valid-ready",
+      "protocol": "req-gnt-in-order-response",
       "role": "manager"
     },
     {
@@ -58,11 +63,13 @@
   "top_modules": {
     "native": "cpu_m1_top",
     "axi4_lite": "cpu_m1_axil_top",
-    "reference_soc": "magpie_soc_top"
+    "reference_soc": "magpie_soc_top",
+    "dcls": "cpu_m1_dcls_top"
   },
   "rtl": {
     "filelist": "rtl/filelist.f",
-    "soc_dir": "rtl/soc"
+    "soc_dir": "rtl/soc",
+    "core_filelist": "rtl/core.f"
   },
   "reference_soc": {
     "top": "magpie_soc_top",
@@ -100,28 +107,39 @@
       "7": "can",
       "8": "bus_error"
     },
-    "datasheet": "docs/datasheet/magpie_m1a_soc_datasheet.html"
+    "datasheet": "docs/html/datasheet/magpie_m1a_soc_datasheet.html"
   },
   "verification": {
     "authority": "spike-per-commit-lockstep",
-    "report": "docs/reports/cpu_v1.1_verification.html",
-    "riscv_arch_test": "74/74 (IMC)",
-    "riscv_dv_sync": "110,994 instr, 0 divergence (v1.1)",
-    "irq_latency_sweep": "280/280 (v1.1)",
-    "soc_firmware": "13/13",
-    "note": "coverage closure and async-interrupt lockstep in progress (CPU re-verification plan)"
+    "coverage_closure": "line/cond/toggle/branch/fsm/functional 100 % after written waivers (dv/cov)",
+    "legacy_directed": "60 PASS, 29 not applicable (bound to 4-stage internals), 0 FAIL",
+    "soc_firmware": "17/17 (behavioural, macro-model, DCLS + fast path)",
+    "dcls_fault_injection": "30 runs, 0 undetected",
+    "fpga": "PYNQ-Z2 at 40 MHz: 20/20 board examples",
+    "signoff": "docs/html/reports/signoff_{formality,spyglass,sby}_v2.0.html"
   },
   "process_trial": {
-    "note": "DC synthesis trial, 28 nm SVT standard-cell library (STDCELL_SVT, see tech/*.cfg), ss0p81v125c - indicative, not sign-off",
-    "clock_ns_met": 2.0,
-    "kge_at_2ns": 80.9,
-    "wns_ns_at_1p5": -0.032,
-    "details": "docs/datasheet/magpie_m1a_cpu_datasheet.html#ppa"
+    "note": "DC synthesis estimate, 28 nm SVT standard cells, SS 0.81 V 125 C, default configuration; no post-route sign-off for v2.0",
+    "clock_ns": 1.5,
+    "cpu_m1_top_kge": 64.3,
+    "cpu_m1_top_wns_ns": -0.237,
+    "cpu_m1_dcls_top_kge": 112.9,
+    "cpu_m1_dcls_top_wns_ns": -0.102,
+    "soc_all_features_lvt_svt_2ns": "WNS 0, 798.0 kGE incl. memory macros, LVT 9.9 % (SS 0.81 V -40 C + 5 % derate)",
+    "details": "docs/html/datasheet/magpie_m1a_cpu_datasheet.html#ppa"
   },
   "docs": {
-    "cpu_datasheet": "docs/datasheet/magpie_m1a_cpu_datasheet.html",
-    "soc_datasheet": "docs/datasheet/magpie_m1a_soc_datasheet.html",
-    "adr": "docs/adr/",
+    "cpu_datasheet": "docs/html/datasheet/magpie_m1a_cpu_datasheet.html",
+    "soc_datasheet": "docs/html/datasheet/magpie_m1a_soc_datasheet.html",
+    "adr": "docs/html/adr/",
     "readme": "README.md"
+  },
+  "mimpid": "0x00020000",
+  "performance": {
+    "coremark_per_mhz": {
+      "O2": 2.951,
+      "ibex_flags": 3.199,
+      "condition": "core with 1-cycle synchronous memory model"
+    }
   }
 }

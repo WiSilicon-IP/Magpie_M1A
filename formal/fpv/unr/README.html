@@ -13,7 +13,7 @@ bash formal/fpv/run_fpv.sh -r v12 -m cover -d 24 -t 600 unr_a1p8
 UNR_PROPS=unr/assert_U5.sv bash formal/fpv/run_fpv.sh -r v12 -m prove -e 'abc pdr' -t 1200 unr_a0p0
 # The depth-30 remaining-row and isolated proof SBY files are retained under build/formal/fpv/v12/. Their file lists reference source copies inside the earlier job directories.
 export PATH="$HOME/tools/oss/oss-cad-suite/bin:$PATH"
-source tools/env/throttle.sh; magpie_throttle
+source flow/lib/throttle.sh; magpie_throttle
 (cd build/formal/fpv/v12 &amp;&amp; nice -n 15 "$HOME/tools/oss/oss-cad-suite/bin/sby" -f unr_U5_isolated.sby)
 python3.12 formal/fpv/unr/collect_results.py</pre>
 <p>The runner overwrites each same-named job's logs and traces. Archive evidence before repeating a run. The collector records only completed cover steps; depth is the largest step fully checked, and a run interrupted during step N only establishes the bound N−1. It imports the isolated U5, U0/U2/U28, U10/U11/U20, U23/U24/U25, U26/U27/U99, U66/U100, U110/U112, U36–U39 and U62–U65 proofs only when their logs record PASS. Each draft waiver is limited to the stated configuration; approval and cross-configuration review remain necessary. The isolated proof removes only assertions from core_props.sv; the original attempt includes those assertions and fails on unrelated S06 and S07 checks. Individual unreachability needs a passing unbounded proof for every relevant configuration. The representative version mappings above require further confirmation.</p>

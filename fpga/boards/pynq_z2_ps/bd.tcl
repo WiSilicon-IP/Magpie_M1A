@@ -3,12 +3,14 @@
 # Magpie_M1A — see LICENSE for terms.
 #
 # PYNQ-Z2 PS block design for the PYNQ-overlay build: Zynq PS7 with the
-# board preset, FCLK_CLK0 = 50 MHz (SoC + AXI clock), M_AXI_GP0 converted to
+# board preset, FCLK_CLK0 = vco_mhz from board.tcl, default 40 MHz (SoC + AXI clock), M_AXI_GP0 converted to
 # an external AXI4-Lite master "M_AXI" at 0x4000_0000 (4 KB) for
 # magpie_pynq_ctrl. Sourced by fpga/scripts/build_ps.tcl inside a project.
 # Sets ::bd_file.
 
 proc magpie_ps_bd {bd_dir} {
+    global vco_mhz
+    set hz [expr {int($vco_mhz * 1e6 + 0.5)}]
     create_bd_design -dir $bd_dir magpie_ps
     set ps [create_bd_cell -type ip -vlnv xilinx.com:ip:processing_system7:5.5 ps7_0]
     apply_bd_automation -rule xilinx.com:bd_rule:processing_system7 \
@@ -16,7 +18,7 @@ proc magpie_ps_bd {bd_dir} {
     set_property -dict [list \
         CONFIG.PCW_USE_M_AXI_GP0 {1} \
         CONFIG.PCW_EN_CLK0_PORT {1} \
-        CONFIG.PCW_FPGA0_PERIPHERAL_FREQMHZ {50} \
+        CONFIG.PCW_FPGA0_PERIPHERAL_FREQMHZ $vco_mhz \
         CONFIG.PCW_USE_FABRIC_INTERRUPT {0} \
     ] $ps
 
@@ -26,9 +28,9 @@ proc magpie_ps_bd {bd_dir} {
 
     set m_axi [create_bd_intf_port -mode Master -vlnv xilinx.com:interface:aximm_rtl:1.0 M_AXI]
     set_property -dict [list CONFIG.PROTOCOL {AXI4LITE} CONFIG.DATA_WIDTH {32} CONFIG.ADDR_WIDTH {32} \
-        CONFIG.FREQ_HZ {50000000}] $m_axi
+        CONFIG.FREQ_HZ $hz] $m_axi
     set clk_o [create_bd_port -dir O -type clk FCLK]
-    set_property -dict [list CONFIG.ASSOCIATED_BUSIF {M_AXI} CONFIG.FREQ_HZ {50000000}] $clk_o
+    set_property -dict [list CONFIG.ASSOCIATED_BUSIF {M_AXI} CONFIG.FREQ_HZ $hz] $clk_o
     set rst_o [create_bd_port -dir O -type rst ARESETN]
 
     set clk [get_bd_pins $ps/FCLK_CLK0]

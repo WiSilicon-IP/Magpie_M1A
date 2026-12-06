@@ -9,7 +9,7 @@
 // 3. A constrained LR/SC retry loop runs at patch_site. The A extension guarantees that it
 //    eventually succeeds. Expected: pass on the first or second attempt.
 //    Failure code 0x77 = the SC failed 40 times in a row (no forward progress).
-// XFAIL-REAL: errata candidate FI-SPEC-01 (LR/SC livelock with stale BTB entry), reported 2026-11-27
+// XFAIL-REAL: ERRATA-0029 (LR/SC livelock with stale BTB entry), fix planned for v1.4 (v1.3c folded into v1.4)
     .option norvc
     .section .init
     .globl _start

@@ -332,13 +332,187 @@
           </spirit:field>
         </spirit:register>
         <spirit:register>
+          <spirit:name>SAFE_VAL</spirit:name>
+          <spirit:description>安全狀態輸出值（HSR-GPIO-01）。safety_err_i=1 時 gpio_o 改為此值。上鎖後不可寫。</spirit:description>
+          <spirit:addressOffset>0x40</spirit:addressOffset>
+          <spirit:size>32</spirit:size>
+          <spirit:access>read-write</spirit:access>
+          <spirit:reset>
+            <spirit:value>0x0</spirit:value>
+            <spirit:mask>0xffffffff</spirit:mask>
+          </spirit:reset>
+          <spirit:field>
+            <spirit:name>VAL</spirit:name>
+            <spirit:description>第 n 位元 = 安全狀態下 gpio_o[n]</spirit:description>
+            <spirit:bitOffset>0</spirit:bitOffset>
+            <spirit:bitWidth>32</spirit:bitWidth>
+            <spirit:access>read-write</spirit:access>
+          </spirit:field>
+        </spirit:register>
+        <spirit:register>
+          <spirit:name>SAFE_OE</spirit:name>
+          <spirit:description>安全狀態輸出致能（HSR-GPIO-01）。safety_err_i=1 時 gpio_oe 改為此值。上鎖後不可寫。</spirit:description>
+          <spirit:addressOffset>0x44</spirit:addressOffset>
+          <spirit:size>32</spirit:size>
+          <spirit:access>read-write</spirit:access>
+          <spirit:reset>
+            <spirit:value>0x0</spirit:value>
+            <spirit:mask>0xffffffff</spirit:mask>
+          </spirit:reset>
+          <spirit:field>
+            <spirit:name>VAL</spirit:name>
+            <spirit:description>第 n 位元 = 安全狀態下 gpio_oe[n]</spirit:description>
+            <spirit:bitOffset>0</spirit:bitOffset>
+            <spirit:bitWidth>32</spirit:bitWidth>
+            <spirit:access>read-write</spirit:access>
+          </spirit:field>
+        </spirit:register>
+        <spirit:register>
+          <spirit:name>RB_EN</spirit:name>
+          <spirit:description>輸出回讀比對致能（HSR-GPIO-02）。只比對實際為輸出（gpio_oe=1）的腳。</spirit:description>
+          <spirit:addressOffset>0x48</spirit:addressOffset>
+          <spirit:size>32</spirit:size>
+          <spirit:access>read-write</spirit:access>
+          <spirit:reset>
+            <spirit:value>0x0</spirit:value>
+            <spirit:mask>0xffffffff</spirit:mask>
+          </spirit:reset>
+          <spirit:field>
+            <spirit:name>VAL</spirit:name>
+            <spirit:description>每支腳的回讀比對致能</spirit:description>
+            <spirit:bitOffset>0</spirit:bitOffset>
+            <spirit:bitWidth>32</spirit:bitWidth>
+            <spirit:access>read-write</spirit:access>
+          </spirit:field>
+        </spirit:register>
+        <spirit:register>
+          <spirit:name>RB_FILT</spirit:name>
+          <spirit:description>回讀濾波。驅動值與同步後的輸入不一致必須連續超過 CYC 個 PCLK 才記為錯誤（涵蓋 pad 延遲與負載）。</spirit:description>
+          <spirit:addressOffset>0x4c</spirit:addressOffset>
+          <spirit:size>32</spirit:size>
+          <spirit:access>read-write</spirit:access>
+          <spirit:reset>
+            <spirit:value>0x10</spirit:value>
+            <spirit:mask>0xffff</spirit:mask>
+          </spirit:reset>
+          <spirit:field>
+            <spirit:name>CYC</spirit:name>
+            <spirit:description>濾波長度（PCLK）</spirit:description>
+            <spirit:bitOffset>0</spirit:bitOffset>
+            <spirit:bitWidth>16</spirit:bitWidth>
+            <spirit:access>read-write</spirit:access>
+          </spirit:field>
+        </spirit:register>
+        <spirit:register>
+          <spirit:name>RB_ERR</spirit:name>
+          <spirit:description>回讀錯誤，寫 1 清除（HSR-GPIO-02）。</spirit:description>
+          <spirit:addressOffset>0x50</spirit:addressOffset>
+          <spirit:size>32</spirit:size>
+          <spirit:access>read-write</spirit:access>
+          <spirit:reset>
+            <spirit:value>0x0</spirit:value>
+            <spirit:mask>0xffffffff</spirit:mask>
+          </spirit:reset>
+          <spirit:field>
+            <spirit:name>VAL</spirit:name>
+            <spirit:description>第 n 支腳驅動值與腳位實際值不一致</spirit:description>
+            <spirit:bitOffset>0</spirit:bitOffset>
+            <spirit:bitWidth>32</spirit:bitWidth>
+            <spirit:access>read-write</spirit:access>
+            <spirit:modifiedWriteValue>oneToClear</spirit:modifiedWriteValue>
+          </spirit:field>
+        </spirit:register>
+        <spirit:register>
+          <spirit:name>SFT_CTRL</spirit:name>
+          <spirit:description>安全控制。上鎖後不可寫。</spirit:description>
+          <spirit:addressOffset>0x54</spirit:addressOffset>
+          <spirit:size>32</spirit:size>
+          <spirit:access>read-write</spirit:access>
+          <spirit:reset>
+            <spirit:value>0x0</spirit:value>
+            <spirit:mask>0x3</spirit:mask>
+          </spirit:reset>
+          <spirit:field>
+            <spirit:name>RBREQ</spirit:name>
+            <spirit:description>回讀錯誤也送出 safety_req_o</spirit:description>
+            <spirit:bitOffset>1</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>read-write</spirit:access>
+          </spirit:field>
+          <spirit:field>
+            <spirit:name>RBIE</spirit:name>
+            <spirit:description>回讀錯誤中斷致能（併入 irq_o）</spirit:description>
+            <spirit:bitOffset>0</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>read-write</spirit:access>
+          </spirit:field>
+        </spirit:register>
+        <spirit:register>
+          <spirit:name>SFT_LOCK</spirit:name>
+          <spirit:description>一次性鎖定（HSR-GPIO-03）。LOCK 寫 1 後，OE、IE、ITYPE、IPOL、IBOTH、SAFE_VAL、SAFE_OE、RB_EN、RB_FILT、SFT_CTRL 的寫入被忽略，直到重置。</spirit:description>
+          <spirit:addressOffset>0x58</spirit:addressOffset>
+          <spirit:size>32</spirit:size>
+          <spirit:access>read-write</spirit:access>
+          <spirit:reset>
+            <spirit:value>0x0</spirit:value>
+            <spirit:mask>0x1</spirit:mask>
+          </spirit:reset>
+          <spirit:field>
+            <spirit:name>LOCK</spirit:name>
+            <spirit:description>寫 1 上鎖；只有重置能解除</spirit:description>
+            <spirit:bitOffset>0</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>read-write</spirit:access>
+            <spirit:modifiedWriteValue>oneToSet</spirit:modifiedWriteValue>
+          </spirit:field>
+        </spirit:register>
+        <spirit:register>
+          <spirit:name>SFT_STAT</spirit:name>
+          <spirit:description>安全狀態（唯讀）。</spirit:description>
+          <spirit:addressOffset>0x5c</spirit:addressOffset>
+          <spirit:size>32</spirit:size>
+          <spirit:access>read-only</spirit:access>
+          <spirit:reset>
+            <spirit:value>0x0</spirit:value>
+            <spirit:mask>0xf</spirit:mask>
+          </spirit:reset>
+          <spirit:field>
+            <spirit:name>PERR</spirit:name>
+            <spirit:description>受保護暫存器 parity 錯誤（保持到重置，並送出 safety_req_o）</spirit:description>
+            <spirit:bitOffset>3</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>read-only</spirit:access>
+          </spirit:field>
+          <spirit:field>
+            <spirit:name>LOCKED</spirit:name>
+            <spirit:description>已上鎖且鎖定生效</spirit:description>
+            <spirit:bitOffset>2</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>read-only</spirit:access>
+          </spirit:field>
+          <spirit:field>
+            <spirit:name>SAFE_ACT</spirit:name>
+            <spirit:description>safety_err_i=1，輸出處於安全狀態</spirit:description>
+            <spirit:bitOffset>1</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>read-only</spirit:access>
+          </spirit:field>
+          <spirit:field>
+            <spirit:name>SAFETY</spirit:name>
+            <spirit:description>參數 SAFETY（1 = 安全擴充有效）</spirit:description>
+            <spirit:bitOffset>0</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>read-only</spirit:access>
+          </spirit:field>
+        </spirit:register>
+        <spirit:register>
           <spirit:name>IPID</spirit:name>
           <spirit:description>IP 識別碼。</spirit:description>
           <spirit:addressOffset>0xffc</spirit:addressOffset>
           <spirit:size>32</spirit:size>
           <spirit:access>read-only</spirit:access>
           <spirit:reset>
-            <spirit:value>0x47500100</spirit:value>
+            <spirit:value>0x47500101</spirit:value>
             <spirit:mask>0xffffffff</spirit:mask>
           </spirit:reset>
           <spirit:field>
@@ -509,6 +683,18 @@
       </spirit:port>
       <spirit:port>
         <spirit:name>irq_o</spirit:name>
+        <spirit:wire>
+          <spirit:direction>out</spirit:direction>
+        </spirit:wire>
+      </spirit:port>
+      <spirit:port>
+        <spirit:name>safety_err_i</spirit:name>
+        <spirit:wire>
+          <spirit:direction>in</spirit:direction>
+        </spirit:wire>
+      </spirit:port>
+      <spirit:port>
+        <spirit:name>safety_req_o</spirit:name>
         <spirit:wire>
           <spirit:direction>out</spirit:direction>
         </spirit:wire>

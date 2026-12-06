@@ -4,7 +4,7 @@
 SHELL := /bin/bash
 ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../../..)
 WORK := $(if $(RISCVDV_WORK),$(RISCVDV_WORK),$(ROOT)/flow/jobs/m1-riscvdv-07/work)
-RTL := $(addprefix $(ROOT)/rtl/,rfu.v alu.v bmu.v idu.v ifu.v lsu.v csr.v trigger.v mul.v div.v forward.v hazard.v bp.v ras.v cdec.v core.v)
+RTL := $(addprefix $(ROOT)/rtl/,rfu.v alu.v bmu.v idu.v ifu.v lsu.v csr.v trigger.v mul.v div.v forward.v hazard.v bp.v ras.v bp_fa.v fetch.v cdec.v core.v)
 SEEDS ?= 160
 JOBS ?= 4
 START_SEED ?= 2026090001
@@ -16,7 +16,7 @@ setup:
 	python3.12 $(ROOT)/dv/regress/riscvdv/setup.py
 build:
 	mkdir -p $(WORK)
-	cd $(WORK) && vcs -full64 -sverilog -timescale=1ns/1ns +incdir+$(ROOT)/rtl -top tb_riscvdv_lockstep -o simv $(RTL) $(ROOT)/dv/regress/riscvdv/tb_riscvdv_lockstep.v > vcs_build_fixed.log 2>&1
+	cd $(WORK) && vcs -full64 -sverilog -timescale=1ns/1ns +incdir+$(ROOT)/rtl -top tb_riscvdv_lockstep -o simv $(RISCVDV_BUILD_ARGS) $(RTL) $(ROOT)/dv/regress/riscvdv/tb_riscvdv_lockstep.v > vcs_build_fixed.log 2>&1
 
 # Separate binary and work directory; coverage options can be passed with
 # RISCVDV_BUILD_ARGS and RISCVDV_SIM_ARGS (the latter supports {seed}).

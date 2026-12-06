@@ -11,6 +11,11 @@
 //       i.e. it is either flagged uncorrectable or (address alias) looks clean,
 //       and when it looks clean the two addresses fold to the same value
 //   E05 a single-bit address fault is always flagged uncorrectable
+//   E06 a two-bit address fault is always flagged uncorrectable
+//   E07 an address fault that goes undetected (zero syndrome) differs from the
+//       written address in at least three bits (residual alias: 1 in 64 of
+//       random multi-bit address faults, inherent to seven check bits)
+// Safety requirement: R1 (ASIL B plan §9; HSR id to be assigned by lane/safety).
 module fv_ecc (
     input wire [31:0] data,
     input wire [14:0] addr,
@@ -47,6 +52,8 @@ module fv_ecc (
     soc_secded_fix u_f3 (.data_i(code[31:0]), .syn_i(syn3), .data_o(d3), .single_o(s3), .uncorr_o(u3));
     wire [14:0] adiff = addr ^ addr2;
     wire        aone  = (adiff != 15'd0) && ((adiff & (adiff - 15'd1)) == 15'd0);
+    wire [14:0] arest = adiff & (adiff - 15'd1);          // adiff with its lowest set bit cleared
+    wire        atwo  = (arest != 15'd0) && ((arest & (arest - 15'd1)) == 15'd0);
 
     always @* begin
         E01: assert (syn0 == 7'h00);
@@ -59,6 +66,12 @@ module fv_ecc (
         E04: assert (!s3);
         if (aone) begin
             E05: assert (u3);
+        end
+        if (atwo) begin
+            E06: assert (u3);
+        end
+        if (adiff != 15'd0 && syn3 == 7'h00) begin
+            E07: assert (!aone && !atwo);
         end
     end
 endmodule

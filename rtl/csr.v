@@ -37,11 +37,18 @@ module csr #(
     parameter PMP_ENTRIES = 0,
     parameter PMP_GRANULARITY = 0,
     parameter WFI_PULSE_WAKE = 0,
-    parameter [31:0] MIMPID = 32'h0001_0300
+    parameter [31:0] MIMPID = 32'h0001_0300,
+    // HSR-CPU-06 non-maskable interrupt. NMI_EN = 0 (default): nmi_i is ignored.
+    // A rising edge of nmi_i is latched and taken like an interrupt, but regardless of
+    // mstatus.MIE / mie: mepc = interrupted PC, mcause = NMI_CAUSE, entry through mtvec.
+    // Further NMIs are held pending until the handler executes mret.
+    parameter NMI_EN = 0,
+    parameter [31:0] NMI_CAUSE = 32'h8000_0010
 ) (
     input             clk,
     input             resetn,
     input             wfi_sleep_i,
+    input             nmi_i,
 
     // CSR read port (combinational, ID/EX stage 用)
     input  [11:0]     csr_raddr,
@@ -56,6 +63,7 @@ module csr #(
 
     // Counter input
     input             instr_retired,
+    input             instr_unretire,   // m1a3: an instruction counted when it left X faulted in W (bus error)
 
     // Trap entry (from core, single-cycle pulse in WB)
     input             trap_enter,
@@ -333,48 +341,9 @@ module csr #(
             `CSR_TINFO   : csr_rdata = trigger_csr_rdata;
             default      : csr_rdata = 32'h0;
         endcase
-        if (csr_we && (csr_waddr == csr_raddr)) begin
-            case (csr_waddr)
-                `CSR_MSTATUS,
-                `CSR_MIE,
-                `CSR_MTVEC,
-                `CSR_MSCRATCH,
-                `CSR_MEPC,
-                `CSR_MCAUSE,
-                `CSR_MTVAL,
-                `CSR_DPC,
-                `CSR_DSCRATCH0,
-                `CSR_DSCRATCH1,
-                `CSR_PMPCFG0,
-                `CSR_PMPCFG1,
-                `CSR_PMPADDR0,
-                `CSR_PMPADDR1,
-                `CSR_PMPADDR2,
-                `CSR_PMPADDR3,
-                `CSR_PMPADDR4,
-                `CSR_PMPADDR5,
-                `CSR_PMPADDR6,
-                `CSR_PMPADDR7,
-                `CSR_TSELECT,
-                `CSR_TDATA1,
-                `CSR_TDATA2,
-                `CSR_TINFO: begin
-                    if (is_trigger_csr(csr_waddr))
-                        csr_rdata = trigger_csr_rdata;
-                    else if (is_pmpcfg_csr(csr_waddr))
-                        csr_rdata = new_val;
-                    else if (is_pmpaddr_csr(csr_waddr))
-                        csr_rdata = new_val;
-                    else
-                        csr_rdata = new_val;
-                end
-                `CSR_DCSR: csr_rdata = {4'h4, 12'h0, new_val[15], 3'h0, 1'b0, 2'b0,
-                                        new_val[8:6], 3'h0, new_val[2], 2'b11};
-                /* verilator coverage_off */ // waiver: CS-COV-1: every writable CSR is listed; default reachable only by writes to read-only addresses, which trap first
-                default: ;
-                // verilator coverage_on
-            endcase
-        end
+        // m1a3 reads and writes a CSR in X with the same instruction: no write-to-read bypass (M1A
+        // v1.x had one for its EX-read / WB-write pipeline; here it would return the instruction's
+        // own new value and close a combinational loop). Removed as dead code (coverage closure).
     end
 
     // -------------------------------------------------------------------------
@@ -434,6 +403,8 @@ module csr #(
             // 4.2 instret 在每條完成 +1
             if (instr_retired && !mcountinhibit[2])
                 instret_cnt <= instret_cnt + 1'b1;
+            else if (instr_unretire && !mcountinhibit[2])
+                instret_cnt <= instret_cnt - 1'b1;
 
             // 4.3 軟體 CSR 寫入 (CSR* 指令)
             //     只 patch 對應位址的 register；RO 位址寫入忽略
@@ -459,9 +430,6 @@ module csr #(
                     `CSR_MEPC    : mepc_reg    <= {new_val[31:1], 1'b0};
                     `CSR_MCAUSE  : mcause_reg  <= new_val;
                     `CSR_MTVAL   : mtval_reg   <= new_val;
-                    `CSR_DPC     : dpc_reg     <= {new_val[31:1], 1'b0};
-                    `CSR_DSCRATCH0: dscratch0_reg <= new_val;
-                    `CSR_DSCRATCH1: dscratch1_reg <= new_val;
                     `CSR_PMPCFG0: if (PMP_ENTRIES != 0) begin
                         for (pmp_i = 0; pmp_i < 4; pmp_i = pmp_i + 1)
                             if (!pmpcfg_r[pmp_i][7])
@@ -483,12 +451,8 @@ module csr #(
                                        !pmpaddr_locked(pmp_idx_waddr)) begin
                         pmpaddr_r[pmp_idx_waddr] <= new_val;
                     end
-                    `CSR_DCSR    : begin
-                        dcsr_ebreakm_reg <= new_val[15];
-                        dcsr_cause_reg   <= new_val[8:6];
-                        dcsr_step_reg    <= new_val[2];
-                        dcsr_stepie_reg  <= new_val[11];
-                    end
+                    // dcsr / dpc / dscratch: an M-mode CSR instruction on them is illegal in m1a3 (no
+                    // program buffer); the debugger writes them through debug_csr_* below.
                     // 其他 (MIP / counters / unknown) 忽略
                     /* verilator coverage_off */ // waiver: CS-COV-1: writes to unlisted or read-only CSR addresses trap before reaching here; unreachable for legal traffic
                     default      : ;
@@ -603,9 +567,27 @@ module csr #(
     wire irq_mei = ext_irq_visible & mie_meie;  // M external: legacy pulse-sticky OR PLIC level (ADR-0020)
     wire irq_msi = msip        & mie_msie;   // M software
     wire irq_mti = mtip        & mie_mtie;   // M timer (lowest)
-    assign irq_wake_pending = irq_mei | irq_msi | irq_mti;
-    assign irq_pending = irq_wake_pending & mstatus_mie;
-    assign irq_cause   = irq_mei ? `MCAUSE_EXT_IRQ   :
+    // NMI (HSR-CPU-06): edge latch, one level deep, masked from entry until mret.
+    wire nmi_in = (NMI_EN != 0) ? nmi_i : 1'b0;      // a floating nmi_i is harmless when NMI_EN = 0
+    reg  nmi_q, nmi_pend_q, nmi_mask_q;
+    wire nmi_take = trap_enter && (trap_cause == NMI_CAUSE) && nmi_pend_q && !nmi_mask_q;
+    always @(posedge clk) begin
+        if (!resetn) begin
+            nmi_q <= 1'b0; nmi_pend_q <= 1'b0; nmi_mask_q <= 1'b0;
+        end else begin
+            nmi_q <= nmi_in;
+            if (nmi_in && !nmi_q)  nmi_pend_q <= 1'b1;
+            else if (nmi_take)     nmi_pend_q <= 1'b0;
+            if (nmi_take)          nmi_mask_q <= 1'b1;
+            else if (trap_exit)    nmi_mask_q <= 1'b0;
+        end
+    end
+    wire irq_nmi = (NMI_EN != 0) && nmi_pend_q && !nmi_mask_q;
+
+    assign irq_wake_pending = irq_mei | irq_msi | irq_mti | irq_nmi;
+    assign irq_pending = ((irq_mei | irq_msi | irq_mti) & mstatus_mie) | irq_nmi;
+    assign irq_cause   = irq_nmi ? NMI_CAUSE         :
+                         irq_mei ? `MCAUSE_EXT_IRQ   :
                          irq_msi ? `MCAUSE_MSW_IRQ   :
                                    `MCAUSE_TIMER_IRQ;
 

@@ -5,8 +5,8 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 cd "$ROOT"
-source tools/env/env.sh
-source tools/env/throttle.sh
+source flow/lib/env.sh
+source flow/lib/throttle.sh
 work="$ROOT/fpga/sim/ctrl/work"
 mkdir -p "$work"
 for ex in uart_hello wdt_reset; do

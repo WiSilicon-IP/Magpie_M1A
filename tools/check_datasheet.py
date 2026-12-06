@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check a Magpie_M1A HTML datasheet against docs/datasheet/datasheet_guide.html.
+"""Check a Magpie_M1A HTML datasheet against docs/html/datasheet/datasheet_guide.html.
 
 Usage: python3.12 tools/check_datasheet.py <datasheet.html> [...]
 Exit 0 when every file passes.

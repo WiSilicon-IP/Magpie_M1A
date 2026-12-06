@@ -2,7 +2,8 @@
 // Copyright (c) 2026 WiSilicon. All rights reserved.
 // Magpie_M1A — see LICENSE for terms.
 // =============================================================================
-// trigger.v -- ADR-0022 RISC-V debug trigger module
+// trigger.v -- m1a3 copy of rtl/trigger.v (module trigger, M1A v2.0 P1.6 step 5)
+// ADR-0022 RISC-V debug trigger module
 // -----------------------------------------------------------------------------
 // Four mcontrol6 triggers:
 //   trigger 0..1 : execute address match
@@ -179,27 +180,16 @@ module trigger (
     assign mem_trigger_is_store = mem_hit2_st | mem_hit3_st;
 
     always @* begin
+        // m1a3: no write-to-read bypass. The CSR instruction reads and writes in the same X cycle,
+        // so the bypass would return the instruction's own new value (and form a combinational
+        // loop through csr_old_val), as csr.v WRITE_READ_BYPASS = 0.
         csr_rdata = read_csr(csr_raddr, tselect_r, trig_tdata1_sel, trig_tdata2_sel);
-        if (csr_we && (csr_waddr == csr_raddr) && is_trigger_csr(csr_waddr)) begin
-            if (csr_waddr == `CSR_TSELECT)
-                csr_rdata = (csr_wdata[31:2] == 30'h0) ? {30'h0, csr_wdata[1:0]} : {30'h0, tselect_r};
-            else if (csr_waddr == `CSR_TDATA1)
-                csr_rdata = legal_tdata1(csr_wdata, tselect_r, 1'b0);
-            else if (csr_waddr == `CSR_TDATA2)
-                csr_rdata = csr_wdata;
-        end
     end
 
     always @* begin
         debug_csr_rdata = read_csr(debug_csr_raddr, tselect_r, trig_tdata1_sel, trig_tdata2_sel);
-        if (debug_csr_we && (debug_csr_waddr == debug_csr_raddr) && is_trigger_csr(debug_csr_waddr)) begin
-            if (debug_csr_waddr == `CSR_TSELECT)
-                debug_csr_rdata = (debug_csr_wdata[31:2] == 30'h0) ? {30'h0, debug_csr_wdata[1:0]} : {30'h0, tselect_r};
-            else if (debug_csr_waddr == `CSR_TDATA1)
-                debug_csr_rdata = legal_tdata1(debug_csr_wdata, tselect_r, 1'b0);
-            else if (debug_csr_waddr == `CSR_TDATA2)
-                debug_csr_rdata = debug_csr_wdata;
-        end
+        // v1.4 timing: no write-through. The DM discards acc_rdata for write commands (dm.v AC_RUN, !ac_write_r
+        // only), and the write-then-read bypass put dm_acc_regno -> dm_acc_rdata on a 0.115 ns I2O budget.
     end
 
     always @(posedge clk) begin

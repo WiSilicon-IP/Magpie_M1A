@@ -1,0 +1,246 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magpie M1A Pre-layout PPA</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: single reading column; engineering-report rhythm: verdict strip, then corner tables, then power, then constraint review. */
+:root{
+  --bg:#f6f8f7; --surface:#ffffff; --fg:#17211e; --muted:#5a6a65; --line:#d5ddda;
+  --accent:#1f6b5c; --accent-soft:#e3f0ec;
+  --ok:#1d6b3a; --ok-bg:#e5f3ea; --bad:#a3261d; --bad-bg:#fbe9e7; --warn:#8a5a00; --warn-bg:#fdf3dc;
+  --display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111816; --surface:#18211e; --fg:#e3ebe8; --muted:#9aaba5; --line:#2c3a36;
+  --accent:#6cc5ad; --accent-soft:#1d332d;
+  --ok:#7fd29a; --ok-bg:#183323; --bad:#ff9a8f; --bad-bg:#3a1c19; --warn:#f0c46a; --warn-bg:#382c12; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111816; --surface:#18211e; --fg:#e3ebe8; --muted:#9aaba5; --line:#2c3a36;
+  --accent:#6cc5ad; --accent-soft:#1d332d;
+  --ok:#7fd29a; --ok-bg:#183323; --bad:#ff9a8f; --bad-bg:#3a1c19; --warn:#f0c46a; --warn-bg:#382c12; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 var(--body)}
+.wrap{max-width:1080px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:34px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:.005em}
+h1{font-size:2rem;font-weight:600}
+h2{font-size:1.35rem;font-weight:600;padding-bottom:6px;border-bottom:2px solid var(--accent)}
+h3{font-size:1.05rem;font-weight:600}
+p{margin:0;max-width:72ch}
+section{display:grid;gap:14px;min-width:0}
+.eyebrow{font:500 .75rem/1 var(--mono);text-transform:uppercase;letter-spacing:.09em;color:var(--accent)}
+.meta{color:var(--muted);font-size:.88rem}
+.mono{font-family:var(--mono);font-size:.85em}
+.caveat{background:var(--warn-bg);color:var(--fg);border:1px solid var(--line);padding:12px 14px;font-size:.9rem;max-width:none}
+.caveat b{color:var(--warn)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.fig{background:var(--surface);border:1px solid var(--line);padding:12px 14px;display:grid;gap:4px;min-width:0}
+.fig .k{font-size:.8rem;color:var(--muted)}
+.fig .v{font:600 1.45rem/1.15 var(--display);font-variant-numeric:tabular-nums}
+.fig .s{font-size:.8rem;color:var(--muted)}
+.fig.bad .v{color:var(--bad)}
+.scroll{overflow-x:auto;background:var(--surface);border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:.86rem;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:var(--accent-soft);font-weight:600;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}
+th:first-child,td:first-child,td.l,th.l{text-align:left}
+tr:last-child td{border-bottom:0}
+td.ok{color:var(--ok)} td.bad{color:var(--bad);font-weight:600}
+.pill{display:inline-block;padding:1px 8px;font:600 .72rem/1.6 var(--mono);text-transform:uppercase;letter-spacing:.05em}
+.pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.bad{background:var(--bad-bg);color:var(--bad)} .pill.warn{background:var(--warn-bg);color:var(--warn)}
+.findings{display:grid;gap:10px}
+.f{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;background:var(--surface);border:1px solid var(--line);padding:12px 14px;min-width:0}
+.f .pill{align-self:start;margin-top:2px}
+.f p{font-size:.92rem}
+.bar{display:grid;grid-template-columns:minmax(120px,170px) 1fr 72px;gap:10px;align-items:center;font-size:.85rem}
+.bar .t{height:12px;background:var(--accent-soft);position:relative}
+.bar .t i{position:absolute;inset:0 auto 0 0;background:var(--accent)}
+.bar .n{text-align:right;font-variant-numeric:tabular-nums}
+.bars{display:grid;gap:6px;background:var(--surface);border:1px solid var(--line);padding:14px}
+ul{margin:0;padding-left:1.2em;display:grid;gap:6px;max-width:80ch}
+footer{font-size:.82rem;color:var(--muted);display:grid;gap:4px}
+@media (max-width:560px){h1{font-size:1.6rem}.bar{grid-template-columns:110px 1fr 60px}}
+</style>
+
+<div class="wrap">
+<header style="display:grid;gap:8px">
+  <span class="eyebrow">28 nm · STDCELL_SVT · PrimeTime X-2025.06 · 26 Nov 2026</span>
+  <h1>Magpie M1A PPA signoff</h1>
+  <p class="meta">Post-DC netlists from the physical lane: SoC <span class="mono">magpie_soc_top</span> (develop bd2cdec, real T28 SRAM/ROM macros) and standalone <span class="mono">cpu_m1_top</span> v1.1. Target clock 2.00 ns (500 MHz). Flow and raw reports: <span class="mono">lane/sta</span> → <span class="mono">flow/signoff/</span>, <span class="mono">build/signoff/index.html</span>.</p>
+  <p class="caveat"><b>Trial / reference only.</b> Every result on this page is for an all-SVT layout. The formal release will be SVT+LVT on v1.3b with ERRATA-0028, so the final STA and power will be redone on that layout and will replace these numbers. Until then, the v1.3b all-SVT section is the latest reference. Below it are the v1.3a.2 post-route run, whose power figures are withdrawn, and the earlier pre-layout analysis. Both are kept for history.</p>
+</header>
+
+<section>
+  <h2>Post-route signoff, SoC v1.3b (current)</h2>
+  <p>This is an independent PrimeTime and PT-PX run on the physical lane's frozen snapshot <span class="mono">build/phys/signoff_v1.3b/</span> (develop 6743dd9 RTL, MANIFEST verified). It uses six extracted RC corners, propagated clocks, SI, OCV derate 1.05/0.95 and 64,699 annotated nets, and includes the WFI clock gate, modelled as generated clock <span class="mono">clk_cpu</span> on <span class="mono">u_cpu_icg</span>. Every corner the physical lane ran matches its result to the picosecond. Activity comes from firmware SAIFs regenerated on v1.3b RTL.</p>
+  <div class="figs">
+    <div class="fig bad"><span class="k">Margin at 500 MHz (2.000 ns)</span><span class="v">+0.8 ps</span><span class="s">passes all 8 corners, but SS 0.81 V −40 °C has no real margin (AXI-Lite address → SRAM D)</span></div>
+    <div class="fig"><span class="k">Margin at 450 MHz (2.222 ns)</span><span class="v">+155 ps</span><span class="s">worst at SS −40 °C; reg-to-reg +223 ps</span></div>
+    <div class="fig"><span class="k">SoC power, CPU busy, TT 25 °C</span><span class="v">18.6 mW</span><span class="s">500 MHz, ROM XIP with no cache, a real busy load (IPC ≈ 0.17); CPU core 14.3 mW</span></div>
+    <div class="fig"><span class="k">SoC power, WFI idle, TT 25 °C</span><span class="v">6.4 mW</span><span class="s">CPU clock enabled 15.8 % of the window; CPU core 2.3 mW</span></div>
+    <div class="fig"><span class="k">Leakage</span><span class="v">0.28 – 22.3 mW</span><span class="s">TT 25 °C 0.28, TT 85 °C 2.60, SS 125 °C 3.88, FF 125 °C 22.3 mW</span></div>
+    <div class="fig"><span class="k">Hold / DRV</span><span class="v">Clean</span><span class="s">worst hold +31.5 ps (FF 0 °C); no max-tran, max-cap or clock-gating violations</span></div>
+  </div>
+  <div class="scroll"><table>
+    <thead><tr><th>Corner</th><th class="l">PVT / RC</th><th>Setup WNS 500 MHz</th><th>Setup WNS 450 MHz</th><th>Hold WNS</th><th>Phys lane</th></tr></thead>
+    <tbody>
+      <tr><td>ss125</td><td class="l">SSG 0.81 V 125 °C / cworst 125</td><td class="ok">+0.113</td><td class="ok">+0.247</td><td class="ok">+0.110</td><td>match</td></tr>
+      <tr><td>ss0</td><td class="l">SSG 0.81 V 0 °C / cworst 0</td><td class="ok">+0.050</td><td class="ok">+0.183</td><td class="ok">+0.112</td><td>match</td></tr>
+      <tr><td>ssm40</td><td class="l">SSG 0.81 V −40 °C / cworst −40</td><td class="bad">+0.001</td><td class="ok">+0.155</td><td class="ok">+0.115</td><td>match</td></tr>
+      <tr><td>tt25</td><td class="l">TT 0.90 V 25 °C / typical</td><td class="ok">+0.356</td><td class="ok">+0.489</td><td class="ok">+0.070</td><td>match</td></tr>
+      <tr><td>tt85</td><td class="l">TT 0.90 V 85 °C / typical</td><td class="ok">+0.364</td><td class="ok">+0.498</td><td class="ok">+0.068</td><td>not run by phys</td></tr>
+      <tr><td>ffm40</td><td class="l">FFG 0.99 V −40 °C / cbest −40</td><td class="ok">+0.532</td><td class="ok">+0.665</td><td class="ok">+0.034</td><td>match</td></tr>
+      <tr><td>ff0</td><td class="l">FFG 0.99 V 0 °C / cbest 0</td><td class="ok">+0.521</td><td class="ok">+0.654</td><td class="ok">+0.032</td><td>match</td></tr>
+      <tr><td>ff125</td><td class="l">FFG 0.99 V 125 °C / cbest 0</td><td class="ok">+0.508</td><td class="ok">+0.641</td><td class="ok">+0.035</td><td>not run by phys</td></tr>
+    </tbody></table></div>
+  <div class="findings">
+    <div class="f"><span class="pill warn">Frequency</span><p>At 500 MHz the design passes signoff, but with +0.8 ps at the cold slow corner. That leaves nothing for model or extraction error, aging, or the next ECO. The limiting paths are <span class="mono">u_axil/d_addr → SRAM D</span> (reg-to-reg, +0.8 ps) and <span class="mono">u_rstgen/por_sync → cpu_clk_en</span> (debug output, +22 ps). At 450 MHz every corner has at least 155 ps of slack. A 500 MHz rating is only defensible if this same database is what tapes out. Otherwise 450 MHz is the safe datasheet number.</p></div>
+    <div class="f"><span class="pill bad">Power</span><p><b>CPU-busy power is much higher than the v1.3a.2 estimate.</b> The regenerated SAIFs keep the CPU's internal clock gates open almost every cycle, so the CPU clock network alone is about 13 mW. This was not visible before: the older SAIFs gave the CPU 1.7 mW and the SoC 5.3–5.6 mW, so those figures are withdrawn. The firmware lane checked both windows and confirmed them valid (lane/sw 4a51efb). <b>power_cpu</b> is ROM XIP with no cache, a real busy load at IPC ≈ 0.17, with about 80 % of cycles stalled on memory. <b>power_irq</b> is a busy-wait loop at IPC ≈ 0.15. The core clock stays enabled during stalls, which is why the two come out the same (18.58 / 18.60 mW). A full-pipeline upper bound would need an SRAM-resident run, and the firmware lane can build one on request. In WFI idle the new clock gate cuts SoC power to 6.4 mW. Vectorless gives 6.76 mW, the same as the physical lane's 6.75 mW, and understates a busy CPU. At 450 MHz, busy power scales to about 16.8 mW.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Post-route signoff, SoC v1.3a.2 (superseded by v1.3b)</h2>
+  <p>This is an independent PrimeTime and PT-PX run on the physical lane's final layout (lane/phys dae9ac1: <span class="mono">apr/magpie_soc_top.apr.v</span>, six extracted RC corners, <span class="mono">dft/magpie_soc_top.dft.sdc</span>, functional mode with scan off). Clocks are propagated, SI is on, and OCV derate is 1.05/0.95. All 60,370 SPEF nets annotated with 0 errors. These numbers replace the pre-layout figures below for the datasheets.</p>
+  <div class="figs">
+    <div class="fig"><span class="k">Timing at 2.00 ns (500 MHz)</span><span class="v">Pass, 8/8 corners</span><span class="s">worst setup +16.5 ps (SS 0.81 V −40 °C), worst hold +27 ps (FF 0.99 V 0 °C)</span></div>
+    <div class="fig"><span class="k">Fmax by corner (reg2reg)</span><span class="v">504 MHz</span><span class="s">SS −40 °C; 522 at SS 0 °C, 575 at SS 125 °C, 767 at TT 25 °C</span></div>
+    <div class="fig"><span class="k">SoC power, TT 25 °C, 500 MHz</span><span class="v">5.3–5.6 mW</span><span class="s">firmware SAIF (CPU loop / IRQ mix), clock tree included; vectorless 5.9 mW</span></div>
+    <div class="fig"><span class="k">CPU core power</span><span class="v">3.5 µW/MHz</span><span class="s">1.74 mW at 500 MHz, TT 25 °C, CPU-loop SAIF</span></div>
+    <div class="fig"><span class="k">Leakage</span><span class="v">0.27 – 22.0 mW</span><span class="s">TT 25 °C 0.27, TT 85 °C 2.57, SS 125 °C 3.83, FF 125 °C 22.0 mW (SRAM 16.2)</span></div>
+    <div class="fig"><span class="k">Placed cell area</span><span class="v">0.291 mm²</span><span class="s">52,428 instances incl. SRAM/ROM macros</span></div>
+  </div>
+  <div class="scroll"><table>
+    <thead><tr><th>Corner</th><th class="l">PVT / RC</th><th>Setup WNS</th><th>Hold WNS</th><th>Max-tran</th><th>Fmax MHz</th><th>Phys lane</th></tr></thead>
+    <tbody>
+      <tr><td>ss125</td><td class="l">SSG 0.81 V 125 °C / cworst 125</td><td class="ok">+0.260</td><td class="ok">+0.095</td><td class="bad">1</td><td>575</td><td>match</td></tr>
+      <tr><td>ss0</td><td class="l">SSG 0.81 V 0 °C / cworst 0</td><td class="ok">+0.084</td><td class="ok">+0.116</td><td>0</td><td>522</td><td>match</td></tr>
+      <tr><td>ssm40</td><td class="l">SSG 0.81 V −40 °C / cworst −40</td><td class="ok">+0.017</td><td class="ok">+0.119</td><td>0</td><td>504</td><td>match</td></tr>
+      <tr><td>tt25</td><td class="l">TT 0.90 V 25 °C / typical</td><td class="ok">+0.494</td><td class="ok">+0.061</td><td>0</td><td>767</td><td>match</td></tr>
+      <tr><td>tt85</td><td class="l">TT 0.90 V 85 °C / typical</td><td class="ok">+0.495</td><td class="ok">+0.058</td><td>0</td><td>774</td><td>not run by phys</td></tr>
+      <tr><td>ffm40</td><td class="l">FFG 0.99 V −40 °C / cbest −40</td><td class="ok">+0.643</td><td class="ok">+0.029</td><td>0</td><td>1008</td><td>match</td></tr>
+      <tr><td>ff0</td><td class="l">FFG 0.99 V 0 °C / cbest 0</td><td class="ok">+0.632</td><td class="ok">+0.027</td><td>0</td><td>997</td><td>match</td></tr>
+      <tr><td>ff125</td><td class="l">FFG 0.99 V 125 °C / cbest 0</td><td class="ok">+0.614</td><td class="ok">+0.032</td><td>0</td><td>972</td><td>not run by phys</td></tr>
+    </tbody></table></div>
+  <div class="findings">
+    <div class="f"><span class="pill ok">Timing</span><p>Every one of the six corners the physical lane signed off matches its PrimeTime result to the picosecond. The two extra corners I added (TT 85 °C and FF 125 °C hot hold) also pass. The only design-rule item is one max-transition violation at SS 125 °C on ROM address pin <span class="mono">g_tmem_u_rom/…/A[8]</span> (0.26 ns against the 0.25 ns limit). That is a 10 ps miss, and an ECO buffer should fix it.</p></div>
+    <div class="f"><span class="pill bad">Power</span><p><b>The physical lane's 16.41 mW TT figure is not representative.</b> Its vectorless setup toggles every input at 10 % with static probability 0.5. That includes <span class="mono">por_n</span> and the JTAG pins, so the reset generator spends much of the run in reset, and 95 % of the result is clock-network power. I reproduced 16.5 mW by switching those pins the same way, so the gap comes from the activity setup and not from the netlist. With reset and JTAG held quiet, vectorless gives 5.87 mW, and the two firmware SAIF workloads give 5.31 and 5.55 mW. Those are the numbers for the datasheet. The SAIFs come from an earlier RTL snapshot, so 16.5 % of nets are annotated from file and the rest are propagated. A fresh SAIF on v1.3a.2 would tighten this.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Headline figures (pre-layout)</h2>
+  <div class="figs">
+    <div class="fig bad"><span class="k">Signoff Fmax, SoC</span><span class="v">416 MHz</span><span class="s">SS 0.81 V −40 °C limits (temperature inversion); 477 MHz at SS 125 °C</span></div>
+    <div class="fig"><span class="k">Typical Fmax, SoC</span><span class="v">631 MHz</span><span class="s">TT 0.90 V 25 °C, reg-to-reg</span></div>
+    <div class="fig"><span class="k">SoC area</span><span class="v">0.287 mm²</span><span class="s">cell area; macros 0.238 mm², logic 131 kGE</span></div>
+    <div class="fig"><span class="k">CPU core area</span><span class="v">80.9 kGE</span><span class="s">30,596 µm², 7,186 flops (v1.1)</span></div>
+    <div class="fig"><span class="k">SoC power, TT 25 °C</span><span class="v">3.6–4.0 mW</span><span class="s">500 MHz, firmware SAIF (CPU loop / IRQ mix)</span></div>
+    <div class="fig"><span class="k">SoC leakage</span><span class="v">0.27 – 21 mW</span><span class="s">TT 25 °C 0.27, TT 85 °C 2.5, SS 125 °C 3.7, FF 125 °C 21.2 mW; SRAM is 75–83 %</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>Timing across corners</h2>
+  <p>Slack in ns at the 2.00 ns target. Setup WNS/TNS count register, I/O and macro endpoints. Fmax comes from the worst register-to-register path at each corner.</p>
+  <h3>SoC (magpie_soc_top)</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Corner</th><th class="l">PVT</th><th>Setup WNS</th><th>Setup TNS</th><th>Fail EP</th><th>Hold WNS</th><th>Hold EP</th><th>Max-tran</th><th>Fmax MHz</th></tr></thead>
+    <tbody>
+      <tr><td>ss125</td><td class="l">SSG 0.81 V 125 °C</td><td class="bad">−0.095</td><td class="bad">−24.1</td><td>479</td><td class="bad">−0.046</td><td>184</td><td>0</td><td>477</td></tr>
+      <tr><td>ss0</td><td class="l">SSG 0.81 V 0 °C</td><td class="bad">−0.314</td><td class="bad">−369.6</td><td>2485</td><td class="bad">−0.043</td><td>184</td><td>32</td><td>432</td></tr>
+      <tr><td>ssm40</td><td class="l">SSG 0.81 V −40 °C</td><td class="bad">−0.401</td><td class="bad">−543.8</td><td>2540</td><td class="bad">−0.041</td><td>62</td><td>121</td><td>416</td></tr>
+      <tr><td>tt25</td><td class="l">TT 0.90 V 25 °C</td><td class="ok">+0.416</td><td>0</td><td>0</td><td class="bad">−0.046</td><td>190</td><td>0</td><td>631</td></tr>
+      <tr><td>tt85</td><td class="l">TT 0.90 V 85 °C</td><td class="ok">+0.428</td><td>0</td><td>0</td><td class="bad">−0.047</td><td>190</td><td>0</td><td>636</td></tr>
+      <tr><td>ffm40</td><td class="l">FFG 0.99 V −40 °C</td><td class="ok">+0.801</td><td>0</td><td>0</td><td class="bad">−0.048</td><td>266</td><td>0</td><td>834</td></tr>
+      <tr><td>ff0</td><td class="l">FFG 0.99 V 0 °C</td><td class="ok">+0.789</td><td>0</td><td>0</td><td class="bad">−0.048</td><td>266</td><td>0</td><td>825</td></tr>
+      <tr><td>ff125</td><td class="l">FFG 0.99 V 125 °C</td><td class="ok">+0.916</td><td>0</td><td>0</td><td class="bad">−0.049</td><td>224</td><td>0</td><td>923</td></tr>
+    </tbody></table></div>
+  <h3>CPU core standalone (cpu_m1_top v1.1)</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Corner</th><th>Setup WNS</th><th>Setup TNS</th><th>Fail EP</th><th>reg2out WNS</th><th>Hold WNS</th><th>Fmax MHz</th></tr></thead>
+    <tbody>
+      <tr><td>ss125</td><td class="bad">−0.094</td><td class="bad">−6.0</td><td>128</td><td class="bad">−0.056</td><td class="ok">+0.036</td><td>478</td></tr>
+      <tr><td>ss0</td><td class="bad">−0.313</td><td class="bad">−24.9</td><td>164</td><td class="bad">−0.182</td><td class="ok">+0.040</td><td>432</td></tr>
+      <tr><td>ssm40</td><td class="bad">−0.390</td><td class="bad">−32.3</td><td>171</td><td class="bad">−0.226</td><td class="ok">+0.041</td><td>418</td></tr>
+      <tr><td>tt25</td><td class="ok">+0.067</td><td>0</td><td>0</td><td class="ok">+0.236</td><td class="ok">+0.018</td><td>634</td></tr>
+      <tr><td>tt85</td><td class="ok">+0.068</td><td>0</td><td>0</td><td class="ok">+0.244</td><td class="ok">+0.019</td><td>638</td></tr>
+      <tr><td>ffm40</td><td class="ok">+0.129</td><td>0</td><td>0</td><td class="ok">+0.458</td><td class="ok">+0.008</td><td>841</td></tr>
+      <tr><td>ff0</td><td class="ok">+0.126</td><td>0</td><td>0</td><td class="ok">+0.451</td><td class="ok">+0.008</td><td>830</td></tr>
+      <tr><td>ff125</td><td class="ok">+0.117</td><td>0</td><td>0</td><td class="ok">+0.429</td><td class="ok">+0.008</td><td>803</td></tr>
+    </tbody></table></div>
+  <div class="findings">
+    <div class="f"><span class="pill bad">Setup</span><p><b>2.00 ns does not close at SS 0.81 V.</b> DC compiled at SS 125 °C with no derate and reported WNS 0. The 5 % OCV derate costs about 0.1 ns, and the −40 °C corner is 0.3 ns slower again because of temperature inversion at 0.81 V. Worst paths: <span class="mono">u_plic/prio_q → u_cpu/u_core/ex_wb_md_result_r</span> (ssm40) and <span class="mono">ex_mem_is_mul_r → ex_mem_alu_result_r</span> (ss125), both inside the CPU execute/writeback stage. Options: add ssg0p81vm40c and the derate to the DC/Innovus MCMM scenarios and re-optimize, or quote about 2.4 ns (416 MHz) as the worst-case SS clock.</p></div>
+    <div class="f"><span class="pill warn">Hold</span><p>SoC hold violations (WNS about −0.05 ns, 62–266 endpoints) are mostly AXI register-slave address flops into the SRAM <span class="mono">A</span> pins with ideal clocks. CTS skew and Innovus hold fixing are expected to remove them, so only the post-route run counts. The standalone CPU is hold-clean at every corner.</p></div>
+    <div class="f"><span class="pill warn">DRV</span><p>At the cold SS corners there are 32–121 max-transition violations on high-fanout nets (fanout set to 1000 in DC). Buffering in APR fixes these.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Power by block</h2>
+  <p>PT-PX averaged mode, TT 0.90 V 25 °C, 500 MHz, activity from the firmware lane's RTL SAIF, 100 µs windows. <b>CPU loop</b> runs CRC32, matmul and Zbb code. <b>IRQ mix</b> adds a 2000-cycle timer interrupt toggling GPIO and a UART TX interrupt stream. Register activity comes from the SAIF and the rest is propagated. The clock tree is not included yet.</p>
+  <div class="bars" role="img" aria-label="SoC power by block, TT 25 C, CPU loop workload, microwatts">
+    <div class="bar"><span>CPU core (u_cpu)</span><span class="t"><i style="width:100%"></i></span><span class="n">1264 µW</span></div>
+    <div class="bar"><span>SRAM 128 KB</span><span class="t"><i style="width:37.2%"></i></span><span class="n">471 µW</span></div>
+    <div class="bar"><span>UART</span><span class="t"><i style="width:21.3%"></i></span><span class="n">269 µW</span></div>
+    <div class="bar"><span>GPIO</span><span class="t"><i style="width:19.1%"></i></span><span class="n">242 µW</span></div>
+    <div class="bar"><span>CAN</span><span class="t"><i style="width:19.0%"></i></span><span class="n">240 µW</span></div>
+    <div class="bar"><span>I2C</span><span class="t"><i style="width:16.7%"></i></span><span class="n">211 µW</span></div>
+    <div class="bar"><span>CLINT</span><span class="t"><i style="width:10.0%"></i></span><span class="n">126 µW</span></div>
+    <div class="bar"><span>SPI</span><span class="t"><i style="width:9.5%"></i></span><span class="n">120 µW</span></div>
+    <div class="bar"><span>AXI crossbar</span><span class="t"><i style="width:9.4%"></i></span><span class="n">119 µW</span></div>
+    <div class="bar"><span>AXI reg slaves (4)</span><span class="t"><i style="width:9.4%"></i></span><span class="n">118 µW</span></div>
+    <div class="bar"><span>WDT</span><span class="t"><i style="width:8.1%"></i></span><span class="n">103 µW</span></div>
+    <div class="bar"><span>Other blocks and glue</span><span class="t"><i style="width:24.6%"></i></span><span class="n">311 µW</span></div>
+  </div>
+  <div class="scroll"><table>
+    <thead><tr><th class="l">Block</th><th>CPU loop µW</th><th>IRQ mix µW</th><th>Leak 25 °C µW</th><th>Leak TT 85 °C µW</th><th>Leak SS 125 °C µW</th><th>Leak FF 125 °C µW</th></tr></thead>
+    <tbody>
+      <tr><td>CPU core</td><td>1264</td><td>1309</td><td>22.3</td><td>264</td><td>471</td><td>2518</td></tr>
+      <tr><td>SRAM 4 × 8K×32</td><td>471</td><td>526</td><td>221.0</td><td>1935</td><td>2735</td><td>16164</td></tr>
+      <tr><td>ROM 4K×32</td><td>37</td><td>36</td><td>11.4</td><td>123</td><td>173</td><td>991</td></tr>
+      <tr><td>UART</td><td>269</td><td>289</td><td>1.2</td><td>14</td><td>25</td><td>135</td></tr>
+      <tr><td>GPIO</td><td>242</td><td>242</td><td>1.0</td><td>12</td><td>21</td><td>110</td></tr>
+      <tr><td>CAN</td><td>240</td><td>241</td><td>2.7</td><td>32</td><td>57</td><td>306</td></tr>
+      <tr><td>I2C</td><td>211</td><td>211</td><td>1.4</td><td>16</td><td>29</td><td>156</td></tr>
+      <tr><td>SPI</td><td>120</td><td>120</td><td>2.0</td><td>24</td><td>42</td><td>227</td></tr>
+      <tr><td>Timer</td><td>57</td><td>140</td><td>0.6</td><td>7</td><td>12</td><td>62</td></tr>
+      <tr><td>WDT</td><td>103</td><td>103</td><td>0.3</td><td>4</td><td>7</td><td>39</td></tr>
+      <tr><td>CLINT</td><td>126</td><td>126</td><td>0.5</td><td>7</td><td>12</td><td>63</td></tr>
+      <tr><td>PLIC</td><td>56</td><td>47</td><td>0.4</td><td>5</td><td>9</td><td>47</td></tr>
+      <tr><td>AXI crossbar + APB bridge</td><td>137</td><td>140</td><td>0.9</td><td>10</td><td>19</td><td>100</td></tr>
+      <tr><td>AXI reg slaves, AXI-Lite, DTM, reset, sysctl, glue</td><td>261</td><td>473</td><td>2.2</td><td>25</td><td>46</td><td>249</td></tr>
+      <tr><th class="l">SoC total</th><th>3594</th><th>4003</th><th>267.9</th><th>2478</th><th>3658</th><th>21167</th></tr>
+    </tbody></table></div>
+  <div class="findings">
+    <div class="f"><span class="pill ok">CPU</span><p>The CPU core draws about <b>2.5 µW/MHz</b> (1.26–1.31 mW at 500 MHz, TT 25 °C), and the whole SoC about 7.2–8.0 µW/MHz. Clock pins make up 71–72 % of SoC power because the clock tree is ideal, so this share will grow after CTS.</p></div>
+    <div class="f"><span class="pill warn">Idle clocks</span><p>GPIO, UART, CAN, I2C, SPI and WDT draw 0.1–0.27 mW each even when idle (GPIO has zero data switching in the CPU-loop SAIF). Their registers and input synchronizers are clocked every cycle, which adds up to about 1.2 mW, or a third of SoC power. A per-peripheral clock enable in <span class="mono">soc_sysctl</span>, or DC clock gating on the synchronizer and FIFO banks, would recover most of it.</p></div>
+    <div class="f"><span class="pill warn">Leakage</span><p>The SRAM macros are 75–83 % of leakage at every corner, and their SLP/SD pins are not driven by any power-management logic. At the worst-case corner (FF 0.99 V 125 °C), leakage reaches 21.2 mW. That is about four times the 5.1 mW of dynamic power at the same corner, and 16.2 mW of it is SRAM. Driving the light-sleep/shutdown pins from <span class="mono">soc_sysctl</span> is the largest power lever in the design.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Constraint review</h2>
+  <p>An independent review of <span class="mono">flow/syn/constraints/magpie_soc_top.sdc</span> against the RTL and the PrimeTime coverage reports found 4 high-, 8 medium- and 1 low-severity items. Full text: <span class="mono">flow/signoff/review/sdc_review.html</span>.</p>
+  <div class="findings">
+    <div class="f"><span class="pill bad">High</span><p><b>JTAG is oversampled without synchronizers, and the SDC hides it.</b> <span class="mono">rtl/soc/dtm.v</span> samples raw <span class="mono">tck/tms/tdi</span> in the <span class="mono">clk</span> domain (edge detect uses raw tck combinationally). The SDC still declares <span class="mono">tck</span> as a clock in an asynchronous group, which masks every one of these paths. This is tracked as SOC-ERRATA-0001 and will be fixed in v1.3, together with replacing <span class="mono">create_clock tck</span> with asynchronous-input constraints.</p></div>
+    <div class="f"><span class="pill bad">High</span><p><b>I/O budgets are placeholders.</b> One 40 % budget is used for both min and max delay on every pin, so there is no real hold budget. SPI MISO in master mode is a true synchronous interface with no synchronizer and needs mode-specific constraints. All other peripheral inputs pass through two-flop synchronizers, so a pad-to-first-flop false path is proposed for them (overlay: <span class="mono">review/magpie_soc_top.overlay.sdc</span>).</p></div>
+    <div class="f"><span class="pill bad">High</span><p><b>Reset.</b> POR is false-pathed into its synchronizer, which is correct. However, 7,451 recovery/removal checks are still untested, and there are six removal failures on internal resets. The synchronized reset tree needs its own recovery/removal closure after CTS.</p></div>
+    <div class="f"><span class="pill bad">High</span><p><b>Minimum timing</b> is not closed at any corner pre-layout (see the hold note above).</p></div>
+    <div class="f"><span class="pill warn">Medium</span><p>Other items: clock budget (uncertainty, latency, jitter) is not formally agreed; 506 clock-gating checks and 182k min-pulse-width checks are untested; driving cell and load are placeholders; debug outputs are false-pathed on the assumption that they are not bonded out; no scan-mode constraints exist; instance-name exceptions must be re-qualified for each netlist.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Next runs</h2>
+  <ul>
+    <li>Post-route signoff: done 27 Nov 2026 (top section). Open items: the ROM A[8] max-transition ECO, and a SAIF regenerated on v1.3a.2 RTL.</li>
+    <li>Rerun for CPU v1.2/v1.3 and for whatever clock target is decided (Hans: keep the original design as reference).</li>
+  </ul>
+</section>
+
+<footer>
+  <span>Sources: PrimeTime summaries in <span class="mono">build/signoff/{magpie_soc_top,cpu_v11_p2.00,soc_saif_power_cpu,soc_saif_power_irq}/syn/</span>; SAIF from <span class="mono">lane/sw</span> faf7f5f; netlists from <span class="mono">lane/phys</span> 4bb15c9 (SoC sha1 per run_info.txt).</span>
+  <span>Area from DC <span class="mono">report_area</span> at SS 0.81 V 125 °C; NAND2 equivalent 0.378 µm².</span>
+</footer>
+</div>
+</html>

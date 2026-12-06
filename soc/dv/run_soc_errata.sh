@@ -4,7 +4,7 @@
 set -u
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT"
-source tools/env/env.sh
+source flow/lib/env.sh
 OUT=${ERRATA_WORK:-"$ROOT/flow/sim/work/soc_errata"}
 mkdir -p "$OUT/baseline" "$OUT/fixed"
 # The pinned top predates the lockstep/ECC ports of axi4_to_reg, soc_rstgen and soc_sysctl,

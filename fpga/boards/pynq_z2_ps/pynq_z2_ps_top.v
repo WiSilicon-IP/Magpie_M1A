@@ -7,7 +7,7 @@
 // The board boots PYNQ Linux from SD (JP4 = SD). Loading this bitstream with
 // pynq.Overlay keeps the PS running; Linux talks to magpie_pynq_ctrl at
 // 0x4000_0000 (M_AXI_GP0) to hold/release the SoC and read its UART console.
-// Clock : FCLK_CLK0 50 MHz from the PS (SoC and AXI share it)
+// Clock : FCLK_CLK0 40 MHz from the PS (SoC and AXI share it)
 // Reset : PS peripheral reset, CTRL.run (Linux), BTN0
 // LEDs  : as pynq_z2_top (LD0-3 GPIO[3:0], LD4 G/R/B = PASS/FAIL/trap,
 //         LD5 B = heartbeat, LD5 R = SoC held in reset)
@@ -16,7 +16,8 @@
 // ---------------------------------------------------------------------------
 `default_nettype none
 module pynq_z2_ps_top #(
-    parameter ROM_HEX = ""
+    parameter ROM_HEX = "",
+    parameter integer CLK_HZ = 40_000_000   // FCLK_CLK0 (board.tcl vco_mhz)
 ) (
     // PS (board preset; no user constraints needed)
     inout  wire [14:0] DDR_addr,
@@ -85,7 +86,7 @@ module pynq_z2_ps_top #(
     wire run, st_force, cons_rx, soc_tx;
     wire trap, fw_pass, fw_fail, heartbeat;
     wire [2:0] rst_cause;
-    magpie_pynq_ctrl #(.CLK_HZ(50_000_000)) u_ctrl (
+    magpie_pynq_ctrl #(.CLK_HZ(CLK_HZ)) u_ctrl (
         .clk(clk), .rst_n(aresetn),
         .s_axi_awaddr(awaddr[11:0]), .s_axi_awvalid(awvalid), .s_axi_awready(awready),
         .s_axi_wdata(wdata), .s_axi_wstrb(wstrb), .s_axi_wvalid(wvalid), .s_axi_wready(wready),

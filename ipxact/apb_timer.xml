@@ -354,13 +354,96 @@
           </spirit:field>
         </spirit:register>
         <spirit:register>
+          <spirit:name>SFT_CTRL</spirit:name>
+          <spirit:description>安全控制。上鎖後不可寫。</spirit:description>
+          <spirit:addressOffset>0x40</spirit:addressOffset>
+          <spirit:size>32</spirit:size>
+          <spirit:access>read-write</spirit:access>
+          <spirit:reset>
+            <spirit:value>0x0</spirit:value>
+            <spirit:mask>0x1</spirit:mask>
+          </spirit:reset>
+          <spirit:field>
+            <spirit:name>DUAL</spirit:name>
+            <spirit:description>雙 channel 模式（HSR-TMR-02）：channel 1 使用 channel 0 的 LOAD / CTRL，自下一次寫 CH_LOAD0 起逐拍比對兩者的計數值與到期事件</spirit:description>
+            <spirit:bitOffset>0</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>read-write</spirit:access>
+          </spirit:field>
+        </spirit:register>
+        <spirit:register>
+          <spirit:name>SFT_LOCK</spirit:name>
+          <spirit:description>一次性鎖定（HSR-TMR-01）。LOCK 寫 1 後 CH_LOAD、CH_CTRL、SFT_CTRL 的寫入被忽略，直到重置。</spirit:description>
+          <spirit:addressOffset>0x44</spirit:addressOffset>
+          <spirit:size>32</spirit:size>
+          <spirit:access>read-write</spirit:access>
+          <spirit:reset>
+            <spirit:value>0x0</spirit:value>
+            <spirit:mask>0x1</spirit:mask>
+          </spirit:reset>
+          <spirit:field>
+            <spirit:name>LOCK</spirit:name>
+            <spirit:description>寫 1 上鎖；只有重置能解除</spirit:description>
+            <spirit:bitOffset>0</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>read-write</spirit:access>
+            <spirit:modifiedWriteValue>oneToSet</spirit:modifiedWriteValue>
+          </spirit:field>
+        </spirit:register>
+        <spirit:register>
+          <spirit:name>SFT_STAT</spirit:name>
+          <spirit:description>安全狀態（唯讀）。CMPERR、PERR 保持到重置並送出 safety_req_o。</spirit:description>
+          <spirit:addressOffset>0x48</spirit:addressOffset>
+          <spirit:size>32</spirit:size>
+          <spirit:access>read-only</spirit:access>
+          <spirit:reset>
+            <spirit:value>0x0</spirit:value>
+            <spirit:mask>0x1f</spirit:mask>
+          </spirit:reset>
+          <spirit:field>
+            <spirit:name>CMPERR</spirit:name>
+            <spirit:description>雙 channel 比對不一致</spirit:description>
+            <spirit:bitOffset>4</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>read-only</spirit:access>
+          </spirit:field>
+          <spirit:field>
+            <spirit:name>ARMED</spirit:name>
+            <spirit:description>雙 channel 比對進行中</spirit:description>
+            <spirit:bitOffset>3</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>read-only</spirit:access>
+          </spirit:field>
+          <spirit:field>
+            <spirit:name>PERR</spirit:name>
+            <spirit:description>受保護暫存器 parity 錯誤</spirit:description>
+            <spirit:bitOffset>2</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>read-only</spirit:access>
+          </spirit:field>
+          <spirit:field>
+            <spirit:name>LOCKED</spirit:name>
+            <spirit:description>已上鎖且鎖定生效</spirit:description>
+            <spirit:bitOffset>1</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>read-only</spirit:access>
+          </spirit:field>
+          <spirit:field>
+            <spirit:name>SAFETY</spirit:name>
+            <spirit:description>參數 SAFETY</spirit:description>
+            <spirit:bitOffset>0</spirit:bitOffset>
+            <spirit:bitWidth>1</spirit:bitWidth>
+            <spirit:access>read-only</spirit:access>
+          </spirit:field>
+        </spirit:register>
+        <spirit:register>
           <spirit:name>IPID</spirit:name>
           <spirit:description>IP 識別碼。</spirit:description>
           <spirit:addressOffset>0xffc</spirit:addressOffset>
           <spirit:size>32</spirit:size>
           <spirit:access>read-only</spirit:access>
           <spirit:reset>
-            <spirit:value>0x544d0100</spirit:value>
+            <spirit:value>0x544d0101</spirit:value>
             <spirit:mask>0xffffffff</spirit:mask>
           </spirit:reset>
           <spirit:field>
@@ -507,6 +590,12 @@
       </spirit:port>
       <spirit:port>
         <spirit:name>irq_o</spirit:name>
+        <spirit:wire>
+          <spirit:direction>out</spirit:direction>
+        </spirit:wire>
+      </spirit:port>
+      <spirit:port>
+        <spirit:name>safety_req_o</spirit:name>
         <spirit:wire>
           <spirit:direction>out</spirit:direction>
         </spirit:wire>

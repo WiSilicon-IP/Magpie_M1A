@@ -1,23 +1,24 @@
 // Magpie_M1A core RTL filelist — RV32IMC + Zba/Zbb/Zbs + Zicond
+// Magpie M1A v2.0 CPU (3-stage F/X/W core), paths relative to the repository root
 +incdir+rtl
 rtl/def.vh
 rtl/rfu.v
 rtl/alu.v
 rtl/bmu.v
 rtl/idu.v
-rtl/ifu.v
+rtl/cdec.v
 rtl/lsu.v
 rtl/csr.v
+rtl/pmp.v
 rtl/trigger.v
 rtl/mul.v
 rtl/div.v
-rtl/forward.v
-rtl/hazard.v
-rtl/bp.v
 rtl/ras.v
-rtl/cdec.v
-rtl/pmp.v
+rtl/bp_fa.v
+rtl/fetch.v
 rtl/core.v
 rtl/cpu_m1_top.v
 rtl/cpu_m1_lockstep.v
+rtl/ibus_pipe2legacy.v
+rtl/dbus_pipe2legacy.v
 rtl/cpu_m1_dcls_top.v

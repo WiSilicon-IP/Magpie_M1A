@@ -3,7 +3,7 @@
 # Copyright (c) 2026 WiSilicon. All rights reserved.
 set -euo pipefail
 : "${MAGPIE_ROOT:?}" "${WORK:?}"
-source "$MAGPIE_ROOT/tools/env/env.sh"
+source "$MAGPIE_ROOT/flow/lib/env.sh"
 mkdir -p "$WORK"
 cd "$WORK"
 magpie_throttle

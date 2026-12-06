@@ -2,11 +2,14 @@
 // Copyright (c) 2026 WiSilicon. All rights reserved.
 // Magpie_M1A — see LICENSE for terms.
 // =============================================================================
-// cpu_m1_dcls_top — Magpie_M1 CPU with optional dual-core lockstep (DCLS)
+// cpu_m1_dcls_top — Magpie M1A v2.0 CPU with optional dual-core lockstep (DCLS)
 //
-//   LOCKSTEP = 0 : the original single core. Only cpu_m1_top (u_main) is built;
+//   LOCKSTEP = 0 : the single core. Only cpu_m1_top (u_main) is built;
 //                  the lockstep pins are tied to their idle values.
 //   LOCKSTEP = 1 : u_main + cpu_m1_lockstep (shadow core, delay lines, comparator).
+//
+// Buses: req / gnt / in-order response on both ports (see cpu_m1_top). The
+// checker observes the u_main pins, so bus adapters stay outside the sphere.
 //
 // Clocks: clk is the main core clock (may be gated by the integrator for WFI),
 // clk_free is the ungated clock, shadow_clk is clk_free gated with shadow_clk_en
@@ -14,15 +17,21 @@
 // When the main clock is never gated, tie clk_en = 1 and shadow_clk = clk_free.
 // =============================================================================
 
+`include "def.vh"
+
 module cpu_m1_dcls_top #(
     parameter [31:0] RESET_PC        = 32'h0000_0000,
     parameter        RV32A           = 0,
     parameter        PMP_ENTRIES     = 0,
     parameter        PMP_GRANULARITY = 0,
-    parameter [31:0] MIMPID          = 32'h0001_0300,
+    parameter [31:0] MIMPID          = 32'h0002_0000,   // M1A v2.0
+    parameter integer BTB_ENTRIES    = 16,
     parameter        LOCKSTEP        = 0,
-    parameter integer LOCKSTEP_OFFSET = 2,
-    parameter        SHADOW_BP       = 0
+    parameter integer LOCKSTEP_OFFSET = 2,              // 1..3 cycles
+    parameter        SHADOW_BP       = 0,               // 1 = shadow keeps its own BTB
+    parameter        NMI_EN          = 0,
+    parameter [31:0] NMI_CAUSE       = 32'h8000_0010,
+    parameter        BUS_ERR_EN      = 0
 )(
     input             clk,
     input             resetn,
@@ -33,6 +42,7 @@ module cpu_m1_dcls_top #(
 
     output            ibus_req,
     output     [31:0] ibus_addr,
+    input             ibus_gnt,
     input             ibus_ready,
     input      [31:0] ibus_rdata,
 
@@ -41,6 +51,7 @@ module cpu_m1_dcls_top #(
     output            dbus_we,
     output     [ 3:0] dbus_wstrb,
     output     [31:0] dbus_wdata,
+    input             dbus_gnt,
     input             dbus_ready,
     input      [31:0] dbus_rdata,
 
@@ -48,6 +59,9 @@ module cpu_m1_dcls_top #(
     input             mtip,
     input             msip,
     input             meip,
+    input             nmi_i,               // used only when NMI_EN = 1
+    input             ibus_err,            // used only when BUS_ERR_EN = 1
+    input             dbus_err,
 
     input             dm_halt_req,
     input             dm_resume_req,
@@ -79,42 +93,52 @@ module cpu_m1_dcls_top #(
 
     wire        bp_pred_taken;
     wire [31:0] bp_pred_target;
+    wire        bp_pred_slot, bp_pred_len32;
 
     cpu_m1_top #(
         .RESET_PC(RESET_PC), .RV32A(RV32A), .PMP_ENTRIES(PMP_ENTRIES),
-        .PMP_GRANULARITY(PMP_GRANULARITY), .MIMPID(MIMPID), .BP_EXTERNAL(0)
+        .PMP_GRANULARITY(PMP_GRANULARITY), .MIMPID(MIMPID), .BTB_ENTRIES(BTB_ENTRIES), .BP_EXTERNAL(0),
+        .NMI_EN(NMI_EN), .NMI_CAUSE(NMI_CAUSE), .BUS_ERR_EN(BUS_ERR_EN)
     ) u_main (
         .clk(clk), .resetn(resetn), .reset_pc(reset_pc),
         .trap(trap), .core_wfi(core_wfi),
-        .ibus_req(ibus_req), .ibus_addr(ibus_addr), .ibus_ready(ibus_ready), .ibus_rdata(ibus_rdata),
+        .ibus_req(ibus_req), .ibus_addr(ibus_addr), .ibus_gnt(ibus_gnt), .ibus_ready(ibus_ready),
+        .ibus_rdata(ibus_rdata), .ibus_err(ibus_err),
         .dbus_req(dbus_req), .dbus_addr(dbus_addr), .dbus_we(dbus_we), .dbus_wstrb(dbus_wstrb),
-        .dbus_wdata(dbus_wdata), .dbus_ready(dbus_ready), .dbus_rdata(dbus_rdata),
-        .irq_external_pulse(irq_external_pulse), .mtip(mtip), .msip(msip), .meip(meip),
+        .dbus_wdata(dbus_wdata), .dbus_gnt(dbus_gnt), .dbus_ready(dbus_ready), .dbus_rdata(dbus_rdata),
+        .dbus_err(dbus_err),
+        .irq_external_pulse(irq_external_pulse), .mtip(mtip), .msip(msip), .meip(meip), .nmi_i(nmi_i),
         .dm_halt_req(dm_halt_req), .dm_resume_req(dm_resume_req),
         .dm_hart_halted(dm_hart_halted), .debug_mode(debug_mode),
         .dm_acc_en(dm_acc_en), .dm_acc_write(dm_acc_write), .dm_acc_regno(dm_acc_regno),
         .dm_acc_wdata(dm_acc_wdata), .dm_acc_rdata(dm_acc_rdata), .dm_acc_err(dm_acc_err),
         .dbg_pc(dbg_pc), .dbg_instr(dbg_instr), .dbg_state(dbg_state),
         .bp_pred_taken_o(bp_pred_taken), .bp_pred_target_o(bp_pred_target),
-        .bp_ext_taken_i(1'b0), .bp_ext_target_i(32'h0)
+        .bp_pred_slot_o(bp_pred_slot), .bp_pred_len32_o(bp_pred_len32),
+        .bp_ext_taken_i(1'b0), .bp_ext_target_i(32'h0), .bp_ext_slot_i(1'b0), .bp_ext_len32_i(1'b0)
     );
 
     generate
     if (LOCKSTEP != 0) begin : g_lockstep
         cpu_m1_lockstep #(
             .RESET_PC(RESET_PC), .RV32A(RV32A), .PMP_ENTRIES(PMP_ENTRIES),
-            .PMP_GRANULARITY(PMP_GRANULARITY), .MIMPID(MIMPID),
-            .OFFSET(LOCKSTEP_OFFSET), .SHADOW_BP(SHADOW_BP)
+            .PMP_GRANULARITY(PMP_GRANULARITY), .MIMPID(MIMPID), .BTB_ENTRIES(BTB_ENTRIES),
+            .OFFSET(LOCKSTEP_OFFSET), .SHADOW_BP(SHADOW_BP), .NMI_EN(NMI_EN), .NMI_CAUSE(NMI_CAUSE),
+            .BUS_ERR_EN(BUS_ERR_EN)
         ) u_lockstep (
             .clk_i(clk_free), .shadow_clk_i(shadow_clk), .shadow_clk_en_o(shadow_clk_en),
             .resetn_i(resetn), .reset_pc_i(reset_pc), .main_clk_en_i(clk_en),
-            .ibus_ready_i(ibus_ready), .ibus_rdata_i(ibus_rdata),
-            .dbus_ready_i(dbus_ready), .dbus_rdata_i(dbus_rdata),
+            .ibus_gnt_i(ibus_gnt), .ibus_ready_i(ibus_ready), .ibus_rdata_i(ibus_rdata),
+            .ibus_err_i((BUS_ERR_EN != 0) ? ibus_err : 1'b0),
+            .dbus_gnt_i(dbus_gnt), .dbus_ready_i(dbus_ready), .dbus_rdata_i(dbus_rdata),
+            .dbus_err_i((BUS_ERR_EN != 0) ? dbus_err : 1'b0),
             .irq_external_pulse_i(irq_external_pulse), .mtip_i(mtip), .msip_i(msip), .meip_i(meip),
+            .nmi_i((NMI_EN != 0) ? nmi_i : 1'b0),
             .dm_halt_req_i(dm_halt_req), .dm_resume_req_i(dm_resume_req),
             .dm_acc_en_i(dm_acc_en), .dm_acc_write_i(dm_acc_write),
             .dm_acc_regno_i(dm_acc_regno), .dm_acc_wdata_i(dm_acc_wdata),
             .bp_pred_taken_i(bp_pred_taken), .bp_pred_target_i(bp_pred_target),
+            .bp_pred_slot_i(bp_pred_slot), .bp_pred_len32_i(bp_pred_len32),
             .trap_i(trap), .core_wfi_i(core_wfi),
             .ibus_req_i(ibus_req), .ibus_addr_i(ibus_addr),
             .dbus_req_i(dbus_req), .dbus_addr_i(dbus_addr), .dbus_we_i(dbus_we),

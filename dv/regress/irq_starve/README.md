@@ -5,7 +5,7 @@
 Run from any directory after the repository toolchain is installed:
 
 ```sh
-source tools/env/env.sh
+source flow/lib/env.sh
 bash dv/regress/irq_starve/run.sh /absolute/path/to/output
 ```
 

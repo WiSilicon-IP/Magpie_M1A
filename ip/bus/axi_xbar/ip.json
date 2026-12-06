@@ -3,7 +3,7 @@
   "name": "axi_xbar",
   "display_name": "AXI4 NM x NS crossbar",
   "kind": "interconnect",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "maturity": "draft",
   "license": "Apache-2.0",
   "language": "Verilog-2001 (RTL), SystemVerilog (DV/SVA)",
@@ -35,7 +35,7 @@
   "verification": {
     "testbench": "dv/tb_axi_xbar.sv (+define+USE_APB for crossbar + axi2apb system test)",
     "checkers": ["sva/axi4_checker.sv"],
-    "run": "source tools/env/env.sh; make -C dv regress cov"
+    "run": "source flow/lib/env.sh; make -C dv regress cov"
   },
   "lint": "lint/lint.tcl (SpyGlass GuideWare rtl_handoff lint/lint_rtl)",
   "syn": "syn/dc.tcl (DC trial, 28 nm STDCELL_SVT SS 0.81V 125C)",

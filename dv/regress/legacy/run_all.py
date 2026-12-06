@@ -26,9 +26,11 @@ def run(name, work_root, cov, timeout):
         shutil.rmtree(work)
     work.mkdir(parents=True)
     env = os.environ.copy()
-    env.update(MAGPIE_ROOT=str(ROOT), WORK=str(work), VCS_EXTRA='', SIM_EXTRA='+vcs+lic+wait')
+    # LEGACY_VCS_EXTRA: extra compile options for every test (e.g. +define+M1A_FETCH_DECOUPLED=1)
+    env.update(MAGPIE_ROOT=str(ROOT), WORK=str(work), VCS_EXTRA=os.environ.get('LEGACY_VCS_EXTRA', ''),
+               SIM_EXTRA='+vcs+lic+wait')
     if cov:
-        env['VCS_EXTRA'] = f'-cm {CM} -cm_dir {work_root}/vdb/{name}.vdb -cm_hier {ROOT}/dv/cov/vcs/core.hier'
+        env['VCS_EXTRA'] += f' -cm {CM} -cm_dir {work_root}/vdb/{name}.vdb -cm_hier {ROOT}/dv/cov/vcs/core.hier'
         env['SIM_EXTRA'] = f'-cm {CM} -cm_name {name} +vcs+lic+wait'
     wait_for_load()
     t0 = time.time()

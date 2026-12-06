@@ -190,7 +190,7 @@ lint/lint.tcl, lint/waivers.awl             SpyGlass
 lint/bus_sys_lint_top.v                     系統包裝（lint / 試合成用，非交付頂層）
 syn/dc.tcl                                  DC 試合成
 
-source tools/env/env.sh
+source flow/lib/env.sh
 make -C ip/bus/axi_xbar/dv regress cov                  # 回歸 + 覆蓋率 HTML（work/urgReport_*）
 cd ip/bus/axi_xbar/lint &amp;&amp; IP=axi_xbar sg_shell -tcl lint.tcl
 cd ip/bus/axi_xbar/syn  &amp;&amp; TOP=axi_xbar dc_shell -f dc.tcl</pre>

@@ -5,7 +5,7 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 cd "$ROOT"
-source tools/env/env.sh
+source flow/lib/env.sh
 OUT=${SRAM_SELFTEST_OUT:-"$ROOT/flow/jobs/v1-sramchk/selftest"}
 mkdir -p "$OUT"
 vcs -full64 -sverilog -timescale=1ns/1ps dv/checkers/sram_proto_checker.sv dv/checkers/test/tb_sram_checker.sv -top tb_sram_checker -Mdir="$OUT/csrc" -o "$OUT/simv" -l "$OUT/vcs.log" >"$OUT/vcs.stdout" 2>&1

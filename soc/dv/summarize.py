@@ -4,7 +4,9 @@
 import html, json, re, sys
 from pathlib import Path
 work,out=map(Path,sys.argv[1:])
-names='boot_sram uart_tx uart_loop gpio timer wdt clint bus_errors plic_level spi i2c can sysctl wfi_clock safety'.split()
+names='boot_sram uart_tx uart_loop gpio timer wdt clint bus_errors plic_level spi i2c can sysctl wfi_clock safety safety_cfg wdt_safety'.split()
+import os
+if os.environ.get('SOC_TESTS'): names=os.environ['SOC_TESTS'].split()   # subset runs (gate: SAFETY_WDT build)
 results=[]
 for name in names:
     path=work/name/'sim.log'
@@ -14,7 +16,7 @@ for name in names:
     results.append(dict(test=name,result=m[1] if m else 'ERROR',cycles=int(m[2]) if m else None,detail=m[3].strip() if m else 'no result in simulation log',uart=data,log=str(path),command=f'cd {work/name} && {work}/simv +test={name}'))
 issues_file=out/'issues.json'
 issues=json.loads(issues_file.read_text()) if issues_file.exists() else []
-summary={'command':'source tools/env/env.sh; soc/dv/run_soc_tests.sh','build_command':'make -C soc/fw -j12','compile_command':f'vcs -full64 -sverilog -timescale=1ns/1ps -f soc/rtl/magpie_soc.f soc/dv/tb_magpie_soc.sv ip/periph/apb_spi/dv/spi_bfm.sv ip/periph/apb_i2c/dv/i2c_bfm.sv -top tb_magpie_soc -Mdir={work}/csrc -o {work}/simv -l {work}/vcs.log','tests':results,'issues':issues}
+summary={'command':'source flow/lib/env.sh; soc/dv/run_soc_tests.sh','build_command':'make -C soc/fw -j12','compile_command':f'vcs -full64 -sverilog -timescale=1ns/1ps -f soc/rtl/magpie_soc.f soc/dv/tb_magpie_soc.sv ip/periph/apb_spi/dv/spi_bfm.sv ip/periph/apb_i2c/dv/i2c_bfm.sv -top tb_magpie_soc -Mdir={work}/csrc -o {work}/simv -l {work}/vcs.log','tests':results,'issues':issues}
 (out/'summary.json').write_text(json.dumps(summary,indent=2)+'\n')
 rows=''.join('<tr>'+''.join('<td><pre>'+html.escape(str(r[k]))+'</pre></td>' for k in ('test','result','cycles','uart','detail','log','command'))+'</tr>' for r in results)
 issue_html=''.join('<li>'+html.escape(json.dumps(i))+'</li>' for i in issues)

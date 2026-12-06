@@ -30,12 +30,7 @@
       "SRAM_WORDS": "32768",
       "MEM_READ_LATENCY": "0",
       "RV32A": "0",
-      "PMP_ENTRIES": "0",
-      "PMP_GRANULARITY": "0",
-      "LOCKSTEP": "0",
-      "LOCKSTEP_OFFSET": "2",
-      "LOCKSTEP_SHADOW_BP": "0",
-      "MEM_ECC": "0"
+      "PMP_ENTRIES": "0"
     }
   },
   "memory_map": [
@@ -1225,7 +1220,7 @@
         "NM": "NM",
         "NS": "NS",
         "IDW": "IDW",
-        "CONN": "{5'b11111, 5'b11111, 5'b00011}"
+        "CONN": "{5'b11111, 5'b00011}"
       }
     },
     {
@@ -1256,10 +1251,10 @@
     "rtl": "soc/rtl/magpie_soc_top.v",
     "filelist": "soc/rtl/magpie_soc.f",
     "localparams": {
-      "NM": "3",
+      "NM": "2",
       "NS": "5",
       "IDW": "4",
-      "SIDW": "6",
+      "SIDW": "5",
       "NSLV": "8"
     },
     "source_files": [
@@ -1278,12 +1273,13 @@
       "rtl/hazard.v",
       "rtl/bp.v",
       "rtl/ras.v",
+      "rtl/bp_fa.v",
+      "rtl/fetch.v",
+      "rtl/ibus_pipe2legacy.v",
       "rtl/cdec.v",
       "rtl/pmp.v",
       "rtl/core.v",
       "rtl/cpu_m1_top.v",
-      "rtl/cpu_m1_lockstep.v",
-      "rtl/cpu_m1_dcls_top.v",
       "rtl/axil_bridge.v",
       "rtl/soc/clint.v",
       "rtl/soc/dm.v",
@@ -1318,12 +1314,9 @@
       "soc/rtl/soc_mem.v",
       "ip/sys/soc_mem/rtl/magpie_spram_model.v",
       "ip/sys/soc_mem/rtl/soc_mem_t28.v",
-      "ip/sys/soc_mem/rtl/soc_secded_39_32.v",
-      "ip/sys/soc_mem/rtl/soc_mem_ecc.v",
       "soc/rtl/soc_rstgen.v",
       "soc/rtl/axi4_to_reg.v",
       "soc/rtl/soc_plic.v",
-      "soc/rtl/soc_icg.v",
       "soc/rtl/soc_sysctl.v",
       "soc/rtl/magpie_soc_top.v"
     ],
@@ -1346,7 +1339,7 @@
           ],
           [
             "CONN",
-            "{5'b11111, 5'b11111, 5'b00011}"
+            "{5'b11111, 5'b00011}"
           ]
         ]
       },

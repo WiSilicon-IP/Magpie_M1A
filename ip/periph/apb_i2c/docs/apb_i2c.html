@@ -77,7 +77,7 @@ I2C-&gt;CMD = 0x10;                        // 記憶體指標
 I2C-&gt;CMD = START | (0x50&lt;&lt;1) | 1;       // repeated START，位址 + R
 I2C-&gt;CMD = READ;  I2C-&gt;CMD = READ;
 I2C-&gt;CMD = READ | NACK | STOP;          // 最後一個位元組
-// 等 INT_STAT.DONE（或 CMDE），檢查 NACK / ARBLOST
+// 等 INT_STAT.DONE（STOP 完成）；不要只看 CMDE：剛寫入的指令下一個 pclk 才進佇列，且 CMDE 只表示佇列空、master 閒置
 for (i = 0; i &lt; 3; i++) buf[i] = I2C-&gt;RXDATA;</code></pre>
 <h3>NACK 處理</h3>
 <pre><code>if (I2C-&gt;INT_STAT &amp; NACK) {             // master 已暫停並保持匯流排

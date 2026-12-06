@@ -8,7 +8,7 @@ Usage: python3 tools/gen_ipxact.py [--out ipxact] [--check]
 
 Schema validation (xmllint) runs whenever the 1685-2009 index.xsd is found: env IPXACT_XSD, else
 $SYNOPSYS/fusioncompiler/rtl_restruct_gensys/SPYGLASS_HOME/auxi/SpiritXSD/1685-2009/index.xsd
-(Design Compiler install; `source tools/env/env.sh` sets SYNOPSYS)."""
+(Design Compiler install; `source flow/lib/env.sh` sets SYNOPSYS)."""
 import argparse
 import ast
 import math

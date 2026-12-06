@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magpie_M1A Datasheet 撰寫規範</title>
+<style>
+:root{--bg:#fff;--fg:#1b2026;--muted:#5b6672;--line:#d6dbe0;--panel:#f5f7f8;--accent:#0f6e6a}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--fg:#e4e8ec;--muted:#9aa5b0;--line:#2e3740;--panel:#1b2127;--accent:#4cc2b9}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.7 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:28px 16px 64px}h1{font-size:24px}h2{font-size:17px;margin-top:28px;border-top:1px solid var(--line);padding-top:8px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--panel);color:var(--muted)}
+code{font-family:Consolas,monospace;font-size:.9em}.tw{overflow-x:auto}
+</style></head><body><main>
+<h1>Magpie_M1A Datasheet 撰寫規範 v1.0</h1>
+<p>適用：CPU 核、SoC、每一顆 IP（匯流排、周邊、系統 IP）。樣板：<code>docs/html/datasheet/datasheet_template.html</code>。檢查：<code>python3.12 tools/check_datasheet.py &lt;file&gt;</code>。</p>
+
+<h2>檔案位置與命名</h2>
+<div class="tw"><table>
+<tr><th>對象</th><th>路徑</th></tr>
+<tr><td>CPU 核</td><td><code>docs/html/datasheet/magpie_m1a_cpu_datasheet.html</code></td></tr>
+<tr><td>SoC</td><td><code>docs/html/datasheet/magpie_m1a_soc_datasheet.html</code></td></tr>
+<tr><td>各 IP</td><td><code>ip/&lt;group&gt;/&lt;ip&gt;/docs/&lt;ip&gt;_datasheet.html</code>（例如 <code>ip/periph/apb_uart/docs/apb_uart_datasheet.html</code>）</td></tr>
+</table></div>
+
+<h2>13 個固定章節（id 與順序不可改）</h2>
+<div class="tw"><table>
+<tr><th>#</th><th>id</th><th>內容要求</th></tr>
+<tr><td>1</td><td><code>overview</code></td><td>是什麼、給誰用、在 SoC 中的角色；特色條列要具體可驗證。</td></tr>
+<tr><td>2</td><td><code>block-diagram</code></td><td>inline SVG，只用樣板的 CSS class；標出時脈域與主要資料路徑。</td></tr>
+<tr><td>3</td><td><code>interfaces</code></td><td>每個 port：方向、寬度、時脈域、說明；匯流排協定支援程度。</td></tr>
+<tr><td>4</td><td><code>parameters</code></td><td>每個 parameter：預設、合法範圍、對面積/功能的影響。</td></tr>
+<tr><td>5</td><td><code>registers</code></td><td>由 regtool 產生的摘要表 + 連到完整暫存器手冊與 C header。無暫存器寫 N/A。</td></tr>
+<tr><td>6</td><td><code>operation</code></td><td>運作原理與程式設計流程，附可編譯的 C 片段。</td></tr>
+<tr><td>7</td><td><code>timing</code></td><td>匯流排存取拍數、外部介面時序（註明頻率）。</td></tr>
+<tr><td>8</td><td><code>clock-reset-irq</code></td><td>時脈、重置行為、中斷型態與清除方式、PLIC source ID。</td></tr>
+<tr><td>9</td><td><code>ppa</code></td><td>面積/頻率/功耗，每列都要有條件（庫、角落、工具版本、約束）、報告路徑、trial 或 sign-off。</td></tr>
+<tr><td>10</td><td><code>verification</code></td><td>unit TB、coverage、SVA、lint 的實際結果與 log 路徑；參考 IP 對接註明「僅內部」。</td></tr>
+<tr><td>11</td><td><code>limitations</code></td><td>不支援項目、已知問題與 workaround；沒有就寫明截至哪個 commit。</td></tr>
+<tr><td>12</td><td><code>integration</code></td><td>filelist、頂層模組、SDC/CDC 注意事項、交付檔案清單。</td></tr>
+<tr><td>13</td><td><code>revision</code></td><td>版本、日期、變更內容。</td></tr>
+</table></div>
+
+<h2>撰寫規則</h2>
+<ul>
+<li>單一自含 HTML：不引用外部 CSS、JS、字型、圖片，離線、轉寄、列印都能看。</li>
+<li>每個數字都要有來源（log 或報告路徑）與條件；不得填寫沒有實跑出的數字。</li>
+<li>PPA 預設條件：28 nm SVT 標準元件庫（文件中以 <code>STDCELL_SVT</code> 代稱，實際庫名只放在 <code>tech/*.cfg</code>）、<code>ssg0p81v125c</code>、DC X-2025.06-SP3；DC 試合成一律標 trial。</li>
+<li>不得出現第三方專有 IP 名稱、內部參考專案名稱或其內容，參考 IP 對接只寫「內部參考模型」。<code>tools/check_ip_leak.sh</code> 會掃描。</li>
+<li>文字用繁體中文，訊號名、暫存器名維持英文原名。</li>
+<li>不刪章節；不適用就寫「N/A — 原因」。檔案中不可殘留 <code>{{</code> 佔位符。</li>
+</ul>
+</main></body></html>

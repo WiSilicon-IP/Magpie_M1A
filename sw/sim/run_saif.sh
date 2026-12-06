@@ -10,7 +10,7 @@
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT"
-source tools/env/env.sh
+source flow/lib/env.sh
 MEM=t28; HALF=1.0; START=5000; NCYC=50000
 while getopts "m:c:s:n:" o; do
   case $o in m) MEM=$OPTARG ;; c) HALF=$OPTARG ;; s) START=$OPTARG ;; n) NCYC=$OPTARG ;; *) exit 2 ;; esac

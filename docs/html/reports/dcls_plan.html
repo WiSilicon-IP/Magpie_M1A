@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magpie M1A DCLS 實作計畫</title>
+<style>
+  :root { --fg:#1c2330; --mut:#5b6677; --line:#d5dbe5; --bg:#ffffff; --soft:#f4f6fa; --acc:#0b5cad; --ok:#1a7f4b; --warn:#a05a00; --bad:#b3261e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg:#e6eaf2; --mut:#9aa6b8; --line:#333c4b; --bg:#141922; --soft:#1c232f; --acc:#6db3ff; --ok:#5fd08f; --warn:#f0b35a; --bad:#ff8a80; }
+  }
+  body { font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif; color:var(--fg); background:var(--bg); line-height:1.65; max-width:1080px; margin:0 auto; padding:28px 22px 60px; }
+  h1 { font-size:1.7rem; margin:0 0 4px; }
+  h2 { font-size:1.25rem; margin:38px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--line); }
+  h3 { font-size:1.05rem; margin:22px 0 6px; }
+  p, li { font-size:.96rem; }
+  .meta { color:var(--mut); font-size:.88rem; }
+  .box { background:var(--soft); border:1px solid var(--line); border-left:4px solid var(--acc); border-radius:6px; padding:12px 16px; margin:14px 0; }
+  .box.warn { border-left-color:var(--warn); } .box.ok { border-left-color:var(--ok); }
+  table { border-collapse:collapse; width:100%; margin:10px 0 16px; font-size:.88rem; }
+  th, td { border:1px solid var(--line); padding:6px 9px; vertical-align:top; text-align:left; }
+  th { background:var(--soft); }
+  .tw { overflow-x:auto; }
+  code { background:var(--soft); padding:1px 5px; border-radius:4px; font-size:.86em; }
+  .tag { display:inline-block; font-size:.74rem; padding:1px 7px; border-radius:10px; border:1px solid var(--line); color:var(--mut); white-space:nowrap; }
+  .need { color:var(--warn); font-weight:700; }
+</style>
+</head>
+<body>
+
+<h1>Magpie M1A DCLS 實作計畫</h1>
+<p class="meta">日期 2026-11-27 ・ 分支 <code>lane/dcls</code>（基準 develop <code>6743dd9</code>，CPU v1.3b）・ 前置文件：<a href="dcls_evaluation.html">DCLS 架構評估</a><br>
+本文件是計畫，尚未更動任何 RTL。標示 <span class="need">需核准</span> 的項目屬於 ISA 或介面變更，動工前要 Hans 同意。</p>
+<div class="box warn"><b>用語（2026-11-27 決議，後補）</b>：雙核鎖步（<code>LOCKSTEP</code>）與記憶體 SEC-DED（<code>MEM_ECC</code>）是本 IP <b>提供的安全機制、預設關閉</b>。本文件中的 DC、SPFM、ASIL 數值是 ISO 26262 參考值與評估假設，<b>不構成本 IP 的 DC 或 ASIL 宣稱</b>；實測的故障注入結果見 lane/fault 報告 <code>fault_spec_report.html</code>，正式 FMEDA 與 DFA 是後續工作。</div>
+
+
+<h2>1. 已定案的決議（Hans，2026-11-27）</h2>
+<div class="tw"><table>
+<tr><th>#</th><th>決議</th><th>對計畫的影響</th></tr>
+<tr><td>1</td><td>正式 release 以 LVT+SVT 為主，全 SVT 只當參考數值</td><td>500 MHz 目標維持；評估報告中「DCLS 改 450 MHz」的建議撤回。實體流程改為混合 Vt，漏電需重新量測</td></tr>
+<tr><td>2</td><td>記憶體加 ECC</td><td>SRAM 與 ROM 採 SECDED (39,32)，巨集重新產生為 39 位元寬</td></tr>
+<tr><td>3</td><td>core 補上全部暫存器的 reset</td><td>core RTL 更動，走 errata／ADR，重跑簽核</td></tr>
+<tr><td>4</td><td>shadow core 不放分支預測器，但要確認符合 DCLS 定義</td><td>見第 2 節；core 需新增預測匯出／匯入埠 <span class="need">需核准</span></td></tr>
+</table></div>
+
+<h2>2. 「shadow 不含分支預測器」是否符合 DCLS 定義</h2>
+<div class="box ok">
+<b>結論：符合 ISO 26262 對「雙核鎖步」這類硬體冗餘機制的要求，也符合 ARM DCLS 的實務做法；但不符合「兩顆完全相同的 core」這個最嚴格的字面定義。可以稱為 DCLS，前提是下列三個條件成立，並在安全手冊中明寫預測器不在複製範圍內。</b>
+</div>
+
+<h3>2.1 依據</h3>
+<ul>
+<li><b>ISO 26262 沒有規定兩核必須相同。</b>ISO 26262-5:2018 表 D.4 把「硬體冗餘」列為高診斷覆蓋率的機制，舉例同時包含雙核鎖步、非對稱冗餘與編碼處理；ISO 26262-11 對鎖步的描述是「兩個處理單元執行相同運算並比對結果」。標準要求的是：比對能涵蓋所主張的故障、而且相依失效經過分析。</li>
+<li><b>ARM 的 DCLS 也不複製所有東西。</b>公開資料中，Cortex-R 系列的 DCLS 只複製 core 邏輯，快取、TCM 與以 RAM 實作的預測表都留在複製範圍之外，由兩核共用並以 ECC／parity 保護。Ibex 更進一步，連暫存器堆都共用。業界的共同概念是「複製範圍（sphere of replication）」：範圍內複製並比對，範圍外用別的機制保護或論證為安全。</li>
+<li><b>鎖步的本質仍然保留。</b>shadow 與主核逐拍執行同一條指令流，所有會改變架構狀態的邏輯（解碼、ALU、乘除、CSR、PMP、trap、匯流排握手，以及<b>預測驗證與修正邏輯</b>）都有兩份並被比對。預測結果對 shadow 而言只是一個被延遲的輸入，地位與指令記憶體讀出的資料相同。</li>
+</ul>
+
+<h3>2.2 必須成立的三個條件</h3>
+<div class="tw"><table>
+<tr><th>條件</th><th>內容</th><th>如何確認</th></tr>
+<tr><td>C1 預測是純提示</td><td>不論預測器給出什麼值（包含故障造成的任意值：對非分支指令預測為跳、目標位址為奇數或落在指令中間），架構狀態與匯流排寫入都與無預測時相同，只有時序不同</td><td>SBY：把 <code>bp_predict_taken</code>／<code>bp_predict_target</code> 改為自由輸入，既有影子 PC 性質 C01–C15 必須全部通過。這是動工前的關卡（G0）</td></tr>
+<tr><td>C2 預測器故障不違反安全目標</td><td>預測器故障只會造成效能下降。若應用對執行時間有安全要求，由看門狗與時限監控涵蓋</td><td>FMEDA 將預測器列為安全故障；故障注入抽樣驗證</td></tr>
+<tr><td>C3 共用輸入的相依失效已分析</td><td>預測訊號由主核單點送給兩核，屬於共用輸入。主核預測錯，兩核會一起走錯路再一起修正，這是設計預期</td><td>列入 DFA；C1 的證明就是這一點的技術依據</td></tr>
+</table></div>
+
+<h3>2.3 目前掌握的證據與風險</h3>
+<ul>
+<li>讀碼確認：<code>ex_mispredict = (pred_taken != actual_taken) || 目標不符</code>，對非分支指令的誤預測會在 MEM 級導回 <code>pc + 指令長度</code>；RAS 預測另有 <code>mem_ras_mispredict</code> 驗證。</li>
+<li>尚未證明的邊界：誤預測的指令同時發生 trap、中斷、trigger、PMP 取指錯誤、WFI 進入、除錯暫停時，<code>mepc</code>／<code>dpc</code> 是否仍正確；預測目標不在指令邊界時，跨字組取指邏輯（<code>upcoming_cross</code> 會讀 <code>bp_predict_taken</code>）是否仍正確。正常運作下預測器只會對真正的分支命中，這些組合平常幾乎不會發生，所以既有回歸不足以當證據。</li>
+<li><b>若 G0 發現反例</b>：那是主核現在就有的潛在問題（例如程式碼被改寫後留下的舊預測項），要先以 errata 修正。修不乾淨就退回「shadow 含預測器」的完整複製方案，計畫其餘部分不變。</li>
+<li>範圍：只移除 <code>bp</code>（12.5k µm²，佔預測相關面積 95%）。<code>ras</code>（0.7k µm²）留在 shadow 內照常複製，可少匯出 33 個訊號並縮小 C1 的證明範圍。</li>
+</ul>
+<p>建議對外名稱：「DCLS（分支預測器位於複製範圍外）」。資料手冊與安全手冊都寫明，不宣稱兩核完全相同。</p>
+
+<h2>3. 需要 Hans 核准的介面變更</h2>
+<div class="tw"><table>
+<tr><th>#</th><th>變更</th><th>內容</th><th>相容性</th></tr>
+<tr><td>I1 <span class="need">需核准</span></td><td><code>core</code>／<code>cpu_m1_top</code> 預測埠</td><td>新增參數 <code>BP_EXTERNAL</code>（預設 0）。主核新增輸出 <code>bp_pred_taken_o</code>、<code>bp_pred_target_o[31:0]</code>；<code>BP_EXTERNAL=1</code> 時不例化 <code>bp</code>，改吃輸入 <code>bp_ext_taken_i</code>、<code>bp_ext_target_i[31:0]</code></td><td>預設值下與 v1.3b 功能等價；既有整合者多兩個可懸空的輸出</td></tr>
+<tr><td>I2 <span class="need">需核准</span></td><td>新頂層 <code>cpu_m1_dcls_top</code></td><td>埠為 <code>cpu_m1_top</code> 的超集。新增：<code>lockstep_err_o[1:0]</code>（雙軌，01 正常）、<code>lockstep_cmp_en_o</code>、<code>lockstep_selftest_i</code>、<code>lockstep_err_clr_i</code>、<code>test_mode_i</code>。參數 <code>LOCKSTEP</code>（0／1）、<code>LOCKSTEP_OFFSET</code>（預設 2）</td><td>新模組；<code>cpu_m1_top</code> 保留</td></tr>
+<tr><td>I3 <span class="need">需核准</span></td><td>SoC 腳位</td><td><code>magpie_soc_top</code> 新增輸出 <code>safety_err_o[1:0]</code>（雙軌錯誤腳位）</td><td>新增腳位</td></tr>
+<tr><td>I4 <span class="need">需核准</span></td><td>SoC 暫存器與中斷</td><td>系統控制區新增 <code>SAFETY_CTRL</code>（反應方式，寫一次鎖定）、<code>SAFETY_STATUS</code>、<code>LOCKSTEP_TEST</code>、<code>ECC_STATUS</code>、<code>ECC_ADDR</code>、<code>ECC_CNT</code>、<code>ECC_INJECT</code>；<code>rst_cause</code> 新增位元 3（安全錯誤 reset）；PLIC 新增來源 8（可更正 ECC 錯誤）</td><td>既有暫存器位址不變</td></tr>
+<tr><td>I5 <span class="need">需核准</span></td><td>子字組寫入的時序行為</td><td>整字 SECDED 下，<code>sb</code>／<code>sh</code> 寫入 SRAM 需先讀後寫，多 1–2 拍（見 §4.4）。ISA 行為不變，只有等待拍數改變</td><td>軟體可見的只有時序</td></tr>
+<tr><td>I6</td><td>全暫存器 reset（已核准）</td><td>x1–x31 等狀態 reset 後為 0。規格未定義這些值，屬合法行為；資料手冊的程式設計模型要補一句</td><td>—</td></tr>
+</table></div>
+
+<h2>4. 工作項目</h2>
+
+<h3>4.1 WP0 動工前關卡</h3>
+<ul>
+<li><b>G0 預測提示證明</b>：在形式線的 <code>fv_core</code> 加一個切斷預測器輸出的組態，跑 C01–C15。先有界，再嘗試歸納。</li>
+<li><b>G1 試合成／試 APR</b>：以現有 RTL 手工疊出骨架（兩顆 core + 延遲線 + 比對器，不含錯誤處理），用 LVT+SVT 流程跑 500 MHz，取得實際的面積、時序餘裕與漏電。</li>
+<li><b>未 reset 暫存器盤點</b>：以工具列出所有沒有 reset 的循序元件（預期：<code>rfu</code> x1–x31、<code>i_rdata_q</code>／<code>d_rdata_q</code>、<code>bp</code> tag／target／LRU、<code>ras</code> 內容，其餘待查）。</li>
+</ul>
+
+<h3>4.2 WP1 core 更動（CPU v1.4）</h3>
+<ul>
+<li>全部暫存器補同步 reset。維持現有同步 reset 風格，不改為非同步。</li>
+<li>預測埠 I1（核准後）。</li>
+<li>驗收：<code>BP_EXTERNAL=0</code> 時合併關卡全數通過；Formality、SpyGlass、SBY 三項重錄；合成確認 500 MHz 不退步。出一份 ADR 與 errata 項目。</li>
+</ul>
+
+<h3>4.3 WP2 <code>cpu_m1_dcls_top</code></h3>
+<ul>
+<li>輸入延遲線（N 拍、反相存放）、主核輸出延遲線、比對器（匯流排與控制輸出、<code>dbg_pc</code>／<code>dbg_instr</code>／<code>dbg_state</code>，以及預測訊號本身不比對而是轉送）。</li>
+<li>錯誤鎖存（雙軌、只由 POR 或專用清除訊號清除）、比對啟用計數（兩核離開 reset 後再等 N 拍）、多位元編碼的啟用控制、測試模式遮蔽、自我測試注入（翻轉 shadow 延遲輸入的一個位元）。</li>
+<li>兩核各自的 ICG；shadow 的 enable 取延遲後的值；延遲線與比對器用不經閘控的時脈。</li>
+<li><code>LOCKSTEP=0</code> 時不產生任何額外邏輯，與 <code>cpu_m1_top</code> 等價。</li>
+<li>全部自行撰寫，不參照 Ibex 或 ARM 的 RTL。</li>
+</ul>
+
+<h3>4.4 WP3 記憶體 ECC</h3>
+<div class="tw"><table>
+<tr><th>設計點</th><th>做法</th><th>說明</th></tr>
+<tr><td>編碼</td><td>SECDED (39,32)，位址納入校驗計算</td><td>位址不佔儲存位元，可抓到讀錯字的故障</td></tr>
+<tr><td>位置</td><td>在 <code>soc_mem</code> 包裝層內編解碼</td><td>AXI 匯流排格式不變。CPU 到記憶體之間的匯流排不受 ECC 保護：CPU 端輸出由鎖步比對涵蓋，互連部分列為殘餘風險，日後可加端對端校驗</td></tr>
+<tr><td>子字組寫入</td><td>包裝層做先讀後寫，期間以既有的 ready 握手讓 CPU 等待</td><td>整字 SECDED 與位元組寫入遮罩不相容。替代方案是每位元組各自 SECDED（52 位元寬，面積 +62%），不建議</td></tr>
+<tr><td>讀取路徑</td><td>資料先送出，錯誤在下一拍回報；可更正錯誤由韌體回寫</td><td>解碼不進關鍵路徑。不可更正錯誤直接發 major alert</td></tr>
+<tr><td>ROM</td><td>39 位元 ROM 巨集；映像檔產生工具增加校驗位元輸出</td><td>韌體線的建置流程要配合</td></tr>
+<tr><td>未初始化的 SRAM</td><td>上電後內容與校驗位元不一致，讀取會報錯</td><td>開機程式需先清寫使用範圍；模擬行為模型同步處理</td></tr>
+<tr><td>自我測試</td><td><code>ECC_INJECT</code> 可在寫入時翻轉 1 或 2 個位元</td><td>涵蓋編解碼器的潛伏故障</td></tr>
+<tr><td>巨集</td><td>實體線重新產生 8192×39 與 4096×39</td><td>面積估算約 +50k µm²</td></tr>
+</table></div>
+
+<h3>4.5 WP4 SoC 安全錯誤管理</h3>
+<ul>
+<li><code>magpie_soc_top</code> 以參數 <code>LOCKSTEP</code> 選擇例化 <code>cpu_m1_dcls_top</code> 或 <code>cpu_m1_top</code>。</li>
+<li>錯誤彙整：鎖步不符與不可更正 ECC 為 major，可更正 ECC 為 minor。major 的預設反應為立即拉錯誤腳位並觸發系統 reset；反應方式由 <code>SAFETY_CTRL</code> 設定並鎖定。</li>
+<li><code>soc_rstgen</code> 新增安全錯誤 reset 請求與 <code>rst_cause</code> 位元 3。</li>
+<li>偵測到 major 後封鎖後續的匯流排寫入，直到 reset。</li>
+<li>韌體：HAL 新增安全模組；開機流程加入 SRAM 清寫、鎖步自我測試、ECC 自我測試；新增範例與模擬測試。</li>
+</ul>
+
+<h3>4.6 WP5 驗證</h3>
+<div class="tw"><table>
+<tr><th>項目</th><th>內容</th></tr>
+<tr><td>SBY</td><td>G0 預測提示證明；比對器（任一位元不同必在固定拍數內鎖存、不自行清除）；無故障不誤報；自我測試必觸發；SECDED 編解碼（任一單錯可更正、任一雙錯可偵測）；先讀後寫的握手</td></tr>
+<tr><td>模擬回歸</td><td>全部既有回歸在 <code>LOCKSTEP=1</code> 重跑並斷言無錯誤；<code>LOCKSTEP=0</code> 維持通過。新增定向測試：自我測試、reset 遮蔽、WFI 進出、除錯暫停與抽象存取、看門狗 reset、子字組寫入、ECC 注入、未初始化讀取。Python DV 補安全暫存器</td></tr>
+<tr><td>故障注入</td><td>VCS force 抽樣（RTL 瞬態翻轉與閘級卡死，約 9,600–16,600 個故障）加 SBY 形式注入；結果分類後供 FMEDA 使用。批次排隊執行，遵守 70% 負載上限</td></tr>
+<tr><td>Formality／SpyGlass</td><td>保留兩核階層，比對與錯誤邏輯禁止最佳化；新增 waiver 需審核；兩個組態都要簽核</td></tr>
+<tr><td>GLS</td><td>佈線後 SDF 模擬在鎖步組態加跑</td></tr>
+</table></div>
+
+<h3>4.7 WP6 實體與 DFT</h3>
+<ul>
+<li>LVT+SVT 混合流程；兩核分區擺放並留間距，shadow 鏡射；時脈樹自根部分叉；延遲線第一級貼近主核。</li>
+<li>兩核各自的掃描鏈；測試模式下比對器遮蔽、錯誤輸出為安全值；ATPG 重新產生。</li>
+<li>STA 全 corner、SAIF 功耗（忙碌與 WFI）、漏電重新量測。全 SVT 另跑一次作為參考數值。</li>
+</ul>
+
+<h3>4.8 WP7 文件與交付</h3>
+<ul>
+<li>安全手冊（複製範圍、假設、整合者須知）、FMEDA、DFA、故障注入報告。</li>
+<li>資料手冊、整合指南、暫存器文件、IP-XACT、release 清單更新；ADR 與 errata。</li>
+</ul>
+
+<h2>5. 順序與分工</h2>
+<div class="tw"><table>
+<tr><th>階段</th><th>內容</th><th>負責線</th><th>前置條件</th><th>完成條件</th></tr>
+<tr><td>P0</td><td>G0 證明、G1 試跑、reset 盤點</td><td>dcls、形式、實體</td><td>—</td><td>G0 通過或有明確反例；取得混合 Vt 實測數字</td></tr>
+<tr><td>P1</td><td>WP1 全 reset + 預測埠（v1.4）</td><td>整合（core RTL 由整合線合併）</td><td>P0；I1 核准</td><td>合併關卡與三項簽核通過</td></tr>
+<tr><td>P2a</td><td>WP2 <code>cpu_m1_dcls_top</code> 與其 SBY</td><td>dcls</td><td>P1；I2 核准</td><td>單元回歸與證明通過</td></tr>
+<tr><td>P2b</td><td>WP3 記憶體 ECC（可與 P2a 平行）</td><td>dcls、實體（巨集）、韌體（映像工具）</td><td>I5 核准</td><td>包裝層回歸通過；巨集產出</td></tr>
+<tr><td>P3</td><td>WP4 SoC 整合與韌體</td><td>整合、韌體</td><td>P2a、P2b；I3、I4 核准</td><td>SoC 回歸兩個組態通過</td></tr>
+<tr><td>P4</td><td>WP5 完整驗證與故障注入</td><td>dcls、形式、簽核</td><td>P3</td><td>簽核重錄；故障注入報告</td></tr>
+<tr><td>P5</td><td>WP6 實體、WP7 文件</td><td>實體、STA、DFT、release</td><td>P3（可與 P4 重疊）</td><td>500 MHz 混合 Vt 收斂；交付文件齊全</td></tr>
+</table></div>
+<p>P0 不改 RTL，可以立刻開始。P1 之後的每個階段都有對應的核准項目。</p>
+
+<h2>6. 風險</h2>
+<ul>
+<li><b>G0 不過</b>：先修主核，或退回完整複製。面積多 12.5k µm²、功耗多約 9.5 mW，其餘計畫不變。</li>
+<li><b>500 MHz</b>：混合 Vt 應可補回鎖步造成的 20–60 ps，但寫入資料端的 ECC 編碼與先讀後寫的控制可能成為新的關鍵路徑。G1 的結果出來前，這仍是估算。</li>
+<li><b>漏電</b>：LVT 與 39 位元巨集都會增加漏電，FF125 的數字要重量。</li>
+<li><b>故障注入工具</b>：沒有專用故障模擬器，抽樣活動耗時；若要第三方認證，可能需要補授權。</li>
+<li><b>未受保護的部分</b>：互連匯流排、PLIC、CLINT、周邊不在這次範圍內，安全手冊要寫明。</li>
+</ul>
+
+</body>
+</html>

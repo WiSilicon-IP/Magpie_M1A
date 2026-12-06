@@ -19,7 +19,8 @@ module tb_apb_gpio;
         .psel(bus.psel), .penable(bus.penable), .pwrite(bus.pwrite), .paddr(bus.paddr),
         .pwdata(bus.pwdata), .pstrb(bus.pstrb), .pprot(bus.pprot),
         .prdata(bus.prdata), .pready(bus.pready), .pslverr(bus.pslverr),
-        .gpio_i(pin_in), .gpio_o(gpo), .gpio_oe(gpoe), .irq_o(irq)
+        .gpio_i(pin_in), .gpio_o(gpo), .gpio_oe(gpoe), .irq_o(irq),
+        .safety_err_i(1'b0), .safety_req_o()
     );
 
     // shared APB4 protocol checker (ip/bus/axi2apb/sva/apb4_checker.sv)
@@ -53,7 +54,7 @@ module tb_apb_gpio;
         // register map (IS: inputs are 0 and IPOL resets high, so level events
         // are inactive; ITYPE=0 level -> IS stays 0)
         apb_gpio_regs_check_all(32'h0);
-        bus.apb_check(12'hFFC, 32'h4750_0100, 32'hFFFF_FFFF, "IPID");
+        bus.apb_check(12'hFFC, 32'h4750_0101, 32'hFFFF_FFFF, "IPID");
         expect_eq(gpo, 0, "gpio_o reset"); expect_eq(gpoe, 0, "gpio_oe reset"); expect_eq(irq, 0, "irq reset");
 
         // outputs, direction, atomic set/clear/toggle

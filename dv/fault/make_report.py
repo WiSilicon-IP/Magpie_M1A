@@ -117,12 +117,13 @@ def main():
 <h1>Magpie M1A 推測執行 × 事件覆蓋稽核與故障注入測試集</h1>
 <p class="meta">日期 {E(F['date'])} ・ 分支 <code>lane/fault</code>（{E(F['commit'])}），基於 <code>lane/dcls</code> 698b4d7（develop 6743dd9 v1.3b ＋ LOCKSTEP／MEM_ECC ＋ ERRATA-0028 修正 775c5e3）並併入 <code>lane/formal</code> a811775 ・ 未 push、未併入 develop。<br>
 RTL 未修改：本線找到的 RTL 問題一律以 errata 候選交給 integration lane。製程以「28 nm STDCELL_SVT」表示。</p>
+<div class="box warn"><b>用語（2026-11-27 決議）</b>：雙核鎖步（LOCKSTEP）與記憶體 SEC-DED（MEM_ECC）是本 IP <b>提供的安全機制、預設關閉</b>。本報告中的偵測率與 DC 都是這組測試集在模擬中的實測結果，<b>不構成 DC 或 ASIL 宣稱</b>；正式的 FMEDA 與 DFA 是後續工作。</div>
 
 <div class="box ok"><b>摘要</b><ul>
 <li><b>ERRATA-0028 為什麼會漏網</b>：現有回歸（unit、random lockstep、riscv-dv、arch-test、legacy 87 個、SoC、sw、errata）在「非分支指令在 MEM 級、且自己的預測回復正在生效」這一整列的命中次數是 <b>{base_nonbr}</b>。full-tag BTB 不會在非分支指令上命中，所以 line coverage 100% 仍完全沒有走到這些組合。</li>
-<li><b>新的覆蓋模型</b>：19 種 MEM 指令 × 23 種同拍事件（共 {req} 個 required cell）＋ SoC 層 2 × 11。基線 {breq}/{req}（{pct(breq, req)}），加上 chaos、debug storm、irq storm 與 directed 掃描後 <b>{reqhit}/{req}（{pct(reqhit, req)}）</b>。未命中的 cell 多集中在序列化指令（ECALL、FENCE、WFI、MRET 等），第 4.3 節列出原因與後續做法。</li>
-<li><b>找到 1 個真的 RTL 問題</b>（FI-SPEC-01，已交 integration）：分支位置被改寫成 LR.W 之後，BTB 舊項目讓 LR 每次被預測為 taken，回復時清掉 reservation，SC 永遠失敗，破壞 LR/SC 前進保證。用真實預測器就能重現，不需要故障注入。</li>
-<li><b>故障注入</b>：nightly profile {sum(sum(v.values()) for v in fn['table'].values())} 筆。主核 flop SEU（依 netlist 的 {ftot} 顆 flop 均勻抽樣）在 LOCKSTEP=0 時有 {t0.get('sdc',0)+t0.get('hang',0)+t0.get('detected_exc',0)} 筆會造成錯誤（SDC／hang／例外），同一組故障在 LOCKSTEP=1 時偵測 {dc['paired_detected']}/{dc['paired_dangerous']}，<b>配對 DC = {pct(dc['paired_detected'], dc['paired_dangerous'])}</b>。ECC：1-bit {ecc.get('1-bit',{}).get('corrected',0)} 筆修正、0 筆 SDC；2-bit {ecc.get('2-bit',{}).get('detected',0)} 筆偵測、0 筆 SDC。</li>
+<li><b>新的覆蓋模型</b>：19 種 MEM 指令 × 23 種同拍事件（原 241 個 required cell）＋ SoC 層 2 × 11。其中 45 格由 formal lane 以無界 PDR 證明不可達、改為 waived，可達的分母為 {req}。基線 {breq}/{req}（{pct(breq, req)}）；加上 chaos、debug storm、irq storm、directed 掃描，以及用 formal 找到的 77 條 cover trace 做成的 directed 重播之後 <b>{reqhit}/{req}（{pct(reqhit, req)}）</b>。</li>
+<li><b>找到 1 個真的 RTL 問題</b>（ERRATA-0029，Hans 已決定在 v1.4 修正；原定的 v1.3c 已併入 v1.4）：分支位置被改寫成 LR.W 之後，BTB 舊項目讓 LR 每次被預測為 taken，回復時清掉 reservation，SC 永遠失敗，破壞 LR/SC 前進保證。用真實預測器就能重現，不需要故障注入。</li>
+<li><b>故障注入</b>：nightly profile {sum(sum(v.values()) for v in fn['table'].values())} 筆。主核 flop SEU（依 netlist 的 {ftot} 顆 flop 均勻抽樣）在 LOCKSTEP=0 時有 {t0.get('sdc',0)+t0.get('hang',0)+t0.get('detected_exc',0)} 筆會造成錯誤（SDC／hang／例外），同一組故障在 LOCKSTEP=1 時偵測 {dc['paired_detected']}/{dc['paired_dangerous']}，配對偵測率 {pct(dc['paired_detected'], dc['paired_dangerous'])}（實測，非宣稱）。ECC：1-bit {ecc.get('1-bit',{}).get('corrected',0)} 筆修正、0 筆 SDC；2-bit {ecc.get('2-bit',{}).get('detected',0)} 筆偵測、0 筆 SDC。</li>
 <li><b>Merge gate</b>：<code>tools/run_merge_gate.sh</code> 新增 <code>fault</code> 與 <code>spec_dir</code> 兩步，合計約 {E(F['gate_runtime'])}。長的部分（全套覆蓋 × 4 種刺激、legacy 掃描、約 4,000 筆故障注入）放在 <code>dv/fault/run_fault_nightly.sh</code>。</li>
 </ul></div>
 """)
@@ -135,7 +136,8 @@ RTL 未修改：本線找到的 RTL 問題一律以 errata 候選交給 integrat
     w(f"""<h2>2. 覆蓋模型</h2>
 <h3>2.1 core 層：<code>dv/cov/spec_cross_cov.sv</code></h3>
 <p>每拍檢查 MEM 級是否有一條指令「自己的預測回復正在生效」（<code>ex_mem_mispredict_r</code> 或 RAS 錯誤，且沒有被 trigger／取指 PMP 擋下）。若有，就記錄這條指令的類別（kind，19 種）和同一拍發生的事件（event，23 種，可多選）。另外記錄回復生效後 1–3 拍內的中斷、debug 暫停和例外（錯誤路徑還在管線裡的窗口），以及 EX 級被預測為 taken 的指令類別（注入端）。輸出是 SV covergroup（urg 可讀）加上一份每格命中次數的 TSV。</p>
-<p>每格有三種目標：R（required，必須命中）、O（參考）、W（waived，結構上不可能，附理由）。例如 DRET 在非 debug 模式是非法指令、debug 模式下不會有預測回復；WFI 進入時會清掉 MEM，所以「睡眠中喚醒」那一欄是 W。單步（dcsr.step）原本也被假設為 W，但 debug storm 實際打到了「單步 × 預測回復」，所以改回 R。</p>
+<p>每格有三種目標：R（required，必須命中）、O（參考）、W（waived，結構上不可能，附理由）。例如 DRET 在非 debug 模式是非法指令、debug 模式下不會有預測回復；WFI 進入時會清掉 MEM，所以「睡眠中喚醒」那一欄是 W。單步（dcsr.step）原本也被假設為 W，但 debug storm 實際打到了「單步 × 預測回復」，所以改回 R。formal lane 對當時 122 個未命中的格子逐一分類：45 格用無界 PDR 證明不可達（ECALL／EBREAK 在 M1A 解碼為非法指令所以整列不可能、AMO／LR／SC × WB／debug 21 格、非記憶體指令 × 回復後例外 12 格），清單在 <code>dv/cov/data/xcells_unreachable.json</code>，報表自動視為 waived；其餘 77 格可達。</p>
+<p><b>格子的定義</b>：一格代表「MEM 級的預測回復已武裝，且同一拍發生該事件」，不論最後哪一個轉向勝出。例如 WB 的例外優先於 MEM 的回復時，這一格測的是「較舊的事件勝出、較新的回復被丟掉」這條路徑。formal lane 指出 FENCE、FENCE.I、MRET、WFI 在 MEM 時都會與 WB 事件重疊，但多半是 WB 事件勝出；我們保留「同時存在」的定義，因為 ERRATA-0028 正是這類優先序互動造成的。</p>
 <h3>2.2 SoC 層：<code>dv/cov/soc_spec_cov.sv</code></h3>
 <p>主核「回復生效中」或「回復後窗口」兩種狀態，各自和 SBA 存取、ECC 修正／不可修正、I-side／D-side 匯流排錯誤、watchdog reset、安全 reset、鎖步不一致、PLIC 中斷、系統 reset 交叉。</p>
 <h3>2.3 合併報表：<code>dv/cov/spec_cov_report.py</code></h3>
@@ -148,7 +150,8 @@ RTL 未修改：本線找到的 RTL 問題一律以 errata 候選交給 integrat
 <tr><td><code>dv/fault/dbg_storm_bind.sv</code></td><td>隨機 haltreq、單步 1–3 條、resume；dcsr 只經抽象 CSR 存取寫入，對架構狀態不可見，所以 Spike 比對仍然成立。不會作用在鎖步 shadow 核</td><td><code>DBG_STORM</code>、<code>DBG_STEP_PCT</code></td></tr>
 <tr><td>riscv-dv irq campaign</td><td>既有 harness，加上高密度中斷與 D-port 等待（<code>+IRQ_DENSITY=12 +STALL_DENSITY=40</code>），結果仍和 Spike 比對</td><td><code>rdv_storm</code> suite</td></tr>
 <tr><td><code>dv/fault/mispredict_sweep.sh</code></td><td>對一個自我檢查的 legacy 測試，把每一個 PC 各預測錯一次（8 個一組，失敗再二分）</td><td>測試名稱</td></tr>
-<tr><td><code>dv/fault/directed/</code></td><td>directed 測試：<code>kitchen_sink</code>（每類指令各一條、四種刻意例外，逐 PC 用 ±8 兩種目標誤預測）、<code>lrsc_stale_btb</code>（FI-SPEC-01 重現）</td><td><code>run.sh</code></td></tr>
+<tr><td><code>dv/fault/directed/</code></td><td>directed 測試：<code>kitchen_sink</code>（每類指令各一條、四種刻意例外，逐 PC 用 ±8 兩種目標誤預測）、<code>lrsc_stale_btb</code>（ERRATA-0029 重現）</td><td><code>run.sh</code></td></tr>
+<tr><td><code>dv/fault/xreplay/</code></td><td>formal 種子的 directed 測試：把 lane/formal 的 77 條 cover trace（2–16 拍，從 reset 起）轉成逐拍輸入向量，在 <code>tb_xreplay.v</code> 上重播，觀察器必須命中目標格。77/77 命中，27 秒</td><td><code>run.sh</code></td></tr>
 <tr><td><code>dv/fault/run_spec_cov.sh</code></td><td>把上面的觀察器與注入器掛進全部既有 suite 一起跑</td><td>suite 名稱</td></tr>
 </table></div>
 """)
@@ -200,7 +203,7 @@ RTL 未修改：本線找到的 RTL 問題一律以 errata 候選交給 integrat
 <p class="meta">LS0 那幾列的 SDC／hang 是故障本身的影響（沒有安全機制），不是缺陷；紅字只標在有安全機制宣稱覆蓋、卻出現 SDC／hang／潛伏的地方。</p>
 <h3>6.2 主核 SEU 依單元的 DC（LOCKSTEP=1）</h3>
 {unit_table(fn, flops)}
-<p>配對結果：注入 {n_pair} 筆，LS0 危險 {dc['paired_dangerous']} 筆，LS1 偵測 {dc['paired_detected']} 筆，殘餘 {dc['paired_residual']} 筆，<b>DC = {pct(dc['paired_detected'], dc['paired_dangerous'])}</b>。分支預測器（占 flop 的 {pct(flops.get('u_bp', 0), ftot)}）的 SEU 全部 safe，與「預測器在比對範圍外、只是提示」的設計一致。</p>
+<p>配對結果：注入 {n_pair} 筆，LS0 危險 {dc['paired_dangerous']} 筆，LS1 偵測 {dc['paired_detected']} 筆，殘餘 {dc['paired_residual']} 筆，配對偵測率 {pct(dc['paired_detected'], dc['paired_dangerous'])}（實測，非宣稱）。分支預測器（占 flop 的 {pct(flops.get('u_bp', 0), ftot)}）的 SEU 全部 safe，與「預測器在比對範圍外、只是提示」的設計一致。</p>
 <h3>6.3 ECC</h3>
 <div class="tw"><table><tr><th>翻轉位數</th>{''.join(f'<th class="n">{c}</th>' for c in ('safe','corrected','detected','sdc','hang'))}</tr>
 {''.join(f"<tr><td>{k}</td>" + ''.join(f"<td class='n'>{v.get(c, 0)}</td>" for c in ('safe','corrected','detected','sdc','hang')) + '</tr>' for k, v in sorted(ecc.items()))}</table></div>
@@ -211,12 +214,12 @@ RTL 未修改：本線找到的 RTL 問題一律以 errata 候選交給 integrat
 """)
     # 7
     w(f"""<h2>7. 發現</h2>
-<div class="box bad"><b>FI-SPEC-01（RTL，errata 候選，已交 integration lane）：BTB 舊項目讓 LR/SC 永遠無法成功</b>
+<div class="box bad"><b>ERRATA-0029（RTL，於 v1.4 修正；原定 v1.3c 已併入 v1.4）：BTB 舊項目讓 LR/SC 永遠無法成功</b>
 <ul>
 <li><b>現象</b>：一個位址原本是會跳的分支，之後被改寫成 <code>LR.W</code>（bootloader 載入、overlay、自我修改程式碼；store ＋ <code>fence.i</code>，沒有 reset）。從此每次執行這條 LR 都被預測為 taken，它自己的回復把 reservation 清掉，接著的 <code>SC.W</code> 必定失敗。重試迴圈永遠不會成功，違反 A 擴充對受限 LR/SC 迴圈的前進保證。</li>
 <li><b>原因</b>：(1) <code>core.v</code> 約 1437 行在任何 <code>pc_redirect</code> 時清 <code>amo_res_valid</code>，包含 MEM 級的預測回復；(2) BTB 只在分支／JAL 更新，非分支被預測 taken 時不會把項目作廢；(3) <code>fence.i</code> 不清 BTB（valid 只在 reset 時清）。同一機制也讓 stale 位址上的任何非分支指令每次執行都多一次 flush（效能問題）。</li>
 <li><b>重現</b>：<code>bash dv/fault/directed/run.sh</code> → <code>lrsc_stale_btb [real]</code> 失敗碼 0x77（SC 連續失敗 40/40，46 次 MEM 級回復），關掉預測器時 PASS。用 chaos 時 legacy 的 <code>rv32a_directed</code>、<code>tgl_amo_addr</code>、<code>mem2_atomic</code> 也因同一原因失敗（LR 或 LR 與 SC 之間的指令被誤預測）。</li>
-<li><b>建議修法</b>（由 integration 決定）：只在 WB 級的轉向（trap、中斷、mret、debug）清 reservation，不在 MEM 級的預測回復清（和 775c5e3 的 <code>pc_redirect_kills_mem</code> 同一思路）；並且在 EX 發現非分支被預測 taken 時送一次 BTB 作廢更新，或在 <code>fence.i</code> 時清 BTB valid。測試已標成 <code>XFAIL-REAL</code>，修好之後會自動印出 XPASS 提醒拿掉標記。</li>
+<li><b>建議修法</b>（實際修法由 integration 在 v1.4 決定）：只在 WB 級的轉向（trap、中斷、mret、debug）清 reservation，不在 MEM 級的預測回復清（和 775c5e3 的 <code>pc_redirect_kills_mem</code> 同一思路）；並且在 EX 發現非分支被預測 taken 時送一次 BTB 作廢更新，或在 <code>fence.i</code> 時清 BTB valid。測試已標成 <code>XFAIL-REAL</code>，修好之後會自動印出 XPASS 提醒拿掉標記。</li>
 </ul></div>
 <div class="box warn"><b>O-2（CPU，已知規劃項）：CPU 沒有精確的匯流排錯誤例外</b>
 <p>bus_err campaign 中，I-side 讀到 SLVERR 加錯誤資料時，CPU 會照樣執行那個錯的指令字；SoC 的 bus-error 單元有記錄，但只有在韌體開了 berr 中斷時才會被發現。gate profile 的 8 筆裡有 {fg['table'].get('bus_err/ls0', {}).get('sdc', 0)} 筆 SDC，nightly 的比例見 6.1。這與 v1.3+ 已核准的 ibus_err／dbus_err 項目一致，建議在 FMEDA 裡把「匯流排從端偵測到的錯誤」的覆蓋歸給 SoC berr 中斷，並在 bring-up 韌體預設開啟。</p></div>
@@ -232,6 +235,7 @@ RTL 未修改：本線找到的 RTL 問題一律以 errata 候選交給 integrat
 <div class="tw"><table><tr><th>位置</th><th>內容</th><th>時間</th></tr>
 <tr><td><code>tools/run_merge_gate.sh</code> step <code>fault</code> → <code>dv/fault/run_fault_gate.sh</code></td><td>SoC 15 個測試 × 2 種 chaos（LOCKSTEP=1、MEM_ECC=1），不得有鎖步／ECC 報警；SoC chaos 必須命中 ERRATA-0028 那幾格（load／store × 直接生效／記憶體等待，以及 CSR、ALU、ALU × 中斷、MRET）；gate 故障注入（約 230 筆）</td><td>{E(F['gate_fault_runtime'])}</td></tr>
 <tr><td>step <code>spec_dir</code> → <code>dv/fault/directed/run.sh</code></td><td>directed 測試與 kitchen_sink 逐 PC 誤預測掃描（354 次）；<code>lrsc_stale_btb</code> 在修好前為 XFAIL</td><td>{E(F['gate_dir_runtime'])}</td></tr>
+<tr><td>step <code>spec_xrep</code> → <code>dv/fault/xreplay/run.sh</code></td><td>77 條 formal 種子重播，每條都必須命中目標格</td><td>約 27 秒</td></tr>
 <tr><td>整合 lane 另外加入</td><td><code>dv/regress/run_bp_chaos.sh</code>（core 層 random lockstep、directed、arch-test 在 chaos 下）</td><td>由 integration 維護</td></tr>
 <tr><td><code>dv/fault/run_fault_nightly.sh</code></td><td>全部 suite × 4 種刺激的覆蓋、directed、9 個 legacy 測試的逐 PC 掃描、nightly 故障注入（約 4,000 筆）、合併報表</td><td>約 3–4 小時（受 CPU 70% 規則限制）</td></tr>
 </table></div>

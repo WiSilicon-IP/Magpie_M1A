@@ -2,7 +2,7 @@
 # DC trial synthesis for apb_can (indicative only, not sign-off)
 #   ip/periph/apb_can/syn/run_dc.sh   [PERIOD=<ns>]
 # Library: 28 nm STDCELL_SVT, SS 0.81 V 125 C (decision D5),
-#          from the site tech config (tech/*.cfg, not delivered) via tools/env/env.sh (LIB_NLDM, LIB_SS).
+#          from the site tech config (tech/*.cfg, not delivered) via flow/lib/env.sh (LIB_NLDM, LIB_SS).
 # Clock  : pclk, PERIOD ns (default 1.40 = ~714 MHz, same clock as the AXI bus)
 # I/O    : input/output delay = 30 % of period on all ports (block budget)
 # =============================================================================

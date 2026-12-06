@@ -30,7 +30,7 @@ def matrix(root, config):
                 def usable(p):
                     return not spec.get('portable') or '$MAGPIE_HOME' in p.read_text(errors='replace') or '${MAGPIE_HOME}' in p.read_text(errors='replace')
                 # "@path" = relative to the package root (shared runners / waivers used by several IPs)
-                found = sorted(set(p.relative_to(root).as_posix() for pat in pats for p in (root if pat.startswith(('docs/', '@')) else unit).glob(pat.lstrip('@')) if p.is_file() and usable(p)))
+                found = sorted(set(p.relative_to(root).as_posix() for pat in pats for p in (root if pat.startswith(('docs/html/', '@')) else unit).glob(pat.lstrip('@')) if p.is_file() and usable(p)))
                 gen = spec.get('generated', '').format(name=name)
                 if gen and (root / gen).is_file() and usable(root / gen): found.append(gen + ' (generated synthesis collateral)')
                 status, evidence = ('present', ', '.join(found)) if found else ('missing', '')

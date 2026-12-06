@@ -12,7 +12,9 @@ task automatic apb_timer_regs_check_reset(input logic [31:0] base);
     bus.apb_check(base + 32'h020, 32'h00000000, 32'hffffffff, "CH_LOAD1 reset");
     bus.apb_check(base + 32'h028, 32'h00000000, 32'h0000ff0e, "CH_CTRL1 reset");
     bus.apb_check(base + 32'h02c, 32'h00000000, 32'h00000001, "CH_IS1 reset");
-    bus.apb_check(base + 32'hffc, 32'h544d0100, 32'hffffffff, "IPID reset");
+    bus.apb_check(base + 32'h040, 32'h00000000, 32'h00000001, "SFT_CTRL reset");
+    bus.apb_check(base + 32'h044, 32'h00000000, 32'h00000001, "SFT_LOCK reset");
+    bus.apb_check(base + 32'hffc, 32'h544d0101, 32'hffffffff, "IPID reset");
 endtask
 
 task automatic apb_timer_regs_check_rw(input logic [31:0] base);
@@ -64,6 +66,18 @@ task automatic apb_timer_regs_check_rw(input logic [31:0] base);
     bus.apb_write(base + 32'h028, 32'hffffffff, 4'h1);
     bus.apb_check(base + 32'h028, 32'h0000000e, 32'h0000ff0e, "CH_CTRL1 pstrb");
     bus.apb_write(base + 32'h028, 32'h00000000);  // restore reset value
+    bus.apb_write(base + 32'h040, 32'h00000001);
+    bus.apb_check(base + 32'h040, 32'h00000001, 32'h00000001, "SFT_CTRL rw ffffffff");
+    bus.apb_write(base + 32'h040, 32'h00000001);
+    bus.apb_check(base + 32'h040, 32'h00000001, 32'h00000001, "SFT_CTRL rw a5a5a5a5");
+    bus.apb_write(base + 32'h040, 32'h00000000);
+    bus.apb_check(base + 32'h040, 32'h00000000, 32'h00000001, "SFT_CTRL rw 5a5a5a5a");
+    bus.apb_write(base + 32'h040, 32'h00000000);
+    bus.apb_check(base + 32'h040, 32'h00000000, 32'h00000001, "SFT_CTRL rw 00000000");
+    bus.apb_write(base + 32'h040, 32'h0);
+    bus.apb_write(base + 32'h040, 32'hffffffff, 4'h1);
+    bus.apb_check(base + 32'h040, 32'h00000001, 32'h00000001, "SFT_CTRL pstrb");
+    bus.apb_write(base + 32'h040, 32'h00000000);  // restore reset value
 endtask
 
 task automatic apb_timer_regs_check_decode(input logic [31:0] base);
@@ -84,6 +98,12 @@ task automatic apb_timer_regs_check_decode(input logic [31:0] base);
     if (bus.last_slverr) begin bus.err_cnt++; $display("[REGS] CH_CTRL1: unexpected PSLVERR"); end
     bus.apb_read(base + 32'h02c, d); bus.chk_cnt++;
     if (bus.last_slverr) begin bus.err_cnt++; $display("[REGS] CH_IS1: unexpected PSLVERR"); end
+    bus.apb_read(base + 32'h040, d); bus.chk_cnt++;
+    if (bus.last_slverr) begin bus.err_cnt++; $display("[REGS] SFT_CTRL: unexpected PSLVERR"); end
+    bus.apb_read(base + 32'h044, d); bus.chk_cnt++;
+    if (bus.last_slverr) begin bus.err_cnt++; $display("[REGS] SFT_LOCK: unexpected PSLVERR"); end
+    bus.apb_read(base + 32'h048, d); bus.chk_cnt++;
+    if (bus.last_slverr) begin bus.err_cnt++; $display("[REGS] SFT_STAT: unexpected PSLVERR"); end
     bus.apb_read(base + 32'hffc, d); bus.chk_cnt++;
     if (bus.last_slverr) begin bus.err_cnt++; $display("[REGS] IPID: unexpected PSLVERR"); end
     bus.apb_read(base + 32'h010, d); bus.chk_cnt++;

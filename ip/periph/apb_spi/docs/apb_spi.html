@@ -70,7 +70,7 @@ svg{display:block;max-width:100%;height:auto}svg text{fill:var(--fg);font:12px "
   <text x="560" y="72">（CPOL=0；CPOL=1 時 SCK 反相）</text>
 </svg>
 <ul>
-<li>Master：CS 拉低後等半個 SCK 週期才出現第一個邊緣；最後一個邊緣後再等半個週期，若 TX FIFO 還有資料就接著送下一個訊框（CS 保持低），否則釋放 CS，再保持至少半個週期高準位。</li>
+<li>Master（以 DIV=4、pclk 100 MHz 實測）：CS 拉低後一個完整 SCK 週期（2×(DIV+1) 個 pclk）才出現第一個邊緣；最後一個邊緣後半個週期，若 TX FIFO 還有資料就接著送下一個訊框（CS 保持低，兩個訊框之間 SCK 多停半個週期，即上一框最後邊緣到下一框第一邊緣為一個完整週期），否則釋放 CS，CS 高準位至少保持半個週期加 1 個 pclk。</li>
 <li>Slave：訊框第一個位元以「預看」TX FIFO 取得，等到第一個取樣邊緣才真正彈出；CPHA=0 最後一個訊框結束時的預取不會消耗資料。</li>
 </ul>
 
@@ -111,7 +111,7 @@ SPI-&gt;TXDATA = reply0; ...              // 預先放好要回給 master 的資
 <h2>限制</h2>
 <ul>
 <li>Slave 模式 SCK ≤ PCLK/8；不支援 SCK 作為獨立時脈域的高速 slave。</li>
-<li>CS 建立 / 保持與訊框間隔固定為半個 SCK 週期，不可程式化。</li>
+<li>CS 建立（1 個 SCK 週期）、保持（半個週期）與訊框間隔（1 個週期）固定，不可程式化。</li>
 <li>只有 1 位元資料線（無 Dual / Quad SPI）。</li>
 <li><code>pclken</code> 只限定 APB 存取；SCK 除數以 pclk 計數。</li>
 </ul>
