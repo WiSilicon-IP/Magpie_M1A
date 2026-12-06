@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 520" font-family="Helvetica,Arial,sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 540" font-family="Helvetica,Arial,sans-serif">
   <defs>
     <marker id="a" markerWidth="9" markerHeight="9" refX="7.5" refY="3" orient="auto">
       <path d="M0,0 L8,3 L0,6 z" fill="#33475b"/>
@@ -21,70 +21,70 @@
     .fbl{font-size:12px;fill:#6d3f9c;font-weight:bold}
   </style>
 
-  <!-- Instruction memory interface -->
-  <rect class="iface" x="16" y="170" width="132" height="140" rx="7"/>
-  <text class="un" x="82" y="222" text-anchor="middle" font-weight="bold">Instruction</text>
-  <text class="un" x="82" y="242" text-anchor="middle" font-weight="bold">memory IF</text>
-  <text class="sm" x="82" y="264" text-anchor="middle">valid/ready · AXI4-Lite</text>
+  <!-- Instruction port -->
+  <rect class="iface" x="16" y="190" width="132" height="130" rx="7"/>
+  <text class="un" x="82" y="232" text-anchor="middle" font-weight="bold">Instruction</text>
+  <text class="un" x="82" y="252" text-anchor="middle" font-weight="bold">port</text>
+  <text class="sm" x="82" y="274" text-anchor="middle">req / gnt / rvalid</text>
+  <text class="sm" x="82" y="292" text-anchor="middle">AXI4-Lite (wrapper)</text>
 
   <!-- Interrupts -->
-  <rect class="io" x="386" y="38" width="156" height="44" rx="7"/>
-  <text class="un" x="464" y="58" text-anchor="middle" font-weight="bold">Interrupts</text>
-  <text class="sm" x="464" y="75" text-anchor="middle">mtip · msip · external</text>
-
-  <!-- IF stage -->
-  <rect class="stage" x="170" y="92" width="180" height="294" rx="9"/>
-  <text class="st" x="260" y="118" text-anchor="middle">IF</text>
-  <rect class="unit" x="186" y="132" width="148" height="52" rx="5"/><text class="un" x="196" y="154">ifu</text><text class="sm" x="196" y="172">PC / fetch</text>
-  <rect class="unit" x="186" y="190" width="148" height="52" rx="5"/><text class="un" x="196" y="212">bp</text><text class="sm" x="196" y="230">branch predictor</text>
-  <rect class="unit" x="186" y="248" width="148" height="52" rx="5"/><text class="un" x="196" y="270">ras</text><text class="sm" x="196" y="288">return stack</text>
-  <rect class="isa"  x="186" y="306" width="148" height="60" rx="5"/><text class="un" x="196" y="328">cdec</text><text class="sm" x="196" y="346">RV32C decompress</text><text class="sm" x="196" y="362">+ prefetch</text>
-
-  <!-- ID stage -->
-  <rect class="stage" x="376" y="92" width="176" height="294" rx="9"/>
-  <text class="st" x="464" y="118" text-anchor="middle">ID</text>
-  <rect class="unit" x="392" y="132" width="144" height="58" rx="5"/><text class="un" x="402" y="156">idu</text><text class="sm" x="402" y="176">decoder</text>
-  <rect class="unit" x="392" y="198" width="144" height="58" rx="5"/><text class="un" x="402" y="222">rfu</text><text class="sm" x="402" y="242">register file 31×32</text>
-  <rect class="unit" x="392" y="264" width="144" height="58" rx="5"/><text class="un" x="402" y="288">csr</text><text class="sm" x="402" y="308">CSR / trigger</text>
-
-  <!-- EX stage -->
-  <rect class="stage" x="578" y="72" width="230" height="334" rx="9"/>
-  <text class="st" x="693" y="98" text-anchor="middle">EX</text>
-  <rect class="unit" x="594" y="106" width="198" height="40" rx="5"/><text class="un" x="604" y="132">alu</text>
-  <rect class="isa"  x="594" y="152" width="198" height="46" rx="5"/><text class="un" x="604" y="174">bmu</text><text class="sm" x="640" y="174">Zba/Zbb/Zbs · Zicond</text>
-  <rect class="isa"  x="594" y="204" width="198" height="46" rx="5"/><text class="un" x="604" y="226">mul</text><text class="sm" x="640" y="226">pipelined (lat 2 / thr 1)</text>
-  <rect class="unit" x="594" y="256" width="198" height="40" rx="5"/><text class="un" x="604" y="282">div</text><text class="sm" x="640" y="282">iterative</text>
-  <rect class="unit" x="594" y="302" width="198" height="40" rx="5"/><text class="un" x="604" y="328">lsu</text><text class="sm" x="640" y="328">load / store</text>
-  <rect class="unit" x="594" y="348" width="198" height="40" rx="5"/><text class="un" x="604" y="374">forward + hazard</text>
-
-  <!-- WB stage -->
-  <rect class="stage" x="834" y="128" width="170" height="224" rx="9"/>
-  <text class="st" x="919" y="154" text-anchor="middle">WB</text>
-  <rect class="unit" x="850" y="168" width="138" height="66" rx="5"/><text class="un" x="860" y="196">register</text><text class="sm" x="860" y="216">writeback</text>
-  <rect class="unit" x="850" y="246" width="138" height="66" rx="5"/><text class="un" x="860" y="274">commit</text><text class="sm" x="860" y="294">trace</text>
-
-  <!-- Data memory interface -->
-  <rect class="iface" x="578" y="430" width="230" height="66" rx="7"/>
-  <text class="un" x="693" y="460" text-anchor="middle" font-weight="bold">Data memory interface</text>
-  <text class="sm" x="693" y="480" text-anchor="middle">valid/ready · AXI4-Lite</text>
+  <rect class="io" x="560" y="2" width="176" height="40" rx="7"/>
+  <text class="un" x="648" y="19" text-anchor="middle" font-weight="bold">Interrupts</text>
+  <text class="sm" x="648" y="35" text-anchor="middle">mtip · msip · meip · NMI (opt.)</text>
 
   <!-- Debug -->
-  <rect class="io" x="834" y="378" width="170" height="56" rx="7"/>
-  <text class="un" x="919" y="404" text-anchor="middle" font-weight="bold">Debug</text>
-  <text class="sm" x="919" y="422" text-anchor="middle">JTAG DTM + DM</text>
+  <rect class="io" x="802" y="40" width="200" height="50" rx="7"/>
+  <text class="un" x="902" y="61" text-anchor="middle" font-weight="bold">Debug</text>
+  <text class="sm" x="902" y="79" text-anchor="middle">JTAG DTM + DM · 4 triggers</text>
+
+  <!-- F stage -->
+  <rect class="stage" x="170" y="92" width="200" height="314" rx="9"/>
+  <text class="st" x="270" y="118" text-anchor="middle">F</text>
+  <rect class="unit" x="186" y="132" width="168" height="58" rx="5"/><text class="un" x="196" y="156">fetch</text><text class="sm" x="196" y="176">PC · fetch queue (4)</text>
+  <rect class="unit" x="186" y="198" width="168" height="58" rx="5"/><text class="un" x="196" y="222">bp_fa</text><text class="sm" x="196" y="242">BTB, fully associative</text>
+  <rect class="unit" x="186" y="264" width="168" height="58" rx="5"/><text class="un" x="196" y="288">ras</text><text class="sm" x="196" y="308">return-address stack</text>
+  <rect class="isa"  x="186" y="330" width="168" height="58" rx="5"/><text class="un" x="196" y="354">cdec</text><text class="sm" x="196" y="374">RV32C expand</text>
+
+  <!-- X stage -->
+  <rect class="stage" x="396" y="60" width="380" height="380" rx="9"/>
+  <text class="st" x="586" y="86" text-anchor="middle">X</text>
+  <rect class="unit" x="412" y="100" width="170" height="64" rx="5"/><text class="un" x="422" y="126">idu</text><text class="sm" x="422" y="146">decode</text>
+  <rect class="unit" x="412" y="174" width="170" height="64" rx="5"/><text class="un" x="422" y="200">rfu</text><text class="sm" x="422" y="220">register file 31×32 + bypass</text>
+  <rect class="unit" x="412" y="248" width="170" height="64" rx="5"/><text class="un" x="422" y="274">csr</text><text class="sm" x="422" y="294">CSR · trigger · PMP (opt.)</text>
+  <rect class="unit" x="412" y="322" width="170" height="64" rx="5"/><text class="un" x="422" y="348">branch / trap</text><text class="sm" x="422" y="368">resolve · redirect fetch</text>
+  <rect class="unit" x="598" y="100" width="162" height="52" rx="5"/><text class="un" x="608" y="131">alu</text>
+  <rect class="isa"  x="598" y="160" width="162" height="52" rx="5"/><text class="un" x="608" y="182">bmu</text><text class="sm" x="608" y="200">Zba/Zbb/Zbs · Zicond</text>
+  <rect class="isa"  x="598" y="220" width="162" height="52" rx="5"/><text class="un" x="608" y="242">mul</text><text class="sm" x="608" y="260">throughput 1</text>
+  <rect class="unit" x="598" y="280" width="162" height="52" rx="5"/><text class="un" x="608" y="302">div</text><text class="sm" x="608" y="320">iterative</text>
+  <rect class="unit" x="598" y="340" width="162" height="52" rx="5"/><text class="un" x="608" y="362">lsu</text><text class="sm" x="608" y="380">addr · request · AMO (opt.)</text>
+
+  <!-- W stage -->
+  <rect class="stage" x="802" y="120" width="200" height="260" rx="9"/>
+  <text class="st" x="902" y="146" text-anchor="middle">W</text>
+  <rect class="unit" x="818" y="158" width="168" height="46" rx="5"/><text class="un" x="828" y="178">memory response</text><text class="sm" x="828" y="195">load align · store ack</text>
+  <rect class="unit" x="818" y="212" width="168" height="46" rx="5"/><text class="un" x="828" y="240">MUL result</text>
+  <rect class="unit" x="818" y="266" width="168" height="46" rx="5"/><text class="un" x="828" y="294">register write</text>
+  <rect class="unit" x="818" y="320" width="168" height="46" rx="5"/><text class="un" x="828" y="340">commit</text><text class="sm" x="828" y="357">trace / lockstep</text>
+
+  <!-- Data port -->
+  <rect class="iface" x="500" y="462" width="240" height="62" rx="7"/>
+  <text class="un" x="620" y="488" text-anchor="middle" font-weight="bold">Data port</text>
+  <text class="sm" x="620" y="508" text-anchor="middle">req / gnt / rvalid · AXI4-Lite (wrapper)</text>
 
   <!-- data-flow arrows -->
-  <path class="flow" d="M148,240 L170,240"/>
-  <path class="flow" d="M350,240 L376,240"/>
-  <path class="flow" d="M552,240 L578,240"/>
-  <path class="flow" d="M808,240 L834,240"/>
-  <path class="flow" d="M464,82 L464,92"/>
-  <path class="flow" d="M693,406 L693,430"/>
-  <path class="flow" d="M919,378 L919,352"/>
+  <path class="flow" d="M148,255 L170,255"/>
+  <path class="flow" d="M370,255 L396,255"/>
+  <path class="flow" d="M776,255 L802,255"/>
+  <path class="flow" d="M648,42 L648,60"/>
+  <path class="flow" d="M902,90 L902,120"/>
+  <path class="flow" d="M620,440 L620,462"/>
+  <path class="flow" d="M740,493 L902,493 L902,380"/>
 
-  <!-- feedback (orthogonal, routed outside blocks) -->
-  <path class="fb" d="M693,72 L693,18 L260,18 L260,92"/>
-  <text class="fbl" x="430" y="13" text-anchor="middle">branch redirect / flush</text>
-  <path class="fb" d="M578,368 L565,368 L565,410 L464,410 L464,386"/>
-  <text class="fbl" x="512" y="405" text-anchor="middle">forwarding</text>
+  <!-- feedback (dashed) -->
+  <path class="fb" d="M440,60 L440,24 L270,24 L270,92"/>
+  <text class="fbl" x="355" y="18" text-anchor="middle">branch redirect / flush</text>
+  <path class="fb" d="M802,343 L776,343"/>
+  <text class="fbl" x="16" y="470">- - -  feedback: redirect from X to F;</text>
+  <text class="fbl" x="16" y="488">W → X register bypass (load-use 1)</text>
 </svg>
