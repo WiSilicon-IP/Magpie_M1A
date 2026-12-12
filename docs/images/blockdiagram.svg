@@ -1,90 +1,67 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 540" font-family="Helvetica,Arial,sans-serif">
-  <defs>
-    <marker id="a" markerWidth="9" markerHeight="9" refX="7.5" refY="3" orient="auto">
-      <path d="M0,0 L8,3 L0,6 z" fill="#33475b"/>
-    </marker>
-    <marker id="af" markerWidth="9" markerHeight="9" refX="7.5" refY="3" orient="auto">
-      <path d="M0,0 L8,3 L0,6 z" fill="#6d3f9c"/>
-    </marker>
-  </defs>
-  <style>
-    .stage{fill:#eef2f7;stroke:#33475b;stroke-width:1.6}
-    .unit{fill:#ffffff;stroke:#5b7083;stroke-width:1.2}
-    .isa{fill:#efe6fb;stroke:#6d3f9c;stroke-width:1.3}
-    .iface{fill:#dfeaf5;stroke:#33475b;stroke-width:1.4}
-    .io{fill:#fbeee6;stroke:#9c6b3f;stroke-width:1.4}
-    .st{font-size:19px;font-weight:bold;fill:#1c2733}
-    .un{font-size:13.5px;fill:#1c2733}
-    .sm{font-size:11.5px;fill:#3a4a5a}
-    .flow{stroke:#33475b;stroke-width:2.4;fill:none;marker-end:url(#a)}
-    .fb{stroke:#6d3f9c;stroke-width:1.8;fill:none;stroke-dasharray:6 4;marker-end:url(#af)}
-    .fbl{font-size:12px;fill:#6d3f9c;font-weight:bold}
-  </style>
-
-  <!-- Instruction port -->
-  <rect class="iface" x="16" y="190" width="132" height="130" rx="7"/>
-  <text class="un" x="82" y="232" text-anchor="middle" font-weight="bold">Instruction</text>
-  <text class="un" x="82" y="252" text-anchor="middle" font-weight="bold">port</text>
-  <text class="sm" x="82" y="274" text-anchor="middle">req / gnt / rvalid</text>
-  <text class="sm" x="82" y="292" text-anchor="middle">AXI4-Lite (wrapper)</text>
-
-  <!-- Interrupts -->
-  <rect class="io" x="560" y="2" width="176" height="40" rx="7"/>
-  <text class="un" x="648" y="19" text-anchor="middle" font-weight="bold">Interrupts</text>
-  <text class="sm" x="648" y="35" text-anchor="middle">mtip · msip · meip · NMI (opt.)</text>
-
-  <!-- Debug -->
-  <rect class="io" x="802" y="40" width="200" height="50" rx="7"/>
-  <text class="un" x="902" y="61" text-anchor="middle" font-weight="bold">Debug</text>
-  <text class="sm" x="902" y="79" text-anchor="middle">JTAG DTM + DM · 4 triggers</text>
-
-  <!-- F stage -->
-  <rect class="stage" x="170" y="92" width="200" height="314" rx="9"/>
-  <text class="st" x="270" y="118" text-anchor="middle">F</text>
-  <rect class="unit" x="186" y="132" width="168" height="58" rx="5"/><text class="un" x="196" y="156">fetch</text><text class="sm" x="196" y="176">PC · fetch queue (4)</text>
-  <rect class="unit" x="186" y="198" width="168" height="58" rx="5"/><text class="un" x="196" y="222">bp_fa</text><text class="sm" x="196" y="242">BTB, fully associative</text>
-  <rect class="unit" x="186" y="264" width="168" height="58" rx="5"/><text class="un" x="196" y="288">ras</text><text class="sm" x="196" y="308">return-address stack</text>
-  <rect class="isa"  x="186" y="330" width="168" height="58" rx="5"/><text class="un" x="196" y="354">cdec</text><text class="sm" x="196" y="374">RV32C expand</text>
-
-  <!-- X stage -->
-  <rect class="stage" x="396" y="60" width="380" height="380" rx="9"/>
-  <text class="st" x="586" y="86" text-anchor="middle">X</text>
-  <rect class="unit" x="412" y="100" width="170" height="64" rx="5"/><text class="un" x="422" y="126">idu</text><text class="sm" x="422" y="146">decode</text>
-  <rect class="unit" x="412" y="174" width="170" height="64" rx="5"/><text class="un" x="422" y="200">rfu</text><text class="sm" x="422" y="220">register file 31×32 + bypass</text>
-  <rect class="unit" x="412" y="248" width="170" height="64" rx="5"/><text class="un" x="422" y="274">csr</text><text class="sm" x="422" y="294">CSR · trigger · PMP (opt.)</text>
-  <rect class="unit" x="412" y="322" width="170" height="64" rx="5"/><text class="un" x="422" y="348">branch / trap</text><text class="sm" x="422" y="368">resolve · redirect fetch</text>
-  <rect class="unit" x="598" y="100" width="162" height="52" rx="5"/><text class="un" x="608" y="131">alu</text>
-  <rect class="isa"  x="598" y="160" width="162" height="52" rx="5"/><text class="un" x="608" y="182">bmu</text><text class="sm" x="608" y="200">Zba/Zbb/Zbs · Zicond</text>
-  <rect class="isa"  x="598" y="220" width="162" height="52" rx="5"/><text class="un" x="608" y="242">mul</text><text class="sm" x="608" y="260">throughput 1</text>
-  <rect class="unit" x="598" y="280" width="162" height="52" rx="5"/><text class="un" x="608" y="302">div</text><text class="sm" x="608" y="320">iterative</text>
-  <rect class="unit" x="598" y="340" width="162" height="52" rx="5"/><text class="un" x="608" y="362">lsu</text><text class="sm" x="608" y="380">addr · request · AMO (opt.)</text>
-
-  <!-- W stage -->
-  <rect class="stage" x="802" y="120" width="200" height="260" rx="9"/>
-  <text class="st" x="902" y="146" text-anchor="middle">W</text>
-  <rect class="unit" x="818" y="158" width="168" height="46" rx="5"/><text class="un" x="828" y="178">memory response</text><text class="sm" x="828" y="195">load align · store ack</text>
-  <rect class="unit" x="818" y="212" width="168" height="46" rx="5"/><text class="un" x="828" y="240">MUL result</text>
-  <rect class="unit" x="818" y="266" width="168" height="46" rx="5"/><text class="un" x="828" y="294">register write</text>
-  <rect class="unit" x="818" y="320" width="168" height="46" rx="5"/><text class="un" x="828" y="340">commit</text><text class="sm" x="828" y="357">trace / lockstep</text>
-
-  <!-- Data port -->
-  <rect class="iface" x="500" y="462" width="240" height="62" rx="7"/>
-  <text class="un" x="620" y="488" text-anchor="middle" font-weight="bold">Data port</text>
-  <text class="sm" x="620" y="508" text-anchor="middle">req / gnt / rvalid · AXI4-Lite (wrapper)</text>
-
-  <!-- data-flow arrows -->
-  <path class="flow" d="M148,255 L170,255"/>
-  <path class="flow" d="M370,255 L396,255"/>
-  <path class="flow" d="M776,255 L802,255"/>
-  <path class="flow" d="M648,42 L648,60"/>
-  <path class="flow" d="M902,90 L902,120"/>
-  <path class="flow" d="M620,440 L620,462"/>
-  <path class="flow" d="M740,493 L902,493 L902,380"/>
-
-  <!-- feedback (dashed) -->
-  <path class="fb" d="M440,60 L440,24 L270,24 L270,92"/>
-  <text class="fbl" x="355" y="18" text-anchor="middle">branch redirect / flush</text>
-  <path class="fb" d="M802,343 L776,343"/>
-  <text class="fbl" x="16" y="470">- - -  feedback: redirect from X to F;</text>
-  <text class="fbl" x="16" y="488">W → X register bypass (load-use 1)</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 524" font-family="DejaVu Sans,Arial,sans-serif" role="img" aria-labelledby="title"><title id="title">M1A core pipeline</title>
+<defs>
+<marker id="m142E48" markerWidth="5" markerHeight="5" refX="4.5" refY="2.5" orient="auto"><path d="M0 0 L5 2.5 L0 5 Z" fill="#142E48"/></marker>
+<marker id="m195BB1" markerWidth="5" markerHeight="5" refX="4.5" refY="2.5" orient="auto"><path d="M0 0 L5 2.5 L0 5 Z" fill="#195BB1"/></marker>
+<marker id="m006F65" markerWidth="5" markerHeight="5" refX="4.5" refY="2.5" orient="auto"><path d="M0 0 L5 2.5 L0 5 Z" fill="#006F65"/></marker>
+<marker id="m6A45AA" markerWidth="5" markerHeight="5" refX="4.5" refY="2.5" orient="auto"><path d="M0 0 L5 2.5 L0 5 Z" fill="#6A45AA"/></marker>
+</defs>
+<rect x="0" y="0" width="1120" height="524" rx="18" fill="#F5F8FC" stroke="none" stroke-width="2"/>
+<rect x="26" y="22" width="51" height="37" rx="8" fill="#142E48" stroke="none" stroke-width="2"/>
+<text x="51" y="48" font-size="20" font-weight="700" text-anchor="middle" fill="white">01</text>
+<text x="94" y="49" font-size="26" font-weight="700" text-anchor="start" fill="#142E48">M1A core pipeline</text>
+<text x="1090" y="47" font-size="17" font-weight="400" text-anchor="end" fill="#425B70">RV32IMC   /   Single issue   /   In order</text>
+<path d="M550 141 V98 H175 V140" fill="none" stroke="#195BB1" stroke-width="3" stroke-linejoin="round" marker-end="url(#m195BB1)"/>
+<rect x="248" y="79" width="232" height="36" rx="0" fill="#F5F8FC" stroke="none" stroke-width="2"/>
+<text x="364" y="104" font-size="18" font-weight="700" text-anchor="middle" fill="#195BB1">Branch redirect</text>
+<path d="M943 141 V98 H672 V140" fill="none" stroke="#006F65" stroke-width="3" stroke-linejoin="round" marker-end="url(#m006F65)"/>
+<rect x="716" y="79" width="188" height="36" rx="0" fill="#F5F8FC" stroke="none" stroke-width="2"/>
+<text x="810" y="104" font-size="18" font-weight="700" text-anchor="middle" fill="#006F65">ALU bypass</text>
+<rect x="26" y="142" width="299" height="221" rx="12" fill="white" stroke="#C7D6E4" stroke-width="2"/>
+<rect x="26" y="142" width="299" height="57" rx="11" fill="#195BB1" stroke="none" stroke-width="2"/>
+<rect x="26" y="180" width="299" height="19" rx="0" fill="#195BB1" stroke="none" stroke-width="2"/>
+<rect x="40" y="152" width="37" height="37" rx="7" fill="white" stroke="none" stroke-width="2"/>
+<text x="58" y="178" font-size="21" font-weight="700" text-anchor="middle" fill="#195BB1">F</text>
+<text x="92" y="179" font-size="23" font-weight="700" text-anchor="start" fill="white">Fetch</text>
+<rect x="32" y="202" width="287" height="38" rx="6" fill="#F1F6FA" stroke="none" stroke-width="2"/>
+<text x="175.5" y="227" font-size="18" font-weight="400" text-anchor="middle" fill="#142E48">16-entry direct-mapped BTB</text>
+<text x="175.5" y="266" font-size="18" font-weight="400" text-anchor="middle" fill="#142E48">8-entry return stack</text>
+<rect x="32" y="280" width="287" height="38" rx="6" fill="#F1F6FA" stroke="none" stroke-width="2"/>
+<text x="175.5" y="305" font-size="18" font-weight="400" text-anchor="middle" fill="#142E48">4-word fetch queue</text>
+<text x="175.5" y="344" font-size="18" font-weight="400" text-anchor="middle" fill="#142E48">Align + expand RV32C</text>
+<rect x="377" y="142" width="366" height="221" rx="12" fill="white" stroke="#C7D6E4" stroke-width="2"/>
+<rect x="377" y="142" width="366" height="57" rx="11" fill="#142E48" stroke="none" stroke-width="2"/>
+<rect x="377" y="180" width="366" height="19" rx="0" fill="#142E48" stroke="none" stroke-width="2"/>
+<rect x="391" y="152" width="37" height="37" rx="7" fill="white" stroke="none" stroke-width="2"/>
+<text x="409" y="178" font-size="21" font-weight="700" text-anchor="middle" fill="#142E48">X</text>
+<text x="443" y="179" font-size="23" font-weight="700" text-anchor="start" fill="white">Execute</text>
+<rect x="383" y="202" width="354" height="38" rx="6" fill="#F1F6FA" stroke="none" stroke-width="2"/>
+<text x="560.0" y="227" font-size="18" font-weight="400" text-anchor="middle" fill="#142E48">Decode + register read</text>
+<text x="560.0" y="266" font-size="18" font-weight="400" text-anchor="middle" fill="#142E48">ALU / bit manipulation / MUL / DIV</text>
+<rect x="383" y="280" width="354" height="38" rx="6" fill="#F1F6FA" stroke="none" stroke-width="2"/>
+<text x="560.0" y="305" font-size="18" font-weight="400" text-anchor="middle" fill="#142E48">Branches / CSRs / traps</text>
+<text x="560.0" y="344" font-size="18" font-weight="400" text-anchor="middle" fill="#142E48">Load and store requests</text>
+<rect x="795" y="142" width="299" height="221" rx="12" fill="white" stroke="#C7D6E4" stroke-width="2"/>
+<rect x="795" y="142" width="299" height="57" rx="11" fill="#006F65" stroke="none" stroke-width="2"/>
+<rect x="795" y="180" width="299" height="19" rx="0" fill="#006F65" stroke="none" stroke-width="2"/>
+<rect x="809" y="152" width="37" height="37" rx="7" fill="white" stroke="none" stroke-width="2"/>
+<text x="827" y="178" font-size="21" font-weight="700" text-anchor="middle" fill="#006F65">W</text>
+<text x="861" y="179" font-size="23" font-weight="700" text-anchor="start" fill="white">Write back</text>
+<rect x="801" y="202" width="287" height="38" rx="6" fill="#F1F6FA" stroke="none" stroke-width="2"/>
+<text x="944.5" y="227" font-size="18" font-weight="400" text-anchor="middle" fill="#142E48">Memory response</text>
+<text x="944.5" y="266" font-size="18" font-weight="400" text-anchor="middle" fill="#142E48">Multiply result</text>
+<rect x="801" y="280" width="287" height="38" rx="6" fill="#F1F6FA" stroke="none" stroke-width="2"/>
+<text x="944.5" y="305" font-size="18" font-weight="400" text-anchor="middle" fill="#142E48">Register write</text>
+<text x="944.5" y="344" font-size="18" font-weight="400" text-anchor="middle" fill="#142E48">Commit trace</text>
+<path d="M326 249 H374" fill="none" stroke="#142E48" stroke-width="3" stroke-linejoin="round" marker-end="url(#m142E48)"/>
+<path d="M744 249 H792" fill="none" stroke="#142E48" stroke-width="3" stroke-linejoin="round" marker-end="url(#m142E48)"/>
+<path d="M148 364 V406" fill="none" stroke="#195BB1" stroke-width="3" stroke-linejoin="round" marker-end="url(#m195BB1)"/>
+<path d="M202 408 V366" fill="none" stroke="#195BB1" stroke-width="3" stroke-linejoin="round" marker-end="url(#m195BB1)"/>
+<path d="M560 364 V406" fill="none" stroke="#142E48" stroke-width="3" stroke-linejoin="round" marker-end="url(#m142E48)"/>
+<path d="M944 408 V365" fill="none" stroke="#006F65" stroke-width="3" stroke-linejoin="round" marker-end="url(#m006F65)"/>
+<rect x="26" y="409" width="299" height="86" rx="12" fill="white" stroke="#C7D6E4" stroke-width="2"/>
+<text x="175.5" y="449.0" font-size="21" font-weight="700" text-anchor="middle" fill="#195BB1">Instruction port</text>
+<text x="175.5" y="475.0" font-size="17" font-weight="400" text-anchor="middle" fill="#425B70">32-bit fetch words</text>
+<rect x="377" y="409" width="717" height="86" rx="12" fill="white" stroke="#C7D6E4" stroke-width="2"/>
+<text x="735.5" y="449.0" font-size="21" font-weight="700" text-anchor="middle" fill="#142E48">Data port</text>
+<text x="735.5" y="475.0" font-size="17" font-weight="400" text-anchor="middle" fill="#425B70">Load or store request in X, ordered response in W</text>
 </svg>

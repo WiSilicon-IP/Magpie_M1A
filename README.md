@@ -1,40 +1,46 @@
-# Magpie_M1A  RISC-V CPU
-1. RV32IMC + Zba/Zbb/Zbs + Zicond, 3-stage (F / X / W), optional dual-core lockstep (DCLS)
-2. PLIC / CLINT / JTAG / AXI4 / RISC-V Debug Module / APB4 peripherals / XIP QSPI flash
-3. CoreMark/MHz **2.95** · **500 MHz** @ 28 nm (LVT+SVT synthesis) · ≈ 64 kGE core
+# Magpie M1A RISC-V CPU
 
-Magpie_M1A is a small 32-bit RISC-V CPU core (**RV32IMC + Zba/Zbb/Zbs + Zicond**) written in
-Verilog, with a reference SoC that adds an AXI4 interconnect, memories, interrupt controllers, an XIP
-QSPI flash controller and eight APB4 peripherals. The core targets embedded control and safety
-applications: a 3-stage in-order pipeline, req / gnt buses with in-order responses and an AXI4-Lite
-wrapper, M-mode with optional PMP and A extension, RISC-V debug, and an optional dual-core lockstep
-top. It is verified against the Spike instruction-set simulator by per-instruction lockstep. This
-release is **v2.0**: the 3-stage core replaces the 4-stage core of v1.x.
+Magpie M1A is a single-issue, in-order **32-bit RISC-V core** for embedded systems.
+It implements RV32IMC with Zba, Zbb, Zbs, Zicond, Zicsr and Zifencei. You can integrate
+the core through its native instruction and data ports, use the AXI4-Lite wrapper,
+or start with the [reference SoC](#system-integration).
 
-<p align="center"><img src="docs/images/blockdiagram.svg" width="860"></p>
+[CPU pipeline](#cpu-pipeline) · [Performance](#performance) · [Memory map](#memory-map) ·
+[Integration options](#top-level-modules) · [Getting started](#getting-started)
 
-The decoupled fetch stage (**F**) runs ahead of execution through a fetch queue, a fully associative
-BTB and a return-address stack, and expands RV32C instructions; a correctly predicted taken branch
-costs no bubble. The execute stage (**X**) decodes, reads the 31×32 register file with bypass,
-executes on the ALU, bit-manipulation unit, multiplier and iterative divider, resolves branches with
-an immediate fetch redirect, handles CSRs, traps and interrupts, and sends the load / store request.
-The write-back stage (**W**) takes the memory response and the multiply result, writes the register
-file and reports the commit used for lockstep (load-use penalty 1 cycle).
+## CPU pipeline
+
+![Three-stage M1A pipeline with a fetch queue, branch redirect, ALU forwarding and separate instruction and data ports](docs/images/blockdiagram.svg)
+
+The [core](rtl/core.v) issues up to one instruction per cycle. Fetch runs ahead of
+execution so the next instruction can already be in the queue when the execute stage is ready.
+
+| Stage | What happens each cycle |
+| --- | --- |
+| **F · Fetch** | A [direct-mapped branch target buffer (BTB)](rtl/bp_fa.v) predicts branch targets and an [eight-entry return stack](rtl/ras.v) predicts returns. The [fetch queue](rtl/fetch.v) holds four 32-bit words by default. The aligner assembles instructions across word boundaries and the decoder expands compressed instructions. |
+| **X · Execute** | The core reads operands, forwards available results, executes arithmetic and resolves branches. It redirects fetch on a misprediction, checks traps and issues load or store requests. |
+| **W · Write back** | The core accepts memory responses and multiply results, updates the register file and reports the retired instruction for verification. |
+
+For example, an `ADD` can forward its result to the next instruction. With single-cycle
+memory, a consumer immediately following a load or multiply waits one cycle for its result.
 
 ## Performance
+
+The v2.0 core measured **2.951 CoreMark/MHz** with `-O2` and **3.199** with the Ibex compiler flags.
+The 500 MHz figure comes from SoC synthesis.
 
 | Index | Magpie_M1A v2.0 | Conditions |
 | --- | --- | --- |
 | CoreMark/MHz | **2.951** (`-O2`) / **3.199** (Ibex flag set) | core with a 1-cycle synchronous memory model, CRC-validated |
-| Frequency | **500 MHz** @ 28 nm | SoC, all features (DCLS + fast path), DC synthesis WNS = 0 at 2.0 ns, LVT+SVT (LVT ≤ 10 %), SS 0.81 V −40 °C + 5 % derate <sup>1</sup> |
+| Frequency | **500 MHz** @ 28 nm | SoC with DCLS and fast path, DC synthesis WNS = 0 at 2.0 ns, LVT+SVT (LVT ≤ 10 %), SS 0.81 V −40 °C + 5 % derate <sup>1</sup> |
 | CoreMark @ 500 MHz | ≈ **1,475** | 2.951 CoreMark/MHz × 500 MHz (derived) |
 | Core area | ≈ **64.3 kGE** (`cpu_m1_top`), ≈ **112.9 kGE** (`cpu_m1_dcls_top`, LOCKSTEP=1) | DC synthesis, 28 nm SVT, SS 0.81 V 125 °C; NAND2 equivalent, no memories <sup>1</sup> |
 | SoC area | ≈ 798 kGE incl. 144 KB memory macros (all features, 500 MHz) | same as Frequency <sup>1</sup> |
 | Sign-off | Formality + SpyGlass + SymbiYosys: **PASS** | reports in [`docs/html/reports/`](docs/html/reports) <sup>2</sup> |
 
-1. Synthesis estimates, not guaranteed: v2.0 has no post-route (APR / STA / power) sign-off. Exact
+1. The figures are synthesis estimates. Post-route sign-off remains open for v2.0. Exact
    conditions are in the CPU and SoC datasheets, section 9.
-2. Delivery sign-off for the exact RTL of this release: Formality RTL→netlist equivalence, SpyGlass
+2. Delivery sign-off for the v2.0 baseline covers Formality RTL→netlist equivalence, SpyGlass
    lint + clock/reset, SymbiYosys property proofs (core properties bounded, depth 20).
 
 ## Supported Instruction Sets
@@ -47,31 +53,38 @@ file and reports the commit used for lockstep (load-use penalty 1 cycle).
 | Zba / Zbb / Zbs | ✔ | Address generation, basic bit-manipulation, single-bit ops (`bmu`) |
 | Zicond | ✔ | Conditional zero (`czero.eqz` / `czero.nez`) |
 | Zicsr / Zifencei | ✔ | M-mode CSRs, `fence.i` |
-| RV32A | optional | `RV32A=1`: AMO and LR/SC |
+| RV32A | optional | `RV32A=1` enables AMO and LR/SC |
 | PMP | optional | `PMP_ENTRIES` = 0 / 4 / 8 regions |
-| Privilege | M-mode | Machine mode only; `WFI` with clock-gate output `core_wfi`; optional NMI |
+| Privilege | M-mode | Machine mode with `WFI`, clock-gate output `core_wfi` and optional NMI |
 | Debug | ✔ | RISC-V debug: JTAG DTM + Debug Module, 4 triggers |
 
 ## System integration
 
-The core exposes pipelined req / gnt buses with in-order responses, or AXI4-Lite masters
-(`M_AXI_I` / `M_AXI_D`) through the wrapper. The reference SoC (`soc/rtl/magpie_soc_top.v`) connects
-the CPU and the Debug Module's system-bus access to an AXI4 crossbar with boot ROM, SRAM, CLINT,
-PLIC, an optional XIP QSPI flash controller with instruction cache, and an AXI4 → APB4 bridge for
-the peripherals. An optional fast path lets the CPU reach ROM and SRAM directly.
+![M1A reference SoC with CPU instruction and data paths, JTAG system-bus access, AXI4 crossbar, memories, interrupt controllers, APB4 peripherals and optional lockstep and flash](docs/images/soc.svg)
 
-<p align="center"><img src="docs/images/soc.svg" width="860"></p>
+The [reference SoC](soc/rtl/magpie_soc_top.v) connects three initiators to the AXI4 crossbar.
+Two carry CPU instruction and data traffic. The third lets the JTAG Debug Module access
+the system bus (SBA). The crossbar routes transactions to ROM, SRAM, CLINT, PLIC and
+the APB4 bridge. Enabling execute-in-place adds a sixth target for QSPI flash.
+
+| Option | Configuration | Effect |
+| --- | --- | --- |
+| Local memory fast path | `MEM_FASTPATH=1` | CPU accesses to local ROM and SRAM bypass the AXI bridge. Peripheral traffic still uses the crossbar. |
+| Execute in place | `FLASH_XIP=1` | The CPU can fetch code from QSPI flash. Set `ICACHE_BYTES` to a supported nonzero size to cache flash instructions. |
+| Dual-core lockstep | `LOCKSTEP=1` | A [shadow core](rtl/cpu_m1_lockstep.v) receives the same inputs two cycles later by default. The checker compares time-aligned outputs and signals mismatches. The shadow generates no independent bus traffic. |
+
+### Memory map
 
 | Region | Base address | Size |
 | --- | --- | --- |
 | Boot ROM | `0x0000_0000` | 16 KB |
 | CLINT (timer / software IRQ) | `0x0200_0000` | 64 KB |
 | PLIC (external IRQ, 15 sources) | `0x0C00_0000` | 64 MB |
-| APB4 peripherals (UART, I2C, SPI, GPIO, Timer, WDT, CAN, SYSCTL; XIP registers) | `0x1000_0000` + n × 4 KB | 64 KB |
+| APB4 peripherals (UART, I2C, SPI, GPIO, Timer, WDT, CAN, SYSCTL and optional XIP registers) | `0x1000_0000` + n × 4 KB | 64 KB |
 | RAM / SRAM | `0x2000_0000` | 128 KB |
 | XIP QSPI flash (`FLASH_XIP=1`) | `0x3000_0000` | 16 MB |
 
-PLIC sources: 1 UART, 2 I2C, 3 SPI, 4 GPIO, 5 Timer, 6 WDT, 7 CAN, 8 bus error (SYSCTL), 9 XIP.
+PLIC sources: 1 UART, 2 I2C, 3 SPI, 4 GPIO, 5 Timer, 6 WDT, 7 CAN, 8 bus error (SYSCTL), 9 XIP, 10 safety.
 
 ## Top-level modules
 
@@ -82,12 +95,12 @@ PLIC sources: 1 UART, 2 I2C, 3 SPI, 4 GPIO, 5 Timer, 6 WDT, 7 CAN, 8 bus error (
 | `cpu_m1_dcls_top` | Native bus, dual-core lockstep | Safety applications (`LOCKSTEP=1`) |
 | `magpie_soc_top` | Reference SoC (core + interconnect + memories + CLINT/PLIC + XIP + APB peripherals + debug) | Bring-up / evaluation |
 
-Upgrading from v1.x: module names are unchanged; add the `dbus_gnt` pin and drop the `BTB_WAYS` /
+When upgrading from v1.x, keep the module names, add the `dbus_gnt` pin and drop the `BTB_WAYS` /
 `BTB_TAG_BITS` / `BTB_ALLOC_ON_TAKEN` / `FETCH_*` parameters (CPU datasheet section 3, errata).
 
 ## Documentation
 
-Full documentation is in HTML (self-contained, open in any browser):
+Open the HTML documents locally in a browser.
 
 | Document | Path |
 | --- | --- |
@@ -102,14 +115,21 @@ Full documentation is in HTML (self-contained, open in any browser):
 
 ## Getting started
 
-Tools: Synopsys VCS (simulation), riscv64-unknown-elf-gcc and Spike (lockstep). From the
-repository root:
+From the repository root, check the CPU and SoC with Python 3 and Verilator.
 
 ```bash
-source flow/lib/env.sh                 # tool paths, license queueing, load throttle
-make -C dv/regress all                 # CPU: random + directed Spike lockstep, riscv-arch-test
-bash soc/dv/run_soc_tests.sh           # SoC: 17 firmware tests (SOC_MEM=t28 for macro models)
-bash sw/sim/run_examples.sh            # BSP/HAL examples on the SoC
+python3 tools/check_verilator.py
+```
+
+For simulation, install Synopsys VCS, the RISC-V GCC toolchain and Spike.
+Create `tech/process.cfg` from [the template](tech/process.cfg.example) and
+set the paths for your installation before loading the environment.
+
+```bash
+source flow/lib/env.sh
+bash dv/scripts/build_lockstep.sh "$PWD/build/lockstep"
+python3.12 dv/scripts/run_lockstep.py "$PWD/build/lockstep"
+bash soc/dv/run_soc_tests.sh
 ```
 
 ## Repository layout

@@ -1,92 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 560" font-family="Helvetica,Arial,sans-serif">
-  <defs>
-    <marker id="sa" markerWidth="9" markerHeight="9" refX="7.5" refY="3" orient="auto">
-      <path d="M0,0 L8,3 L0,6 z" fill="#33475b"/>
-    </marker>
-    <marker id="si" markerWidth="9" markerHeight="9" refX="7.5" refY="3" orient="auto">
-      <path d="M0,0 L8,3 L0,6 z" fill="#9c6b3f"/>
-    </marker>
-  </defs>
-  <style>
-    .core{fill:#efe6fb;stroke:#6d3f9c;stroke-width:1.8}
-    .opt{fill:#ffffff;stroke:#6d3f9c;stroke-width:1.3;stroke-dasharray:5 3}
-    .bus{fill:#dfeaf5;stroke:#33475b;stroke-width:1.6}
-    .per{fill:#ffffff;stroke:#5b7083;stroke-width:1.3}
-    .optp{fill:#ffffff;stroke:#5b7083;stroke-width:1.3;stroke-dasharray:5 3}
-    .dbg{fill:#eef2f7;stroke:#33475b;stroke-width:1.4}
-    .io{fill:#fbeee6;stroke:#9c6b3f;stroke-width:1.4}
-    .t{font-size:16px;font-weight:bold;fill:#1c2733}
-    .u{font-size:14px;font-weight:bold;fill:#1c2733}
-    .s{font-size:12px;fill:#3a4a5a}
-    .flow{stroke:#33475b;stroke-width:2.3;fill:none;marker-end:url(#sa)}
-    .irq{stroke:#9c6b3f;stroke-width:1.9;fill:none;stroke-dasharray:6 4;marker-end:url(#si)}
-    .il{font-size:12px;fill:#9c6b3f;font-weight:bold}
-    .bl{font-size:12px;fill:#33475b;font-weight:bold}
-  </style>
-
-  <!-- Debug chain -->
-  <rect class="io"  x="40"  y="24" width="90"  height="44" rx="7"/><text class="u" x="85"  y="52" text-anchor="middle">JTAG</text>
-  <rect class="dbg" x="160" y="24" width="100" height="44" rx="7"/><text class="u" x="210" y="52" text-anchor="middle">DTM</text>
-  <rect class="dbg" x="290" y="24" width="140" height="44" rx="7"/><text class="u" x="360" y="52" text-anchor="middle">Debug Module</text>
-  <path class="flow" d="M130,46 L160,46"/>
-  <path class="flow" d="M260,46 L290,46"/>
-  <path class="flow" d="M300,68 L300,84 L120,84 L120,110"/>
-  <text class="bl" x="210" y="79" text-anchor="middle">halt / resume</text>
-  <path class="flow" d="M430,46 L800,46 L800,330"/>
-  <text class="bl" x="620" y="40" text-anchor="middle">system-bus access (SBA)</text>
-
-  <!-- Core -->
-  <rect class="core" x="40" y="110" width="230" height="150" rx="9"/>
-  <text class="t" x="155" y="138" text-anchor="middle">cpu_m1 core</text>
-  <text class="s" x="155" y="158" text-anchor="middle">RV32IMC + Zb + Zicond</text>
-  <text class="s" x="155" y="176" text-anchor="middle">3-stage pipeline (F / X / W)</text>
-  <rect class="opt" x="54" y="192" width="202" height="54" rx="6"/>
-  <text class="s" x="155" y="214" text-anchor="middle">DCLS: shadow core + checker</text>
-  <text class="s" x="155" y="232" text-anchor="middle">(LOCKSTEP=1)</text>
-
-  <!-- I-cache on the fetch side -->
-  <rect class="optp" x="58" y="274" width="104" height="36" rx="6"/>
-  <text class="s" x="110" y="297" text-anchor="middle">I-cache (opt.)</text>
-
-  <!-- Interrupt controllers -->
-  <rect class="per" x="330" y="130" width="120" height="80" rx="7"/><text class="u" x="390" y="166" text-anchor="middle">CLINT</text><text class="s" x="390" y="186" text-anchor="middle">0x0200_0000</text>
-  <rect class="per" x="470" y="130" width="120" height="80" rx="7"/><text class="u" x="530" y="166" text-anchor="middle">PLIC</text><text class="s" x="530" y="186" text-anchor="middle">0x0C00_0000</text>
-  <rect class="io"  x="610" y="130" width="170" height="80" rx="7"/><text class="u" x="695" y="166" text-anchor="middle">IRQ sources</text><text class="s" x="695" y="186" text-anchor="middle">peripherals · bus error · XIP</text>
-
-  <!-- Interconnect -->
-  <rect class="bus" x="40" y="330" width="960" height="52" rx="8"/>
-  <text class="t" x="520" y="354" text-anchor="middle">AXI4 crossbar — CPU I / CPU D / debugger SBA masters</text>
-  <text class="s" x="520" y="372" text-anchor="middle">optional memory fast path: CPU reaches ROM / SRAM directly (MEM_FASTPATH=1)</text>
-
-  <!-- Slaves -->
-  <rect class="per"  x="40"  y="420" width="140" height="70" rx="7"/><text class="u" x="110" y="450" text-anchor="middle">Boot ROM</text><text class="s" x="110" y="470" text-anchor="middle">0x0000_0000</text>
-  <rect class="per"  x="200" y="420" width="140" height="70" rx="7"/><text class="u" x="270" y="450" text-anchor="middle">SRAM</text><text class="s" x="270" y="470" text-anchor="middle">0x2000_0000</text>
-  <rect class="optp" x="360" y="420" width="160" height="70" rx="7"/><text class="u" x="440" y="450" text-anchor="middle">XIP QSPI flash</text><text class="s" x="440" y="470" text-anchor="middle">0x3000_0000 (opt.)</text>
-  <rect class="per"  x="540" y="420" width="150" height="70" rx="7"/><text class="u" x="615" y="450" text-anchor="middle">AXI4 → APB4</text><text class="s" x="615" y="470" text-anchor="middle">0x1000_0000</text>
-  <rect class="per"  x="720" y="404" width="280" height="102" rx="7"/>
-  <text class="u" x="860" y="430" text-anchor="middle">APB4 peripherals</text>
-  <text class="s" x="860" y="452" text-anchor="middle">UART · I2C · SPI · GPIO</text>
-  <text class="s" x="860" y="470" text-anchor="middle">Timer · WDT · CAN 2.0A/B · SYSCTL</text>
-  <text class="s" x="860" y="488" text-anchor="middle">(+ XIP registers)</text>
-
-  <!-- bus connections -->
-  <path class="flow" d="M110,260 L110,274"/>
-  <path class="flow" d="M110,310 L110,330"/><text class="bl" x="60" y="324">I-bus</text>
-  <path class="flow" d="M210,260 L210,330"/><text class="bl" x="218" y="300">D-bus</text>
-  <path class="flow" d="M390,210 L390,330"/>
-  <path class="flow" d="M530,210 L530,330"/>
-  <path class="flow" d="M110,420 L110,382"/>
-  <path class="flow" d="M270,420 L270,382"/>
-  <path class="flow" d="M440,420 L440,382"/>
-  <path class="flow" d="M615,420 L615,382"/>
-  <path class="flow" d="M690,455 L720,455"/>
-
-  <!-- interrupts -->
-  <path class="irq" d="M610,170 L590,170"/>
-  <path class="irq" d="M330,170 L270,170"/>
-  <text class="il" x="300" y="162" text-anchor="middle">mtip/msip</text>
-  <path class="irq" d="M530,130 L530,100 L230,100 L230,110"/>
-  <text class="il" x="390" y="95" text-anchor="middle">external IRQ</text>
-
-  <text class="s" x="40" y="540">Dashed boxes are build options. Default SoC: single core, no I-cache, no XIP.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 574" font-family="DejaVu Sans,Arial,sans-serif" role="img" aria-labelledby="title"><title id="title">M1A reference SoC</title>
+<defs>
+<marker id="m142E48" markerWidth="5" markerHeight="5" refX="4.5" refY="2.5" orient="auto"><path d="M0 0 L5 2.5 L0 5 Z" fill="#142E48"/></marker>
+<marker id="m195BB1" markerWidth="5" markerHeight="5" refX="4.5" refY="2.5" orient="auto"><path d="M0 0 L5 2.5 L0 5 Z" fill="#195BB1"/></marker>
+<marker id="m006F65" markerWidth="5" markerHeight="5" refX="4.5" refY="2.5" orient="auto"><path d="M0 0 L5 2.5 L0 5 Z" fill="#006F65"/></marker>
+<marker id="m6A45AA" markerWidth="5" markerHeight="5" refX="4.5" refY="2.5" orient="auto"><path d="M0 0 L5 2.5 L0 5 Z" fill="#6A45AA"/></marker>
+</defs>
+<rect x="0" y="0" width="1120" height="574" rx="18" fill="#F5F8FC" stroke="none" stroke-width="2"/>
+<rect x="26" y="22" width="51" height="37" rx="8" fill="#142E48" stroke="none" stroke-width="2"/>
+<text x="51" y="48" font-size="20" font-weight="700" text-anchor="middle" fill="white">02</text>
+<text x="94" y="49" font-size="26" font-weight="700" text-anchor="start" fill="#142E48">M1A reference SoC</text>
+<text x="1090" y="47" font-size="17" font-weight="400" text-anchor="end" fill="#425B70">Dashed outlines indicate optional hardware</text>
+<rect x="64" y="89" width="316" height="88" rx="12" fill="white" stroke="#C7D6E4" stroke-width="2"/>
+<text x="222.0" y="130.0" font-size="21" font-weight="700" text-anchor="middle" fill="#195BB1">Main CPU</text>
+<text x="222.0" y="156.0" font-size="17" font-weight="400" text-anchor="middle" fill="#425B70">Instruction + data ports</text>
+<rect x="431" y="89" width="333" height="88" rx="12" fill="white" stroke="#6A45AA" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="597.5" y="130.0" font-size="21" font-weight="700" text-anchor="middle" fill="#6A45AA">DCLS checker</text>
+<text x="597.5" y="156.0" font-size="17" font-weight="400" text-anchor="middle" fill="#425B70">Delayed shadow + compare</text>
+<path d="M381 133 H428" fill="none" stroke="#6A45AA" stroke-width="3" stroke-linejoin="round" marker-end="url(#m6A45AA)"/>
+<rect x="815" y="89" width="279" height="88" rx="12" fill="white" stroke="#C7D6E4" stroke-width="2"/>
+<text x="954.5" y="130.0" font-size="21" font-weight="700" text-anchor="middle" fill="#142E48">JTAG debug</text>
+<text x="954.5" y="156.0" font-size="17" font-weight="400" text-anchor="middle" fill="#425B70">DTM + Debug Module</text>
+<path d="M222 178 V216" fill="none" stroke="#195BB1" stroke-width="3" stroke-linejoin="round" marker-end="url(#m195BB1)"/>
+<rect x="64" y="219" width="700" height="57" rx="12" fill="#E2EDFC" stroke="#B1C9E8" stroke-width="2"/>
+<text x="414" y="255" font-size="20" font-weight="700" text-anchor="middle" fill="#195BB1">I/D bridge   ·   Optional instruction cache for XIP</text>
+<path d="M222 277 V317" fill="none" stroke="#195BB1" stroke-width="3" stroke-linejoin="round" marker-end="url(#m195BB1)"/>
+<path d="M597 277 V317" fill="none" stroke="#195BB1" stroke-width="3" stroke-linejoin="round" marker-end="url(#m195BB1)"/>
+<path d="M954 178 V317" fill="none" stroke="#142E48" stroke-width="3" stroke-linejoin="round" marker-end="url(#m142E48)"/>
+<text x="239" y="304" font-size="17" font-weight="700" text-anchor="middle" fill="#195BB1">I</text>
+<text x="615" y="304" font-size="17" font-weight="700" text-anchor="middle" fill="#195BB1">D</text>
+<text x="972" y="253" font-size="17" font-weight="700" text-anchor="start" fill="#425B70">SBA</text>
+<rect x="64" y="320" width="1030" height="59" rx="12" fill="#142E48" stroke="none" stroke-width="2"/>
+<text x="579" y="357" font-size="22" font-weight="700" text-anchor="middle" fill="white">AXI4 crossbar     /     3 initiators     /     5 or 6 targets</text>
+<path d="M202 380 V412" fill="none" stroke="#142E48" stroke-width="3" stroke-linejoin="round" marker-end="url(#m142E48)"/>
+<path d="M482 380 V412" fill="none" stroke="#142E48" stroke-width="3" stroke-linejoin="round" marker-end="url(#m142E48)"/>
+<path d="M735 380 V412" fill="none" stroke="#142E48" stroke-width="3" stroke-linejoin="round" marker-end="url(#m142E48)"/>
+<path d="M986 380 V412" fill="none" stroke="#142E48" stroke-width="3" stroke-linejoin="round" marker-end="url(#m142E48)"/>
+<path d="M63 129 H26 V477 H62" fill="none" stroke="#6A45AA" stroke-width="3" stroke-linejoin="round" marker-end="url(#m6A45AA)" stroke-dasharray="7 5"/>
+<rect x="64" y="415" width="278" height="121" rx="12" fill="white" stroke="#C7D6E4" stroke-width="2"/>
+<text x="203.0" y="472.5" font-size="21" font-weight="700" text-anchor="middle" fill="#195BB1">ROM + SRAM</text>
+<text x="203.0" y="498.5" font-size="17" font-weight="400" text-anchor="middle" fill="#425B70">16 KiB  /  128 KiB</text>
+<rect x="364" y="415" width="236" height="121" rx="12" fill="white" stroke="#C7D6E4" stroke-width="2"/>
+<text x="482.0" y="472.5" font-size="21" font-weight="700" text-anchor="middle" fill="#142E48">CLINT + PLIC</text>
+<text x="482.0" y="498.5" font-size="17" font-weight="400" text-anchor="middle" fill="#425B70">Timer + interrupts</text>
+<rect x="622" y="415" width="233" height="121" rx="12" fill="white" stroke="#C7D6E4" stroke-width="2"/>
+<text x="738" y="446" font-size="21" font-weight="700" text-anchor="middle" fill="#142E48">AXI4 to APB4</text>
+<text x="738" y="475" font-size="17" font-weight="400" text-anchor="middle" fill="#425B70">UART · I²C · SPI · CAN</text>
+<text x="738" y="500" font-size="17" font-weight="400" text-anchor="middle" fill="#425B70">GPIO · Timer · WDT</text>
+<text x="738" y="523" font-size="16" font-weight="400" text-anchor="middle" fill="#425B70">SYSCTL</text>
+<rect x="877" y="415" width="217" height="121" rx="12" fill="white" stroke="#6A45AA" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="985.5" y="472.5" font-size="21" font-weight="700" text-anchor="middle" fill="#6A45AA">QSPI XIP</text>
+<text x="985.5" y="498.5" font-size="17" font-weight="400" text-anchor="middle" fill="#425B70">16 MiB window</text>
+<text x="203" y="559" font-size="16" font-weight="700" text-anchor="middle" fill="#6A45AA">Optional direct memory path</text>
 </svg>
