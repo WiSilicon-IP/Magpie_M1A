@@ -50,17 +50,67 @@ Other immediate load dependencies and uses of a multiply result incur a one-cycl
 
 ## Performance
 
-Four-iteration CoreMark simulations with one-cycle synchronous memory returned
-CRC `0x9f95` for both builds. These short runs estimate throughput for regression testing.
+### Configuration
 
-| Compiler options | v2.0 ticks | P1 ticks | P1 CoreMark/MHz | Gain |
-| --- | ---: | ---: | ---: | ---: |
-| `-O2` | 1,355,638 | 1,299,499 | 3.078 | 4.32% |
-| Ibex flag set | 1,250,418 | 1,192,339 | 3.355 | 4.87% |
+The columns compare two memory paths. The rows show two ways to compile
+the same CoreMark program. Both configurations use the same single-issue
+M1A P1 core. The local fast path lets the CPU reach ROM and SRAM directly.
+Peripheral accesses use AXI4 in both configurations.
+
+| M1A SoC configuration | AXI4 bridge | Local fast path |
+| --- | --- | --- |
+| CPU access to ROM and SRAM | Through the AXI4 crossbar | Direct to local memory |
+| RTL setting | `MEM_FASTPATH=0` (default) | `MEM_FASTPATH=1` |
+| Balanced build · CoreMark/MHz | **0.844** | 3.078 |
+| Speed-tuned build · CoreMark/MHz | 0.795 | **3.355** |
+| Verification | CRC and lockstep passed | CRC and lockstep passed |
+
+**Balanced** is a good starting point for the default 16 KiB boot ROM. Its CoreMark
+image uses 12,788 bytes and was faster on the AXI4 bridge. **Speed-tuned** uses
+33,740 bytes and delivered the highest throughput on the local fast path.
+It needs a larger ROM.
+
+CoreMark/MHz estimates how much benchmark work the CPU completes at a given
+clock rate. Higher is better. The simulations ran four iterations each, below
+CoreMark's ten-second minimum for an official score.
+
+<details>
+<summary>Compiler settings, test conditions and cycle counts</summary>
+
+Both builds used GCC 13.2 targeting RV32IMC on Magpie M1A.
+
+- **Balanced** uses `-O2`, a general-purpose optimization level that balances
+  execution speed and code size.
+- **Speed-tuned** uses the compiler options from the Ibex CoreMark benchmark.
+  GCC expands loops and inlines functions to reduce execution overhead at the
+  cost of a larger program. All measurements here are for M1A.
+
+```text
+-mtune=sifive-3-series -O3 -falign-functions=16 -funroll-all-loops
+-finline-functions -falign-jumps=4 -mstrict-align
+```
+
+The SoC simulations used one-cycle synchronous memories, a 64 KiB ROM,
+128 KiB SRAM and dual-core lockstep. Each run returned CRC `0x9f95`.
+The estimate is 4,000,000 divided by the measured cycle count.
+
+| Timed cycles | Balanced | Speed-tuned |
+| --- | ---: | ---: |
+| P1 · AXI4 bridge | 4,739,945 | 5,034,047 |
+| P1 · Local fast path | 1,299,499 | 1,192,339 |
+
+In a separate core-level comparison with the same one-cycle memory model,
+P1 improved throughput over v2.0 by **4.32%** for Balanced and **4.87%**
+for Speed-tuned. The v2.0 runs took 1,355,638 and 1,250,418 cycles respectively.
+
+</details>
+
+### Core area and timing
 
 At the same 28 nm SVT synthesis corner, estimated core area fell from 62.2 to
-61.2 kGE. The P1 core still misses the 2 ns target by 0.269 ns on the worst I/O path.
-The 500 MHz SoC estimate in the v2.0 reports applies to a different build.
+61.2 thousand gate equivalents (kGE). The P1 core still misses the 2 ns target by
+0.269 ns on the worst I/O path. The 500 MHz SoC estimate in the v2.0 reports
+applies to a different build.
 
 ## Supported Instruction Sets
 
