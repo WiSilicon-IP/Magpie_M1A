@@ -1,0 +1,22 @@
+#!/bin/bash
+# SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+# Copyright (c) 2026 WiSilicon. All rights reserved.
+# Magpie_M1A — see LICENSE for terms.
+# PATH shim used by dv/cpu/fault/run_spec_cov.sh / mispredict_sweep.sh / run_fault_gate.sh:
+# runs the real vcs with extra files appended, so suites whose scripts do not forward extra
+# compile options still get the coverage observers / fault binds. A bind to a module that
+# is not compiled at all is an error in VCS, so:
+#   $FAULT_VCS_ADD      added when the compile contains the CPU core (core.v or a filelist)
+#   $FAULT_VCS_ADD_SOC  added as well when it contains the SoC (magpie_soc.f / magpie_soc_top)
+self=$(dirname "$(readlink -f "$0")")
+real=$(PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$self" | paste -sd:) command -v vcs)
+[ -n "$real" ] || { echo "vcs shim: real vcs not found" >&2; exit 127; }
+add=""
+case " $* " in
+  *core.v*|*" -f "*|*" -file "*) add=${FAULT_VCS_ADD:-} ;;
+esac
+case " $* " in
+  *magpie_soc.f*|*magpie_soc_top*|*soc.f*) add="$add ${FAULT_VCS_ADD_SOC:-}" ;;
+esac
+# shellcheck disable=SC2086
+exec "$real" "$@" $add

@@ -12,9 +12,8 @@
 //      interrupts (taken on the instruction in X, which is then not executed).
 //   W  memory response (load data, store acknowledge), MUL result, register write,
 //      commit report.
-// Load / MUL results are not forwarded from W in the cycle they appear (the memory
-// read data would otherwise reach the ALU in the same cycle): a dependent
-// instruction directly behind waits one cycle (load-use 1, as Ibex).
+// A returning load can feed BEQ/BNE or store data directly. Other load-use
+// dependencies and MUL-use interlock for one cycle with single-cycle memory.
 //
 // Phase-1 scope (see m1a3/docs/m1a3_spec.md): RV32IMC + Zicsr + Zifencei + Zba/Zbb/
 // Zbs/Zicond, M-mode traps and interrupts, WFI. Feature parameters add debug mode and
@@ -115,6 +114,8 @@ module core #(
     // =========================================================================
     wire        x_adv;           // X retires into W this cycle
     wire        x_trap;          // X traps this cycle (not executed)
+    wire        load_miss;       // late BEQ/BNE correction, sampled at the F/X boundary
+    reg         recover_load;
     wire        x_redirect;      // X redirects fetch this cycle
     wire [31:0] x_redirect_pc;
     reg         x_valid;
@@ -272,7 +273,7 @@ module core #(
         end else if (x_trap || w_berr || x_dbg_enter) begin
             x_valid <= 1'b0;
         end else if (!x_valid || x_adv) begin
-            x_valid <= fd_take;
+            x_valid <= fd_take && !load_miss;
             if (fd_take) begin
                 x_pc      <= fd_pc;
                 x_instr   <= fd_is16 ? cdec_expanded : fd_instr;
@@ -402,7 +403,15 @@ module core #(
     wire w_fwd_ok = w_valid && w_we && (w_rd != 5'd0) && (w_kind == 2'd0);
     wire [31:0] rs1_v = (w_fwd_ok && (w_rd == id_rs1)) ? w_result : rf_rs1;
     wire [31:0] rs2_v = (w_fwd_ok && (w_rd == id_rs2)) ? w_result : rf_rs2;
-    wire x_hz = x_valid && w_late && ((x_use_rs1 && (w_rd == id_rs1)) || (x_use_rs2 && (w_rd == id_rs2)));
+    // Only bypass into equality and store data. Address generation, ordered
+    // comparisons and atomics still interlock. Never consume a pending response.
+    wire [31:0] ld_result;
+    wire late_rs1 = w_late && x_use_rs1 && (w_rd == id_rs1);
+    wire late_rs2 = w_late && x_use_rs2 && (w_rd == id_rs2);
+    wire load_ready = (w_kind == 2'd1) && d_rvalid && !w_berr;
+    wire load_eq = load_ready && id_is_branch && (id_br_type == 2'b00);
+    wire load_store = load_ready && id_is_store && late_rs2;
+    wire x_hz = x_valid && !load_eq && (late_rs1 || (late_rs2 && !load_store));
 
     // =========================================================================
     // X: execute
@@ -415,13 +424,30 @@ module core #(
     wire [31:0] bmu_res;
     bmu u_bmu (.op_a(rs1_v), .op_b(op_b), .bmu_op(id_bmu_op), .result(bmu_res));
 
+    // If both operands name the same pending load, equality is unconditional.
+    wire [31:0] eq_other = late_rs1 ? rs2_v : rs1_v;
+    wire bypass_eq = load_eq && (late_rs1 || late_rs2);
+    wire br_eq = (late_rs1 && late_rs2) || (ld_result == eq_other);
     wire br_cond  = (id_br_type == 2'b00) ? cmp_eq : (id_br_type == 2'b10) ? cmp_lt_s : cmp_lt_u;
     wire br_taken = id_is_branch && (id_br_inv ^ br_cond);
     wire act_taken = br_taken || id_is_jal || id_is_jalr;
     wire [31:0] act_target = id_is_jalr ? (alu_res & ~32'd1) : x_pc_imm;
     wire [31:0] act_next   = act_taken ? act_target : x_pc_next;
     wire [31:0] pred_next  = x_ptaken ? x_ptarget : x_pc_next;
-    wire        x_mispred  = (act_next != pred_next);
+    wire        x_mispred  = !bypass_eq && (act_next != pred_next);
+
+    // Keep returning SRAM data off the combinational fetch address path.
+    // On a miss squash only the incoming X valid bit. The registered BTB
+    // update supplies the actual direction and target on the following cycle.
+    wire load_taken = id_br_inv ^ br_eq;
+    assign load_miss = x_adv && bypass_eq &&
+                       (load_taken ? (x_pc_imm != pred_next) : (x_pc_next != pred_next));
+    always @(posedge clk)
+        if (!resetn) recover_load <= 1'b0;
+        else         recover_load <= load_miss;
+
+    wire [31:1] fallthrough = bpu_pc + (bpu_len32 ? 31'd2 : 31'd1);
+    wire [31:0] recovery_pc = {bpu_taken ? bpu_target : fallthrough, 1'b0};
 
     // CSR file (M-mode; debug / trigger / PMP inputs tied off)
     wire [31:0] csr_rdata, mtvec_o, mepc_o, irq_cause;
@@ -471,7 +497,7 @@ module core #(
     // =========================================================================
     wire [31:0] st_wdata;
     wire [ 3:0] st_be;
-    lsu u_lsu_x (.addr_lo(alu_res[1:0]), .wdata_raw(rs2_v), .funct3(id_ls_f3), .is_store(1'b1),
+    lsu u_lsu_x (.addr_lo(alu_res[1:0]), .wdata_raw(load_store ? ld_result : rs2_v), .funct3(id_ls_f3), .is_store(1'b1),
                  .mem_rdata(32'h0), .mem_wdata(st_wdata), .mem_wstrb(st_be), .ld_result());
     wire x_misaligned = x_is_mem &&
                         (((id_ls_f3[1:0] == 2'b10) && (alu_res[1:0] != 2'b00)) ||
@@ -679,8 +705,9 @@ module core #(
     // PMP refetch when the CSR write happens (x_adv), even if this instruction already redirected
     // fetch earlier (e.g. a stale BTB prediction corrected while it waited): found by formal
     wire pmp_refetch = x_pmp_wr && x_adv;
-    assign x_redirect    = x_trap || w_berr || redir_ctl || pmp_refetch || x_dbg_enter || dbg_resume;
-    assign x_redirect_pc = dbg_resume ? dpc_o :          // resume at dpc (fetch restarts)
+    assign x_redirect    = recover_load || x_trap || w_berr || redir_ctl || pmp_refetch || x_dbg_enter || dbg_resume;
+    assign x_redirect_pc = recover_load ? recovery_pc :
+                           dbg_resume ? dpc_o :          // resume at dpc (fetch restarts)
                            x_dbg_enter ? x_pc :         // entry: flush only (fetch_en is low)
                            (x_trap || w_berr) ? mtvec_o :
                            id_is_mret ? mepc_o :
@@ -727,7 +754,7 @@ module core #(
             bpu_valid  <= x_adv && (id_is_branch || id_is_jal);
             bpu_pc     <= x_pc[31:1];
             bpu_len32  <= !x_is16;
-            bpu_taken  <= act_taken;
+            bpu_taken  <= bypass_eq ? load_taken : act_taken;
             bpu_target <= x_pc_imm[31:1];
         end
     end
@@ -758,7 +785,6 @@ module core #(
         end
     end
 
-    wire [31:0] ld_result;
     lsu u_lsu_w (.addr_lo(w_alo), .wdata_raw(32'h0), .funct3(w_f3), .is_store(1'b0),
                  .mem_rdata(d_rdata), .mem_wdata(), .mem_wstrb(), .ld_result(ld_result));
     wire [31:0] w_wdata = (w_kind == 2'd1) ? ld_result : (w_kind == 2'd2) ? mul_result : w_result;

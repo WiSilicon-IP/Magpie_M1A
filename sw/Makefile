@@ -3,7 +3,7 @@
 # Magpie_M1A — see LICENSE for terms.
 #
 # Magpie M1A firmware build: BSP + HAL library + examples.
-#   make                  build every example under examples/
+#   make                  build every example under sw/examples/
 #   make SIM=1            simulation build (console baud matches the SoC TB)
 #   make EXAMPLES="uart_hello gpio_irq"
 #   make OUT=/path        output directory (default build/ or build-sim/)

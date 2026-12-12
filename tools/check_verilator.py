@@ -48,7 +48,7 @@ def run(exe, root, top, srcs, mode, mdir):
     errors = [l for l in p.stdout.splitlines() if l.startswith('%Error')]
     warns = dict(collections.Counter(re.findall(r'%Warning-([A-Za-z0-9_]+):', p.stdout)))
     ok = p.returncode == 0 and not errors
-    return dict(top=top, mode=mode.strip('-'), command=' '.join(cmd[1:]), exit=p.returncode,
+    return dict(top=top, mode=mode.strip('-'), command=' '.join(cmd[1:]).replace(mdir, 'obj_dir'), exit=p.returncode,
                 errors=errors[:10], warnings=warns, verdict='PASS' if ok else 'FAIL')
 
 

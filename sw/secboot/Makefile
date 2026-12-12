@@ -6,7 +6,7 @@
 #   make host-test  -> p256 vectors + full image flow on the host (software SHA)
 CROSS  ?= /opt/riscv/bin/riscv64-unknown-elf-
 PYTHON ?= /usr/bin/python3.12
-OUT    ?= ../../flow/sim/work/secboot
+OUT    ?= ../../build/sim/secboot
 ARCH   := -march=rv32imc_zicsr_zifencei_zba_zbb_zbs_zicond -mabi=ilp32
 CFLAGS := $(ARCH) -Os -ffreestanding -fno-builtin -ffunction-sections -fdata-sections \
           -msmall-data-limit=8 -Wall -Wextra

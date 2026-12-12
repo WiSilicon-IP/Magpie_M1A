@@ -3,14 +3,38 @@
 Magpie M1A is a single-issue, in-order **32-bit RISC-V core** for embedded systems.
 It implements RV32IMC with Zba, Zbb, Zbs, Zicond, Zicsr and Zifencei. You can integrate
 the core through its native instruction and data ports, use the AXI4-Lite wrapper,
-or start with the [reference SoC](#system-integration).
+or start with the [reference SoC](#architecture).
+
+> **P1 development snapshot.** This revision includes the load bypass and arithmetic
+> changes. Formality, SpyGlass and SymbiYosys release sign-off are pending for this RTL.
+> Earlier sign-off reports apply to the v2.0 baseline.
 
 [CPU pipeline](#cpu-pipeline) · [Performance](#performance) · [Memory map](#memory-map) ·
 [Integration options](#top-level-modules) · [Getting started](#getting-started)
 
+## Architecture
+
+**Reference SoC** — The CPU and the JTAG Debug Module share an AXI4 crossbar.
+The optional shadow core checks the main core without adding a second stream of bus requests.
+
+![M1A reference SoC with CPU instruction and data paths, JTAG system-bus access, AXI4 crossbar, memories, interrupt controllers, APB4 peripherals and optional lockstep and flash](docs/images/soc.svg)
+
+The [reference SoC](soc/rtl/magpie_soc_top.v) connects three initiators to the AXI4 crossbar.
+Two carry CPU instruction and data traffic. The third lets the JTAG Debug Module access
+the system bus (SBA). The crossbar routes transactions to ROM, SRAM, CLINT, PLIC and
+the APB4 bridge. Enabling execute-in-place adds a sixth target for QSPI flash.
+
+**Memory paths** — With `MEM_FASTPATH=1`, local ROM and SRAM requests bypass the
+AXI bridge. Peripheral transactions still use the crossbar.
+
+![CPU memory routing through the optional local path or the AXI4 crossbar](docs/images/memory.svg)
+
 ## CPU pipeline
 
-![Three-stage M1A pipeline with a fetch queue, branch redirect, ALU forwarding and separate instruction and data ports](docs/images/blockdiagram.svg)
+**Three stages** — Fetch, execute and write back overlap. The execution stage resolves
+branches and can forward an arithmetic result to the next instruction.
+
+![Three-stage M1A pipeline with a fetch queue, branch redirect and ALU forwarding](docs/images/blockdiagram.svg)
 
 The [core](rtl/core.v) issues up to one instruction per cycle. Fetch runs ahead of
 execution so the next instruction can already be in the queue when the execute stage is ready.
@@ -21,27 +45,22 @@ execution so the next instruction can already be in the queue when the execute s
 | **X · Execute** | The core reads operands, forwards available results, executes arithmetic and resolves branches. It redirects fetch on a misprediction, checks traps and issues load or store requests. |
 | **W · Write back** | The core accepts memory responses and multiply results, updates the register file and reports the retired instruction for verification. |
 
-For example, an `ADD` can forward its result to the next instruction. With single-cycle
-memory, a consumer immediately following a load or multiply waits one cycle for its result.
+A returning load can feed a following `BEQ`, `BNE` or store data operand directly.
+Other immediate load dependencies and uses of a multiply result incur a one-cycle stall with single-cycle memory.
 
 ## Performance
 
-The v2.0 core measured **2.951 CoreMark/MHz** with `-O2` and **3.199** with the Ibex compiler flags.
-The 500 MHz figure comes from SoC synthesis.
+Four-iteration CoreMark simulations with one-cycle synchronous memory returned
+CRC `0x9f95` for both builds. These short runs estimate throughput for regression testing.
 
-| Index | Magpie_M1A v2.0 | Conditions |
-| --- | --- | --- |
-| CoreMark/MHz | **2.951** (`-O2`) / **3.199** (Ibex flag set) | core with a 1-cycle synchronous memory model, CRC-validated |
-| Frequency | **500 MHz** @ 28 nm | SoC with DCLS and fast path, DC synthesis WNS = 0 at 2.0 ns, LVT+SVT (LVT ≤ 10 %), SS 0.81 V −40 °C + 5 % derate <sup>1</sup> |
-| CoreMark @ 500 MHz | ≈ **1,475** | 2.951 CoreMark/MHz × 500 MHz (derived) |
-| Core area | ≈ **64.3 kGE** (`cpu_m1_top`), ≈ **112.9 kGE** (`cpu_m1_dcls_top`, LOCKSTEP=1) | DC synthesis, 28 nm SVT, SS 0.81 V 125 °C; NAND2 equivalent, no memories <sup>1</sup> |
-| SoC area | ≈ 798 kGE incl. 144 KB memory macros (all features, 500 MHz) | same as Frequency <sup>1</sup> |
-| Sign-off | Formality + SpyGlass + SymbiYosys: **PASS** | reports in [`docs/html/reports/`](docs/html/reports) <sup>2</sup> |
+| Compiler options | v2.0 ticks | P1 ticks | P1 CoreMark/MHz | Gain |
+| --- | ---: | ---: | ---: | ---: |
+| `-O2` | 1,355,638 | 1,299,499 | 3.078 | 4.32% |
+| Ibex flag set | 1,250,418 | 1,192,339 | 3.355 | 4.87% |
 
-1. The figures are synthesis estimates. Post-route sign-off remains open for v2.0. Exact
-   conditions are in the CPU and SoC datasheets, section 9.
-2. Delivery sign-off for the v2.0 baseline covers Formality RTL→netlist equivalence, SpyGlass
-   lint + clock/reset, SymbiYosys property proofs (core properties bounded, depth 20).
+At the same 28 nm SVT synthesis corner, estimated core area fell from 62.2 to
+61.2 kGE. The P1 core still misses the 2 ns target by 0.269 ns on the worst I/O path.
+The 500 MHz SoC estimate in the v2.0 reports applies to a different build.
 
 ## Supported Instruction Sets
 
@@ -58,14 +77,7 @@ The 500 MHz figure comes from SoC synthesis.
 | Privilege | M-mode | Machine mode with `WFI`, clock-gate output `core_wfi` and optional NMI |
 | Debug | ✔ | RISC-V debug: JTAG DTM + Debug Module, 4 triggers |
 
-## System integration
-
-![M1A reference SoC with CPU instruction and data paths, JTAG system-bus access, AXI4 crossbar, memories, interrupt controllers, APB4 peripherals and optional lockstep and flash](docs/images/soc.svg)
-
-The [reference SoC](soc/rtl/magpie_soc_top.v) connects three initiators to the AXI4 crossbar.
-Two carry CPU instruction and data traffic. The third lets the JTAG Debug Module access
-the system bus (SBA). The crossbar routes transactions to ROM, SRAM, CLINT, PLIC and
-the APB4 bridge. Enabling execute-in-place adds a sixth target for QSPI flash.
+## Memory and integration options
 
 | Option | Configuration | Effect |
 | --- | --- | --- |
@@ -111,39 +123,47 @@ Open the HTML documents locally in a browser.
 | Software manual (BSP / HAL) | [`sw/docs/magpie_sw_manual.html`](sw/docs/magpie_sw_manual.html) |
 | Architecture decisions | [`docs/html/adr/`](docs/html/adr) |
 | Verification and sign-off reports | [`docs/html/reports/`](docs/html/reports) |
-| IP-XACT | [`ipxact/index.html`](ipxact/index.html) |
+| IP-XACT | [`release/ipxact/index.html`](release/ipxact/index.html) |
 
 ## Getting started
 
-From the repository root, check the CPU and SoC with Python 3 and Verilator.
+With FuseSoC, PyYAML and Verilator on your path, run from the project root.
 
 ```bash
-python3 tools/check_verilator.py
+fusesoc --cores-root . run --target=lint wisilicon:m1a:top
+fusesoc --cores-root . run --target=lint_fast wisilicon:m1a:soc
+python3 tools/check_fusesoc.py
 ```
 
-For simulation, install Synopsys VCS, the RISC-V GCC toolchain and Spike.
-Create `tech/process.cfg` from [the template](tech/process.cfg.example) and
-set the paths for your installation before loading the environment.
+The checker compares six FuseSoC targets against the source lists used by
+the existing flows. See [CPU](rtl/m1a_core.core), [wrappers](rtl/m1a_top.core),
+[platform](ip/magpie_platform.core) and [SoC](magpie_m1a_soc.core) for the manifests.
+
+For RTL simulation, install VCS, RISC-V GCC, Spike and Python 3.12.
+Set `ARCH_TEST` to a riscv-arch-test checkout at revision
+`a3b7f0c2cf89652b8a0cba3146890c512ff8ba44` for the architecture regression.
+For technology-specific runs, create `flow/asic/tech/process.cfg` from
+[the template](flow/asic/tech/process.cfg.example) and fill in your site values.
 
 ```bash
 source flow/lib/env.sh
-bash dv/scripts/build_lockstep.sh "$PWD/build/lockstep"
-python3.12 dv/scripts/run_lockstep.py "$PWD/build/lockstep"
-bash soc/dv/run_soc_tests.sh
+make -C dv/cpu/regress all
+bash dv/soc/run_soc_tests.sh
+bash sw/sim/run_examples.sh
 ```
 
 ## Repository layout
 
-```
-rtl/        CPU core RTL (+ rtl/soc: CLINT, DM/DTM used by the SoC)
-ip/         bus (axi_xbar, axi2apb), periph (apb_*, xip_qspi), sys (soc_mem), common (regtool)
-soc/        reference SoC RTL, firmware tests, testbench
-sw/         BSP, HAL drivers, examples, software manual
-dv/         CPU testbenches, lockstep / arch-test / riscv-dv regressions
-formal/     SymbiYosys property proofs
-fpga/       PYNQ-Z2 FPGA flow (source only)
-docs/html/  datasheets, ADRs, reports (HTML); docs/images: block diagrams
-ipxact/     IP-XACT descriptions
+```text
+rtl/       CPU, DCLS and bus adapters
+ip/        Shared IP, buses, peripherals and memory
+soc/       Reference SoC RTL, configuration and legacy wrappers
+dv/        CPU and SoC verification, shared drivers, formal and performance
+sw/        BSP, HAL, examples, board support and verification firmware
+flow/      ASIC, FPGA, lint and tool environment
+tools/     Generation, checks and packaging
+docs/      Architecture diagrams, datasheets, errata and reports
+release/   IP-XACT component and design descriptions
 ```
 
 ## License

@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+# Copyright (c) 2026 WiSilicon. All rights reserved.
+# Magpie_M1A — see LICENSE for terms.
+[options]
+mode prove
+depth 1
+
+[engines]
+smtbmc z3
+
+[script]
+read_verilog -formal -sv -I ../../rtl ../../rtl/alu.v alu_assert_bind.sv
+prep -top alu
+
+[files]
+../../rtl/def.vh
+../../rtl/alu.v
+alu_assert_bind.sv

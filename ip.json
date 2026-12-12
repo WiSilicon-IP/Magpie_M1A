@@ -68,7 +68,7 @@
   },
   "rtl": {
     "filelist": "rtl/filelist.f",
-    "soc_dir": "rtl/soc",
+    "soc_dir": "soc/rtl",
     "core_filelist": "rtl/core.f"
   },
   "reference_soc": {
@@ -111,7 +111,7 @@
   },
   "verification": {
     "authority": "spike-per-commit-lockstep",
-    "coverage_closure": "line/cond/toggle/branch/fsm/functional 100 % after written waivers (dv/cov)",
+    "coverage_closure": "line/cond/toggle/branch/fsm/functional 100 % after written waivers (dv/cpu/cov)",
     "legacy_directed": "60 PASS, 29 not applicable (bound to 4-stage internals), 0 FAIL",
     "soc_firmware": "17/17 (behavioural, macro-model, DCLS + fast path)",
     "dcls_fault_injection": "30 runs, 0 undetected",

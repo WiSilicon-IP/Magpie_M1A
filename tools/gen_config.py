@@ -93,7 +93,7 @@ def check(c, dest):
     if dict(rtl.module(c['soc']['rtl'],c['soc']['top'])[0]) != c['cpu']['parameters']: raise ValueError('SoC parameters differ')
     text=(ROOT/c['soc']['rtl']).read_text(); clean=re.sub(r'/\*.*?\*/|//[^\n]*','',text,flags=re.S)
     lp=re.search(r'localparam\s+integer\s+NM\s*=\s*([^;]+);',clean).group(0)
-    found=dict(re.findall(r'(\w+)\s*=\s*(\d+)',lp))
+    found=dict(re.findall(r'(\w+)\s*=\s*([^,;]+)',lp))
     if found != c['soc']['localparams']: raise ValueError('SoC local parameters differ')
     allfiles=flatten(c['soc']['filelist'])
     if allfiles != c['soc']['source_files']: raise ValueError('SoC source list differs')
@@ -138,15 +138,15 @@ def check(c, dest):
             if value != vals[checks[name]]: raise ValueError('BSP mismatch '+name)
             known[name]=value
     if set(checks)-set(known): raise ValueError('missing BSP definitions '+str(set(checks)-set(known)))
-    verilator=Path.home()/'tools/src/verilator/bin/verilator'
+    verilator=shutil.which('verilator') or Path.home()/'tools/src/verilator/bin/verilator'
     with tempfile.TemporaryDirectory() as tmp:
         wrapper=Path(tmp)/'wrapper.v'; wrapper.write_text('`include "magpie_soc_config.vh"\nmodule wrapper; endmodule\n')
         subprocess.check_call([str(verilator),'--lint-only','-I'+str(dest.resolve()),str(wrapper)])
     print('Configuration, BSP, RTL, filelists and Verilator checks passed')
 
 def main():
-    ap=argparse.ArgumentParser(); ap.add_argument('--config',default='config/magpie_soc.json'); ap.add_argument('--out',default='build/config'); ap.add_argument('--check',action='store_true'); ap.add_argument('--write-generated',action='store_true'); args=ap.parse_args()
+    ap=argparse.ArgumentParser(); ap.add_argument('--config',default='soc/config/magpie_soc.json'); ap.add_argument('--out',default='build/config'); ap.add_argument('--check',action='store_true'); ap.add_argument('--write-generated',action='store_true'); args=ap.parse_args()
     c=rtl.load_config(args.config); dest=Path(args.out); output(c,dest)
-    if args.write_generated: output(c,ROOT/'config/generated')
+    if args.write_generated: output(c,ROOT/'soc/config/generated')
     if args.check: check(c,dest)
 if __name__ == '__main__': main()

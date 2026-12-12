@@ -11,7 +11,7 @@
 // instruction (len32). A 32-bit branch starting in slot 1 crosses into the next word
 // ("span"): fetch then reads that word too before going to the target.
 //
-// Entry: { valid, tag, slot, len32, target[31:1], counter[1:0] }; index = PC[IDX+1:2].
+// Entry: { valid, tag, slot, len32, target[31:1], counter[1:0] }; direct mapped.
 // Read (combinational): hit -> predict taken when counter[1] = 1.
 // Write (synchronous, registered MEM-stage update, same port as bp.v plus len32):
 //   same word and same slot -> counter saturates up / down, target / len32 rewritten
@@ -56,7 +56,12 @@ module bp_fa #(
     reg [31:1]    target [0:ENTRIES-1];
     reg [1:0]     cnt    [0:ENTRIES-1];
 
-    wire [IDX_BITS-1:0] rd_idx = rd_word[2 +: IDX_BITS];
+    // Fold higher PC bits into the word index to reduce conflicts between
+    // nearby loops. The full tag still distinguishes every colliding word.
+    function automatic [IDX_BITS-1:0] index_of(input [31:2] word_pc);
+        index_of = word_pc[2 +: IDX_BITS] ^ word_pc[8 +: IDX_BITS];
+    endfunction
+    wire [IDX_BITS-1:0] rd_idx = index_of(rd_word);
     wire [TW-1:0]       rd_tag = rd_word[TAG_LSB +: TW];
     wire                rd_hit = valid[rd_idx] && (tag[rd_idx] == rd_tag);
 
@@ -85,7 +90,7 @@ module bp_fa #(
     assign rd_target = target[rd_idx];
 `endif
 
-    wire [IDX_BITS-1:0] wr_idx = upd_pc[2 +: IDX_BITS];
+    wire [IDX_BITS-1:0] wr_idx = index_of(upd_pc[31:2]);
     wire [TW-1:0]       wr_tag = upd_pc[TAG_LSB +: TW];
     wire                wr_hit = valid[wr_idx] && (tag[wr_idx] == wr_tag) && (slot[wr_idx] == upd_pc[1]);
     wire                wr_en  = upd_valid && (wr_hit || upd_taken);

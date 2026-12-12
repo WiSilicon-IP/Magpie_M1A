@@ -1,7 +1,7 @@
 #!/usr/bin/env python3.12
 """m1a3 lockstep regression: the M1A random + directed Spike lockstep set on the m1a3 core.
 
-Reuses dv/regress/run_regression.py lockstep() (same generator, Spike, comparison) with REGRESS_WORK
+Reuses dv/cpu/regress/run_regression.py lockstep() (same generator, Spike, comparison) with REGRESS_WORK
 pointing at a work dir that holds the m1a3 simv (build_lockstep.sh). Writes <work>/results.json in the
 leanflow test_results format.
   run_lockstep.py <work> [--seeds N] [--jobs J]
@@ -26,11 +26,11 @@ def main():
     work = Path(a.work).resolve()
     os.environ['REGRESS_WORK'] = str(work)
     os.environ.setdefault('REGRESS_REPORT', str(work / 'report'))
-    sys.path.insert(0, str(ROOT / 'dv' / 'regress'))
+    sys.path.insert(0, str(ROOT / 'dv/cpu/regress'))
     import run_regression as rr  # noqa: E402
     jobs = [(f'random_{s}', dict(seed=s)) for s in range(20260607, 20260607 + a.seeds)]
-    jobs += [(n, dict(source=ROOT / 'dv' / 'tests' / f'{n}.S'))
-             for n in ('smoke_directed', 'fence_directed', 'wfi_directed', 'smc_directed')]
+    jobs += [(n, dict(source=ROOT / 'dv/cpu/tests' / f'{n}.S'))
+             for n in ('smoke_directed', 'load_bypass_directed', 'fence_directed', 'wfi_directed', 'smc_directed')]
     with ThreadPoolExecutor(a.jobs) as ex:
         rows = list(ex.map(lambda j: rr.lockstep(j[0], **j[1]), jobs))
     tests = [{'test': r['test'], 'status': r['status'], 'rc': 0 if r['status'] == 'PASS' else 1,
@@ -38,8 +38,6 @@ def main():
               'detail': str(r.get('detail', ''))[:300],
               'log': str(Path('lockstep') / r['test'] / 'sim.log')} for r in rows]
     if a.arch:
-        # flow/lib/env.sh points ARCH_TEST elsewhere; the pinned checkout used by the M1A lane is here
-        os.environ['ARCH_TEST'] = os.path.expanduser('~/project/tools/src/riscv-arch-test')
         for r in rr.arch():
             tests.append({'test': 'arch/' + r['test'], 'status': r['status'], 'rc': 0 if r['status'] == 'PASS' else 1,
                           'detail': str(r.get('detail', ''))[:300], 'log': 'arch/' + r['test']})

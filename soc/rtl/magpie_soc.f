@@ -4,9 +4,9 @@
 // Magpie_M1A v2 SoC filelist (paths relative to repo root; use with -f after cd to root or via sed)
 -f rtl/filelist.f
 rtl/axil_bridge.v
-rtl/soc/clint.v
-rtl/soc/dm.v
-rtl/soc/dtm.v
+soc/rtl/clint.v
+soc/rtl/dm.v
+soc/rtl/dtm.v
 ip/bus/axi_xbar/rtl/axi_xbar_decerr.v
 ip/bus/axi_xbar/rtl/axi_xbar.v
 ip/bus/axi2apb/rtl/axi2apb.v

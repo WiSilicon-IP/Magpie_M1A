@@ -1,67 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 524" font-family="DejaVu Sans,Arial,sans-serif" role="img" aria-labelledby="title"><title id="title">M1A core pipeline</title>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="340" viewBox="0 0 1060 340" version="1.1" font-family="Georgia, Times New Roman, Noto Serif CJK TC, serif" role="img" aria-labelledby="title">
+<title id="title">M1A — F / X / W 三級單發射管線</title>
 <defs>
-<marker id="m142E48" markerWidth="5" markerHeight="5" refX="4.5" refY="2.5" orient="auto"><path d="M0 0 L5 2.5 L0 5 Z" fill="#142E48"/></marker>
-<marker id="m195BB1" markerWidth="5" markerHeight="5" refX="4.5" refY="2.5" orient="auto"><path d="M0 0 L5 2.5 L0 5 Z" fill="#195BB1"/></marker>
-<marker id="m006F65" markerWidth="5" markerHeight="5" refX="4.5" refY="2.5" orient="auto"><path d="M0 0 L5 2.5 L0 5 Z" fill="#006F65"/></marker>
-<marker id="m6A45AA" markerWidth="5" markerHeight="5" refX="4.5" refY="2.5" orient="auto"><path d="M0 0 L5 2.5 L0 5 Z" fill="#6A45AA"/></marker>
+<marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9Z" fill="#8B8168"/></marker>
+<marker id="bus" markerWidth="10" markerHeight="10" refX="8" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9Z" fill="#3E8F49"/></marker>
 </defs>
-<rect x="0" y="0" width="1120" height="524" rx="18" fill="#F5F8FC" stroke="none" stroke-width="2"/>
-<rect x="26" y="22" width="51" height="37" rx="8" fill="#142E48" stroke="none" stroke-width="2"/>
-<text x="51" y="48" font-size="20" font-weight="700" text-anchor="middle" fill="white">01</text>
-<text x="94" y="49" font-size="26" font-weight="700" text-anchor="start" fill="#142E48">M1A core pipeline</text>
-<text x="1090" y="47" font-size="17" font-weight="400" text-anchor="end" fill="#425B70">RV32IMC   /   Single issue   /   In order</text>
-<path d="M550 141 V98 H175 V140" fill="none" stroke="#195BB1" stroke-width="3" stroke-linejoin="round" marker-end="url(#m195BB1)"/>
-<rect x="248" y="79" width="232" height="36" rx="0" fill="#F5F8FC" stroke="none" stroke-width="2"/>
-<text x="364" y="104" font-size="18" font-weight="700" text-anchor="middle" fill="#195BB1">Branch redirect</text>
-<path d="M943 141 V98 H672 V140" fill="none" stroke="#006F65" stroke-width="3" stroke-linejoin="round" marker-end="url(#m006F65)"/>
-<rect x="716" y="79" width="188" height="36" rx="0" fill="#F5F8FC" stroke="none" stroke-width="2"/>
-<text x="810" y="104" font-size="18" font-weight="700" text-anchor="middle" fill="#006F65">ALU bypass</text>
-<rect x="26" y="142" width="299" height="221" rx="12" fill="white" stroke="#C7D6E4" stroke-width="2"/>
-<rect x="26" y="142" width="299" height="57" rx="11" fill="#195BB1" stroke="none" stroke-width="2"/>
-<rect x="26" y="180" width="299" height="19" rx="0" fill="#195BB1" stroke="none" stroke-width="2"/>
-<rect x="40" y="152" width="37" height="37" rx="7" fill="white" stroke="none" stroke-width="2"/>
-<text x="58" y="178" font-size="21" font-weight="700" text-anchor="middle" fill="#195BB1">F</text>
-<text x="92" y="179" font-size="23" font-weight="700" text-anchor="start" fill="white">Fetch</text>
-<rect x="32" y="202" width="287" height="38" rx="6" fill="#F1F6FA" stroke="none" stroke-width="2"/>
-<text x="175.5" y="227" font-size="18" font-weight="400" text-anchor="middle" fill="#142E48">16-entry direct-mapped BTB</text>
-<text x="175.5" y="266" font-size="18" font-weight="400" text-anchor="middle" fill="#142E48">8-entry return stack</text>
-<rect x="32" y="280" width="287" height="38" rx="6" fill="#F1F6FA" stroke="none" stroke-width="2"/>
-<text x="175.5" y="305" font-size="18" font-weight="400" text-anchor="middle" fill="#142E48">4-word fetch queue</text>
-<text x="175.5" y="344" font-size="18" font-weight="400" text-anchor="middle" fill="#142E48">Align + expand RV32C</text>
-<rect x="377" y="142" width="366" height="221" rx="12" fill="white" stroke="#C7D6E4" stroke-width="2"/>
-<rect x="377" y="142" width="366" height="57" rx="11" fill="#142E48" stroke="none" stroke-width="2"/>
-<rect x="377" y="180" width="366" height="19" rx="0" fill="#142E48" stroke="none" stroke-width="2"/>
-<rect x="391" y="152" width="37" height="37" rx="7" fill="white" stroke="none" stroke-width="2"/>
-<text x="409" y="178" font-size="21" font-weight="700" text-anchor="middle" fill="#142E48">X</text>
-<text x="443" y="179" font-size="23" font-weight="700" text-anchor="start" fill="white">Execute</text>
-<rect x="383" y="202" width="354" height="38" rx="6" fill="#F1F6FA" stroke="none" stroke-width="2"/>
-<text x="560.0" y="227" font-size="18" font-weight="400" text-anchor="middle" fill="#142E48">Decode + register read</text>
-<text x="560.0" y="266" font-size="18" font-weight="400" text-anchor="middle" fill="#142E48">ALU / bit manipulation / MUL / DIV</text>
-<rect x="383" y="280" width="354" height="38" rx="6" fill="#F1F6FA" stroke="none" stroke-width="2"/>
-<text x="560.0" y="305" font-size="18" font-weight="400" text-anchor="middle" fill="#142E48">Branches / CSRs / traps</text>
-<text x="560.0" y="344" font-size="18" font-weight="400" text-anchor="middle" fill="#142E48">Load and store requests</text>
-<rect x="795" y="142" width="299" height="221" rx="12" fill="white" stroke="#C7D6E4" stroke-width="2"/>
-<rect x="795" y="142" width="299" height="57" rx="11" fill="#006F65" stroke="none" stroke-width="2"/>
-<rect x="795" y="180" width="299" height="19" rx="0" fill="#006F65" stroke="none" stroke-width="2"/>
-<rect x="809" y="152" width="37" height="37" rx="7" fill="white" stroke="none" stroke-width="2"/>
-<text x="827" y="178" font-size="21" font-weight="700" text-anchor="middle" fill="#006F65">W</text>
-<text x="861" y="179" font-size="23" font-weight="700" text-anchor="start" fill="white">Write back</text>
-<rect x="801" y="202" width="287" height="38" rx="6" fill="#F1F6FA" stroke="none" stroke-width="2"/>
-<text x="944.5" y="227" font-size="18" font-weight="400" text-anchor="middle" fill="#142E48">Memory response</text>
-<text x="944.5" y="266" font-size="18" font-weight="400" text-anchor="middle" fill="#142E48">Multiply result</text>
-<rect x="801" y="280" width="287" height="38" rx="6" fill="#F1F6FA" stroke="none" stroke-width="2"/>
-<text x="944.5" y="305" font-size="18" font-weight="400" text-anchor="middle" fill="#142E48">Register write</text>
-<text x="944.5" y="344" font-size="18" font-weight="400" text-anchor="middle" fill="#142E48">Commit trace</text>
-<path d="M326 249 H374" fill="none" stroke="#142E48" stroke-width="3" stroke-linejoin="round" marker-end="url(#m142E48)"/>
-<path d="M744 249 H792" fill="none" stroke="#142E48" stroke-width="3" stroke-linejoin="round" marker-end="url(#m142E48)"/>
-<path d="M148 364 V406" fill="none" stroke="#195BB1" stroke-width="3" stroke-linejoin="round" marker-end="url(#m195BB1)"/>
-<path d="M202 408 V366" fill="none" stroke="#195BB1" stroke-width="3" stroke-linejoin="round" marker-end="url(#m195BB1)"/>
-<path d="M560 364 V406" fill="none" stroke="#142E48" stroke-width="3" stroke-linejoin="round" marker-end="url(#m142E48)"/>
-<path d="M944 408 V365" fill="none" stroke="#006F65" stroke-width="3" stroke-linejoin="round" marker-end="url(#m006F65)"/>
-<rect x="26" y="409" width="299" height="86" rx="12" fill="white" stroke="#C7D6E4" stroke-width="2"/>
-<text x="175.5" y="449.0" font-size="21" font-weight="700" text-anchor="middle" fill="#195BB1">Instruction port</text>
-<text x="175.5" y="475.0" font-size="17" font-weight="400" text-anchor="middle" fill="#425B70">32-bit fetch words</text>
-<rect x="377" y="409" width="717" height="86" rx="12" fill="white" stroke="#C7D6E4" stroke-width="2"/>
-<text x="735.5" y="449.0" font-size="21" font-weight="700" text-anchor="middle" fill="#142E48">Data port</text>
-<text x="735.5" y="475.0" font-size="17" font-weight="400" text-anchor="middle" fill="#425B70">Load or store request in X, ordered response in W</text>
+<rect width="1060" height="340" rx="10" fill="#FFFDF8"/>
+<rect x="28" y="91" width="263" height="133" rx="8" fill="#E4F1EE" stroke="#1F8A7D" stroke-width="1.6"/>
+<text x="159.5" y="129.5" font-size="18" fill="#146F64" font-weight="700" text-anchor="middle">FETCH · 取指（F）</text>
+<text x="159.5" y="153.5" font-size="15" fill="#5B5342" font-weight="400" text-anchor="middle">BTB + RAS 分支預測</text>
+<text x="159.5" y="174.5" font-size="15" fill="#5B5342" font-weight="400" text-anchor="middle">4 × 32-bit 取指佇列</text>
+<text x="159.5" y="195.5" font-size="15" fill="#5B5342" font-weight="400" text-anchor="middle">指令對齊 / RV32C 展開</text>
+<rect x="343" y="50" width="374" height="215" rx="8" fill="#E7ECF6" stroke="#3A5BA8" stroke-width="1.6"/>
+<text x="530" y="81" font-size="18" fill="#324F94" font-weight="700" text-anchor="middle">EXECUTE · 執行（X）</text>
+<rect x="360" y="96" width="340" height="33" rx="5" fill="#FAF6EA" stroke="#C2AE7E" stroke-width="0.9"/>
+<text x="530" y="119" font-size="15" fill="#2E2A22" font-weight="400" text-anchor="middle">Decode · 暫存器讀取 / 轉送</text>
+<rect x="360" y="136" width="340" height="33" rx="5" fill="#FAF6EA" stroke="#C2AE7E" stroke-width="0.9"/>
+<text x="530" y="159" font-size="15" fill="#2E2A22" font-weight="400" text-anchor="middle">ALU / BMU / MUL / DIV</text>
+<rect x="360" y="176" width="340" height="33" rx="5" fill="#FAF6EA" stroke="#C2AE7E" stroke-width="0.9"/>
+<text x="530" y="199" font-size="15" fill="#2E2A22" font-weight="400" text-anchor="middle">分支判定 / CSR / 例外處理</text>
+<rect x="360" y="216" width="340" height="33" rx="5" fill="#FAF6EA" stroke="#C2AE7E" stroke-width="0.9"/>
+<text x="530" y="239" font-size="15" fill="#2E2A22" font-weight="400" text-anchor="middle">LSU · 位址計算 / 送出讀寫請求</text>
+<rect x="769" y="91" width="263" height="133" rx="8" fill="#F7EFDD" stroke="#B9791E" stroke-width="1.6"/>
+<text x="900.5" y="129.5" font-size="18" fill="#9C5E0E" font-weight="700" text-anchor="middle">WRITEBACK · 寫回（W）</text>
+<text x="900.5" y="153.5" font-size="15" fill="#5B5342" font-weight="400" text-anchor="middle">記憶體回應 / 乘法結果</text>
+<text x="900.5" y="174.5" font-size="15" fill="#5B5342" font-weight="400" text-anchor="middle">暫存器寫回</text>
+<text x="900.5" y="195.5" font-size="15" fill="#5B5342" font-weight="400" text-anchor="middle">依序提交 · Commit trace</text>
+<path d="M291 157 H341" stroke="#8B8168" stroke-width="1.65" fill="none" marker-end="url(#arrow)"/>
+<path d="M717 157 H767" stroke="#8B8168" stroke-width="1.65" fill="none" marker-end="url(#arrow)"/>
+<path d="M463 50 V27 H159 V89" stroke="#8B8168" stroke-width="1.65" fill="none" marker-end="url(#arrow)"/>
+<text x="307" y="19" font-size="14" fill="#5B5342" font-weight="400" text-anchor="middle">Branch redirect · 分支重導</text>
+<path d="M900 224 V285 H604 V267" stroke="#8B8168" stroke-width="1.65" fill="none" marker-end="url(#arrow)"/>
+<text x="752" y="306" font-size="14" fill="#5B5342" font-weight="400" text-anchor="middle">Forwarding · ALU 結果轉送</text>
+<text x="281" y="303" font-size="15" fill="#5B5342" font-weight="600" text-anchor="middle">單發射、依序執行  ·  每週期最多發射一條指令</text>
 </svg>

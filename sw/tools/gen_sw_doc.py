@@ -7,7 +7,7 @@
 Hand-written chapters come from sw/docs/src/guide.html (a fragment with the
 markers <!--EXAMPLES--> and <!--API-->). The example table is generated from
 each sw/examples/*/main.c header comment plus the latest simulation summary
-(flow/jobs/sw-sim/summary.json); the API reference is generated from the
+(build/jobs/sw-sim/summary.json); the API reference is generated from the
 comments in sw/bsp/include/bsp.h and sw/hal/include/hal_*.h.
 
 usage: python3 sw/tools/gen_sw_doc.py [--summary PATH] [--out PATH]
@@ -167,14 +167,14 @@ def examples_table(summary):
                     f"{html.escape(desc)}</td><td>{result}</td><td>{uart}</td></tr>")
     npass = sum(1 for r in summary if r["result"] == "PASS")
     head = (f"<p>最近一次 SoC VCS 模擬：<b>{npass}/{len(summary)} PASS</b>（<code>sw/sim/run_examples.sh</code>，"
-            "結果 <code>flow/jobs/sw-sim/summary.json</code>、<code>report.html</code>）。</p>")
+            "結果 <code>build/jobs/sw-sim/summary.json</code>、<code>report.html</code>）。</p>")
     return head + ('<div class="tw"><table><tr><th>範例</th><th>內容</th><th>模擬結果</th><th>UART 輸出</th></tr>'
                    + "".join(rows) + "</table></div>")
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--summary", default=str(ROOT / "flow/jobs/sw-sim/summary.json"))
+    ap.add_argument("--summary", default=str(ROOT / "build/jobs/sw-sim/summary.json"))
     ap.add_argument("--out", default=str(SW / "docs/magpie_sw_manual.html"))
     a = ap.parse_args()
     summary = json.loads(Path(a.summary).read_text()) if Path(a.summary).exists() else []

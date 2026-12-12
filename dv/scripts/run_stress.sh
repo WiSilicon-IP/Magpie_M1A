@@ -17,11 +17,11 @@ python3.12 dv/scripts/run_lockstep.py "$W/ls" --jobs 2 > "$W/ls.txt" 2>&1; rc1=$
 # riscv-dv set: build through run_riscvdv.sh with 0 seeds, then wrap and run the campaign
 mkdir -p "$W/rv/rvdv"
 export RISCVDV_SOURCE=${RISCVDV_SOURCE_M1A:-$HOME/project/tools/src/riscv-dv} RISCVDV_WORK=$W/rv/rvdv RISCVDV_REPORT=$W/rv/rvdv_report
-python3.12 dv/regress/riscvdv/setup.py > "$W/rv_setup.log" 2>&1
-( vcs -full64 -sverilog -q -timescale=1ns/1ns -f rtl/core.f dv/tb_m1a3_riscvdv.sv -top tb_m1a3_riscvdv \
+python3.12 dv/cpu/regress/riscvdv/setup.py > "$W/rv_setup.log" 2>&1
+( vcs -full64 -sverilog -q -timescale=1ns/1ns -f rtl/core.f dv/cpu/tb_m1a3_riscvdv.sv -top tb_m1a3_riscvdv \
     -Mdir="$W/rv/rvdv/csrc" -o "$W/rv/rvdv/simv.real" -l "$W/rv_build.log" ) || exit 2
 wrap "$W/rv/rvdv/simv.real" "$W/rv/rvdv/simv"
-python3.12 dv/regress/riscvdv/campaign.py --seeds "$RS" --jobs 2 --start-seed 2026091001 --all-seeds > "$W/rv.txt" 2>&1; rc2=$?
+python3.12 dv/cpu/regress/riscvdv/campaign.py --seeds "$RS" --jobs 2 --start-seed 2026091001 --all-seeds > "$W/rv.txt" 2>&1; rc2=$?
 tail -1 "$W/ls.txt"
 python3.12 -c "import json;d=json.load(open('$W/rv/rvdv_report/summary.json'));print('riscvdv stress',d['status'],'matched',d['total_matched_retired'],'div',d['divergences'],'errors',d['errors'],'seeds',len(d['seeds']))"
 exit $(( rc1 || rc2 ))

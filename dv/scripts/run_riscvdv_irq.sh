@@ -32,13 +32,13 @@ source "$ROOT/flow/lib/env.sh"
 export RISCVDV_SOURCE=${RISCVDV_SOURCE_M1A:-$HOME/project/tools/src/riscv-dv}
 
 cd "$RISCVDV_WORK"
-RISCVDV_FLOW=$ROOT/dv/regress/riscvdv
+RISCVDV_FLOW=$ROOT/dv/cpu/regress/riscvdv
 python3.12 "$RISCVDV_FLOW/setup.py" > setup.log 2>&1
 # VCS runs in the work directory. Rebase the m1a3-relative filelist for that cwd.
 sed -e "s|^+incdir+rtl$|+incdir+$ROOT/rtl|" \
     -e "s|^rtl/|$ROOT/rtl/|" "$ROOT/rtl/core.f" > rtl.f
 vcs -full64 -sverilog -q -timescale=1ns/1ns -f rtl.f \
-    "$ROOT/dv/tb_m1a3_riscvdv_irq.sv" -top tb_m1a3_riscvdv_irq \
+    "$ROOT/dv/cpu/tb_m1a3_riscvdv_irq.sv" -top tb_m1a3_riscvdv_irq \
     -o simv_irq > build.log 2>&1
 
 rc=0

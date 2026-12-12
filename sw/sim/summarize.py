@@ -49,7 +49,7 @@ cells = "".join(
     "td,th{border:1px solid #bbb;padding:4px 8px;vertical-align:top}pre{margin:0}"
     ".ok td:nth-child(2){color:#070}.ng td:nth-child(2){color:#b00;font-weight:bold}</style>"
     f"<h1>範例程式 SoC VCS 模擬結果：{npass}/{len(rows)} PASS</h1>"
-    "<p>指令：<code>sw/sim/run_examples.sh</code>（SoC v1 testbench soc/dv/tb_magpie_soc.sv，100 MHz）</p>"
+    "<p>指令：<code>sw/sim/run_examples.sh</code>（SoC v1 testbench dv/soc/tb_magpie_soc.sv，100 MHz）</p>"
     "<table><tr><th>範例</th><th>結果</th><th>cycles</th><th>大小</th><th>同步例外數</th><th>UART 輸出</th><th>細節</th></tr>"
     + cells + "</table></html>\n")
 for r in rows:

@@ -12,7 +12,7 @@ for T in ${*:-soc_sec dtm_auth}; do
   B=$ROOT/build/lint/$T; rm -rf "$B"; mkdir -p "$B"
   case $T in
     soc_sec)  sed "s#^#$ROOT/#" ip/sys/soc_sec/rtl/soc_sec.f > "$B/files.f"; TOP=soc_sec; PAR="" ;;
-    dtm_auth) printf "%s\n" "$ROOT/rtl/soc/dm.v" "$ROOT/rtl/soc/dtm.v" > "$B/files.f"; TOP=dtm
+    dtm_auth) printf "%s\n" "$ROOT/soc/rtl/dm.v" "$ROOT/soc/rtl/dtm.v" > "$B/files.f"; TOP=dtm
               PAR="set_option param {dtm.AUTH=1}" ;;
     *) echo "unknown $T"; rc=1; continue ;;
   esac

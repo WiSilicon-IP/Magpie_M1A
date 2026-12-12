@@ -3,12 +3,12 @@
 # Copyright (c) 2026 WiSilicon. All rights reserved.
 # Magpie_M1A — see LICENSE for terms.
 # Third-party IP leak check.
-#   tools/check_ip_leak.sh            dev mode: scan files outside testbench/ (internal-only area)
-#   tools/check_ip_leak.sh --release  release mode: testbench/ must not be present at all, scan everything
+#   tools/check_ip_leak.sh            dev mode: scan files outside dv/ip/ (internal-only area)
+#   tools/check_ip_leak.sh --release  release mode: dv/ip/ must not be present at all, scan everything
 # Run from the root of a git checkout (scans tracked files) or of an exported package (no git, or
 # nested inside another checkout: walks the directory). Fails if no file was scanned.
-# testbench/ is internal: it names and wraps proprietary reference IP (a9soc / ARM). The GitHub release
-# is cut from a whitelist export that never contains testbench/.
+# dv/ip/ is internal: it names and wraps proprietary reference IP (a9soc / ARM). The GitHub release
+# is cut from a whitelist export that never contains dv/ip/.
 pat='a9soc|SYNOPSYS, INC|Synopsys, Inc|ARM Limited|OnlyOne Corporation|GISChip|DesignWare|Proprietary and Confidential|Cadence Design Systems'
 mode=${1:-dev}; rc=0
 top=$(git rev-parse --show-toplevel 2>/dev/null || true)
@@ -18,10 +18,10 @@ else
   src="walk"; list() { find . -type f ! -path './.git/*' | sed 's|^\./||' | sort; }
 fi
 if [ "$mode" = "--release" ]; then
-  t=$(list | grep '^testbench/' | head -5); [ -n "$t" ] && { echo "RELEASE CHECK FAILED: testbench/ is present (internal only)"; rc=1; }
+  t=$(list | grep '^dv/ip/' | head -5); [ -n "$t" ] && { echo "RELEASE CHECK FAILED: dv/ip/ is present (internal only)"; rc=1; }
   files=$(list)
 else
-  files=$(list | grep -v '^testbench/')
+  files=$(list | grep -v '^dv/ip/')
 fi
 files=$(printf '%s\n' "$files" | grep -vE '^(tools/(check_ip_leak.sh|check_datasheet.py)|release/header_template.txt)$' | sed '/^$/d')
 n=$(printf '%s\n' "$files" | sed '/^$/d' | wc -l)

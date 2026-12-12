@@ -4,7 +4,7 @@
 # Magpie_M1A — see LICENSE for terms.
 # run_dc.sh [period_ns] [--stub] -- DC trial synthesis of soc_mem_t28
 #   (SRAM 128 KB = 4 x SRAM_BANK, ROM 16 KB = 1 x ROM_4K). Links the macro .db
-#   (ssg0p81v125c) named in tech/process.cfg (outside the repo; override the
+#   (ssg0p81v125c) named in flow/asic/tech/process.cfg (outside the repo; override the
 #   location with $MAGPIE_MEM_ROOT) so area and timing include the macros;
 #   --stub uses empty stand-ins (syn/macro_stub.v) for a glue-only result.
 #   Output: build/syn/soc_mem/<cfg>/
@@ -12,7 +12,7 @@ set -euo pipefail
 PER=${1:-2.5}; STUB=0; [ "${2:-}" = "--stub" ] && STUB=1
 cd "$(dirname "$0")/../../../.."   # package root, script-relative
 source flow/lib/env.sh >/dev/null   # MAGPIE_ROOT + tech cfg (MEMORY_ROOT, LIB_*)
-set -a; . "$MAGPIE_ROOT/tech/process.cfg"; set +a   # macro / helper-cell names
+set -a; . "$MAGPIE_ROOT/flow/asic/tech/process.cfg"; set +a   # macro / helper-cell names
 ROOT=$MAGPIE_ROOT
 DB=$(ls "$LIB_NLDM"/*/"$LIB_SS".db "$LIB_NLDM"/"$LIB_SS".db 2>/dev/null | head -1 || true)
 IPD=$ROOT/ip/sys/soc_mem

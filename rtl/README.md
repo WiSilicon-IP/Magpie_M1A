@@ -1,16 +1,10 @@
-# rtl — synthesizable RTL
+# Magpie M1A v2.0 RTL
 
-The Magpie_M1A core and its reference SoC, in Verilog-2001 / SystemVerilog.
+The CPU uses a three-stage F/X/W pipeline. Use [m1a_core.core](m1a_core.core) for the core and [m1a_top.core](m1a_top.core) for native, DCLS and AXI-Lite wrappers. The compatible filelists [core.f](core.f) and [filelist.f](filelist.f) resolve from the repository root.
 
-- `filelist.f` — core compile order (top = `cpu_m1_top`).
-- Core units: `core`, `ifu`, `bp`, `ras`, `cdec` (IF); `idu`, `rfu`, `csr`, `trigger` (ID);
-  `alu`, `bmu`, `mul`, `div`, `lsu`, `forward`, `hazard` (EX); plus `pmp`, `dtcm`.
-- Tops: `cpu_m1_top` (native `valid/ready`), `cpu_m1_axil_top` (AXI4-Lite via `axil_bridge`).
-- `soc/` — reference SoC: `cpu_m1_soc_top`, `addr_decoder`, `clint`, `plic`, `uart`, `dm`, `dtm`,
-  boot ROM / SRAM / BRAM adapters, and FPGA/ASIC integration tops.
-
-Lint from the repository root:
+[SoC RTL](../soc/rtl) includes CLINT and debug. [Older wrappers](../soc/legacy) are retained for reference.
 
 ```bash
-verilator --lint-only -Wall -f rtl/filelist.f --top-module cpu_m1_top
+fusesoc --cores-root . run --target=lint wisilicon:m1a:top
+verilator --lint-only -Wno-fatal -f rtl/filelist.f --top-module cpu_m1_top
 ```

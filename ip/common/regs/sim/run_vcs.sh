@@ -20,8 +20,8 @@ for y in "$IPD"/regs/*.yaml "$IPD"/regs/*.json; do
     [ -f "$y" ] && "$PY" ip/common/regs/regtool.py "$y" >/dev/null
 done
 
-# shared APB BFM: from testbench/common when merged, else from lane/tbref
-BFM=testbench/common/apb_if.sv
+# shared APB BFM: from dv/ip/common when merged, else from lane/tbref
+BFM=dv/ip/common/apb_if.sv
 if [ ! -f "$BFM" ]; then
     git show lane/tbref:testbench/common/apb_if.sv > "$B/apb_if.sv"
     BFM=$B/apb_if.sv

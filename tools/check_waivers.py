@@ -9,7 +9,7 @@ import json
 import re
 from pathlib import Path
 
-SKIP = {'.git', 'flow', 'build', 'work', 'csrc'}
+SKIP = {'.git', 'build', 'work', 'csrc'}
 def owner(path):
     p = str(path)
     if p.startswith('ip/bus/'): return 'bus'
@@ -19,10 +19,10 @@ def owner(path):
 
 _JW = {}
 def json_waivers(root):
-    """Toggle/line waivers from dv/cov/waivers/*.json as matchers: module (file stem) + signal regex/list."""
+    """Toggle/line waivers from dv/cpu/cov/waivers/*.json as matchers: module (file stem) + signal regex/list."""
     if root in _JW: return _JW[root]
     out = []
-    for f in sorted((root / 'dv/cov/waivers').glob('*.json')):
+    for f in sorted((root / 'dv/cpu/cov/waivers').glob('*.json')):
         try: data = json.loads(f.read_text(encoding='utf-8'))
         except ValueError: continue
         if isinstance(data, list): data = {'waivers': data}   # bare-list waiver files
@@ -61,6 +61,7 @@ def audit(root):
         rows.append(dict(file=str(path), line=line, rule=str(rule), scope=str(scope), reason=reason, owner=str(reviewer or ''), lane=owner(path), verdict=verdict, details='; '.join(problems + warnings)))
     for f in sorted(root.rglob('*')):
         if not f.is_file() or any(x in SKIP for x in f.relative_to(root).parts): continue
+        if f.relative_to(root).parts[:1] == ('flow',) and f.relative_to(root).parts[:2] != ('flow', 'lint'): continue
         p = f.relative_to(root)
         try: s = f.read_text(encoding='utf-8')
         except (UnicodeError, OSError): continue
@@ -79,7 +80,7 @@ def audit(root):
             except ValueError as e:
                 add(p, 1, 'JSON', '', '', '', 'invalid JSON: ' + str(e)); continue
             # Accept a bare list of waivers as well as {"waivers": [...]}. Unapproved drafts live in
-            # dv/cov/waivers_draft/ (not scanned: only dv/cov/waivers/ is the approved set).
+            # dv/cpu/cov/waivers_draft/ (not scanned: only dv/cpu/cov/waivers/ is the approved set).
             if isinstance(data, list): data = {'waivers': data}
             if not isinstance(data, dict):
                 add(p, 1, 'JSON', '', '', '', 'unsupported JSON layout'); continue
@@ -100,7 +101,7 @@ def audit(root):
                     rest = tail.split('*/', 1)[1].strip(' /\t') if '*/' in tail else ''
                     add(p, i, m.group(0).strip(), line.strip(), rest, reviewer)
         elif f.suffix.lower() in ('.el', '.vrefine'):
-            # URG exclusion files are generated from dv/cov/waivers/*.json (dv/cov/vcs/el_from_waivers.py):
+            # URG exclusion files are generated from dv/cpu/cov/waivers/*.json (dv/cpu/cov/vcs/el_from_waivers.py):
             # each entry must trace to an approved source waiver, whose reason is reported here.
             src = json_waivers(root)
             module = ''
@@ -115,7 +116,7 @@ def audit(root):
                     add(p, i, 'coverage exclusion', line.strip(), hit['reason'], hit['owner'] or reviewer,
                         '' if hit['approved'] else 'source waiver %s not approved' % hit['id'])
                 else:
-                    add(p, i, 'coverage exclusion', line.strip(), '', reviewer, 'no source waiver in dv/cov/waivers')
+                    add(p, i, 'coverage exclusion', line.strip(), '', reviewer, 'no source waiver in dv/cpu/cov/waivers')
     return rows
 
 def write(rows, json_path, html_path):

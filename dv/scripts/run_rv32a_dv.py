@@ -13,7 +13,7 @@ import sys
 
 SCRIPTS = Path(__file__).resolve().parent
 ROOT = SCRIPTS.parents[1]
-FLOW = ROOT / "dv/regress/riscvdv"
+FLOW = ROOT / "dv/cpu/regress/riscvdv"
 sys.path.insert(0, str(FLOW))
 import runner
 import campaign_irq

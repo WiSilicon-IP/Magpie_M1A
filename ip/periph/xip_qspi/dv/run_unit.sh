@@ -30,8 +30,8 @@ for LC in 0 1; do
   W=$IPD/work/lc$LC; mkdir -p $W; cd $W
   sed "s#^#$ROOT/#" $IPD/rtl/$IP.f > files.f
   vcs -full64 -sverilog -timescale=1ns/1ps +lint=TFIPC-L -q -j4 \
-      -f files.f $VEN/MX66U2G45GXRI54.v $ROOT/testbench/common/apb_if.sv $ROOT/ip/bus/axi_xbar/sva/axi4_checker.sv \
-      $IPD/dv/tb_$IP.sv +incdir+$ROOT/testbench/common +incdir+$IPD/dv -top tb_$IP -pvalue+tb_$IP.LINE_CRC=$LC $COV \
+      -f files.f $VEN/MX66U2G45GXRI54.v $ROOT/dv/ip/common/apb_if.sv $ROOT/ip/bus/axi_xbar/sva/axi4_checker.sv \
+      $IPD/dv/tb_$IP.sv +incdir+$ROOT/dv/ip/common +incdir+$IPD/dv -top tb_$IP -pvalue+tb_$IP.LINE_CRC=$LC $COV \
       -l compile.log -o simv "$@" > /dev/null || { tail -30 compile.log; exit 1; }
   ./simv +vcs+lic+wait $COV -l sim.log > /dev/null || true
   echo "== LINE_CRC=$LC"

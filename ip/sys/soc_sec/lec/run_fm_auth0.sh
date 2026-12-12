@@ -20,7 +20,7 @@ cat > "$W/fm.tcl" <<EOF
 set hdlin_unresolved_modules black_box
 read_verilog -container r -libname WORK -01 { $W/ref/dm.v $W/ref/dtm.v }
 set_top r:/WORK/dtm
-read_verilog -container i -libname WORK -01 { $ROOT/rtl/soc/dm.v $ROOT/rtl/soc/dtm.v }
+read_verilog -container i -libname WORK -01 { $ROOT/soc/rtl/dm.v $ROOT/soc/rtl/dtm.v }
 set_top i:/WORK/dtm    ;# AUTH defaults to 0
 match
 report_unmatched_points -compare_rule > $W/unmatched.rpt

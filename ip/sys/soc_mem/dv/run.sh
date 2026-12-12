@@ -5,7 +5,7 @@
 # run.sh [--macro] [--cov] -- soc_mem_t28 unit test with VCS.
 #   default : behavioural bank models (magpie_spram_model / magpie_sprom_model)
 #   --macro : 28 nm compiler macro Verilog models (tt0p9v25c, UNIT_DELAY); cell
-#             names and location from tech/process.cfg (MEM_*), override the
+#             names and location from flow/asic/tech/process.cfg (MEM_*), override the
 #             location with $MAGPIE_MEM_ROOT,
 #             outside the repo.
 #   Uses soc/rtl/axi4_to_reg.v; if it does not yet have READ_LATENCY, applies
@@ -15,7 +15,7 @@ MACRO=0; COVF=0
 for a in "$@"; do case $a in --macro) MACRO=1;; --cov) COVF=1;; *) echo "usage: $0 [--macro] [--cov]"; exit 2;; esac; done
 cd "$(dirname "$0")/../../../.."   # package root, script-relative
 source flow/lib/env.sh >/dev/null   # MAGPIE_ROOT + tech cfg (MEMORY_ROOT, LIB_*)
-set -a; . "$MAGPIE_ROOT/tech/process.cfg"; set +a   # macro / helper-cell names
+set -a; . "$MAGPIE_ROOT/flow/asic/tech/process.cfg"; set +a   # macro / helper-cell names
 ROOT=$MAGPIE_ROOT
 IPD=ip/sys/soc_mem
 B=$ROOT/build/sim/soc_mem$([ $MACRO = 1 ] && echo _macro || true)

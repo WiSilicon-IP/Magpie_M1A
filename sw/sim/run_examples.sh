@@ -4,7 +4,7 @@
 # Magpie_M1A — see LICENSE for terms.
 #
 # Build every sw/examples/* in simulation mode and run each on the SoC v1
-# VCS testbench (soc/dv/tb_magpie_soc.sv). A run passes when the firmware
+# VCS testbench (dv/soc/tb_magpie_soc.sv). A run passes when the firmware
 # writes BSP_SIM_PASS to the SRAM mailbox (bsp_sim_pass / return 0 from main).
 #   sw/sim/run_examples.sh [-j N] [-o OUTDIR] [example ...]
 set -uo pipefail
@@ -12,7 +12,7 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT"
 source flow/lib/env.sh
 JOBS=12
-OUT="$ROOT/flow/jobs/sw-sim"
+OUT="$ROOT/build/jobs/sw-sim"
 while getopts "j:o:" opt; do
   case $opt in j) JOBS=$OPTARG ;; o) OUT=$OPTARG ;; *) exit 2 ;; esac
 done
@@ -34,7 +34,7 @@ SOC_MEM=${SOC_MEM:-beh}
 VCS_EXTRA=""; [ "$SOC_MEM" = t28 ] && VCS_EXTRA="+define+MAGPIE_SOC_T28MEM"
 # SOC_VCS_EXTRA: extra VCS options, e.g. -pvalue+tb_magpie_soc.dut.MEM_FASTPATH=1 (use a separate -o)
 VCS_EXTRA="$VCS_EXTRA ${SOC_VCS_EXTRA:-}"
-CHECKER_FILES=""; [ "${SRAM_CHECKER:-1}" = 1 ] && CHECKER_FILES="dv/checkers/sram_proto_checker.sv soc/dv/sram_checker_bind.sv"
+CHECKER_FILES=""; [ "${SRAM_CHECKER:-1}" = 1 ] && CHECKER_FILES="dv/common/checkers/sram_proto_checker.sv dv/soc/sram_checker_bind.sv"
 RUNARGS=""
 # MEM_ECC=1: SEC-DED memories (needs SOC_MEM=t28). The SRAM models start with
 # no valid codewords (+ecc_no_preload), so the firmware boot clear is exercised.
@@ -44,8 +44,8 @@ if [ "$ECC" = 1 ]; then
 fi
 SIMV="$WORK/simv_${SOC_MEM}_ecc${ECC}_check${SRAM_CHECKER:-1}"
 # sw/sim/trace.sv adds an optional retire trace: rerun a case with +trace.
-if [ ! -x "$SIMV" ] || [ -n "$(find soc/rtl soc/dv ip rtl sw/sim dv/checkers -newer "$SIMV" -name '*.*v' 2>/dev/null | head -1)" ]; then
-  vcs -full64 -sverilog -timescale=1ns/1ps $VCS_EXTRA -f soc/rtl/magpie_soc.f $CHECKER_FILES soc/dv/tb_magpie_soc.sv \
+if [ ! -x "$SIMV" ] || [ -n "$(find soc/rtl dv/soc ip rtl sw/sim dv/common/checkers -newer "$SIMV" -name '*.*v' 2>/dev/null | head -1)" ]; then
+  vcs -full64 -sverilog -timescale=1ns/1ps $VCS_EXTRA -f soc/rtl/magpie_soc.f $CHECKER_FILES dv/soc/tb_magpie_soc.sv \
       ip/periph/apb_spi/dv/spi_bfm.sv ip/periph/apb_i2c/dv/i2c_bfm.sv sw/sim/trace.sv \
       -top tb_magpie_soc -top sw_trace \
       -Mdir="$WORK/csrc_${SOC_MEM}_ecc$ECC" -o "$SIMV" -l "$WORK/vcs_$SOC_MEM.log" >"$WORK/vcs.stdout" 2>&1 \

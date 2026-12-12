@@ -39,7 +39,7 @@ def check(path):
         errs.append(f"third-party name found: {m.group(0)!r}")
     f = FOUNDRY.search(text)
     if f:
-        errs.append(f"foundry/library name found: {f.group(0)!r} (use generic wording; real names only in tech/*.cfg)")
+        errs.append(f"foundry/library name found: {f.group(0)!r} (use generic wording; real names only in flow/asic/tech/*.cfg)")
     if 'id="ppa"' in text and not re.search(r"trial|sign-off|N/A", text.split('id="ppa"')[1][:4000]):
         errs.append("PPA section must state trial / sign-off (or N/A)")
     return errs

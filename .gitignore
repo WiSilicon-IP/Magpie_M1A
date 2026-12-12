@@ -9,9 +9,9 @@ obj_dir/
 
 # ---- Magpie_M1A v2 additions ----
 # proprietary reference IP copies: NEVER commit
-testbench/ref_ip/*
-!testbench/ref_ip/.keep
-!testbench/ref_ip/MANIFEST.json
+dv/ip/ref_ip/*
+!dv/ip/ref_ip/.keep
+!dv/ip/ref_ip/MANIFEST.json
 # tool working dirs / outputs
 csrc/
 simv*
@@ -37,13 +37,6 @@ build/
 __pycache__/
 *.pyc
 
-# build outputs from scripts run inside sw/
 sw/flow/
-flow/sim/work/
-# cpuv lane: job dirs keep cards/reports/summaries only — no generated work, generator copies or dumps
-flow/jobs/cpuv-*/*/
-!flow/jobs/cpuv-05/evidence/
-!flow/jobs/cpuv-10/codex_stub/
-flow/jobs/cpuv-*/codex.log
-**/__pycache__/
-fpga/sim/ctrl/work/
+dv/common/sim/work/
+dv/formal/cpu/out/

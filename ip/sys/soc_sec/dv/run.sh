@@ -20,12 +20,12 @@ for t in $TESTS; do
       SRC="$D/rtl/sha256_core.v $D/dv/tb_sha256_core.sv"; TOP=tb_sha256_core ;;
     soc_sec)
       /usr/bin/python3.12 $D/dv/gen_sha_vectors.py "$W/sha_vectors.hex"
-      BFM=testbench/common/apb_if.sv
+      BFM=dv/ip/common/apb_if.sv
       [ -f "$BFM" ] || { git show lane/tbref:testbench/common/apb_if.sv > "$W/apb_if.sv"; BFM="$W/apb_if.sv"; }
       SRC="$BFM -f $D/rtl/soc_sec.f +incdir+$D/dv $D/dv/tb_soc_sec.sv"; TOP=tb_soc_sec ;;
     dm_auth|dm_auth0)
       DEF=""; [ $t = dm_auth0 ] && DEF="+define+AUTH0"
-      SRC="$DEF rtl/soc/dm.v rtl/soc/dtm.v -f $D/rtl/soc_sec.f $D/dv/tb_dm_auth.sv"; TOP=tb_dm_auth ;;
+      SRC="$DEF soc/rtl/dm.v soc/rtl/dtm.v -f $D/rtl/soc_sec.f $D/dv/tb_dm_auth.sv"; TOP=tb_dm_auth ;;
     *) echo "unknown test $t"; rc=1; continue ;;
   esac
   vcs -full64 -sverilog -timescale=1ns/1ps $SRC -top $TOP -Mdir="$W/csrc" -o "$W/simv" -l "$W/vcs.log" >"$W/vcs.stdout" 2>&1 \

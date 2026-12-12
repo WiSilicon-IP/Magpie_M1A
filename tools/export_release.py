@@ -80,19 +80,19 @@ def main():
         layout_rc = subprocess.call([sys.executable, str(root / 'tools/check_layout.py'), str(temp), '--html', str(report_dir / 'layout.html')])
         # customer open-source flow: delivered tops must pass Verilator --lint-only and --cc (gate)
         verilator_rc = subprocess.call([sys.executable, str(root / 'tools/check_verilator.py'), str(temp), '--html', str(report_dir / 'verilator.html')])
-        # committed IP-XACT must match what config/magpie_soc.json (+ ip.json version) generates now
+        # committed IP-XACT must match what soc/config/magpie_soc.json (+ ip.json version) generates now
         ipxact_rc = 0
-        if not a.prefix and (temp / 'tools/gen_ipxact.py').is_file() and (temp / 'ipxact').is_dir():
+        if not a.prefix and (temp / 'tools/gen_ipxact.py').is_file() and (temp / 'release/ipxact').is_dir():
             with tempfile.TemporaryDirectory() as gen:
                 rc = subprocess.call([sys.executable, '-B', 'tools/gen_ipxact.py', '--out', gen], cwd=str(temp), stdout=subprocess.DEVNULL,
                                      env=dict(os.environ, PYTHONDONTWRITEBYTECODE='1'))   # no __pycache__ in the package
-                stale = sorted(p.name for p in Path(gen).iterdir() if not (temp / 'ipxact' / p.name).is_file()
-                               or (temp / 'ipxact' / p.name).read_bytes() != p.read_bytes())
+                stale = sorted(p.name for p in Path(gen).iterdir() if not (temp / 'release/ipxact' / p.name).is_file()
+                               or (temp / 'release/ipxact' / p.name).read_bytes() != p.read_bytes())
                 if rc or stale:
                     ipxact_rc = 1
                     print('IPXACT STALE: regenerate with python3 tools/gen_ipxact.py and commit: ' + ', '.join(stale or ['generator failed']))
                 else:
-                    print('IP-XACT: committed ipxact/ matches the config')
+                    print('IP-XACT: committed release/ipxact/ matches the config')
         hashes = [hashlib.sha256(p.read_bytes()).hexdigest() + '  ' + p.relative_to(temp).as_posix() for p in temp.rglob('*') if p.is_file() and p.name != 'MANIFEST.sha256']
         hashes.sort(key=lambda x: x.split('  ', 1)[1])
         (temp / 'MANIFEST.sha256').write_text('\n'.join(hashes)+'\n')

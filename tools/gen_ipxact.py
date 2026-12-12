@@ -33,7 +33,7 @@ regtool = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(regtool)
 
 def load_config(path):
-    """Load config/magpie_soc.json; package versions written as "@ip.json" follow the root ip.json
+    """Load soc/config/magpie_soc.json; package versions written as "@ip.json" follow the root ip.json
     release version (Integration 2026-11-26: the reference SoC version = Magpie_M1A release version)."""
     c=json.loads(Path(path).read_text(encoding='utf-8'))
     rel=json.loads((ROOT/'ip.json').read_text(encoding='utf-8'))['version']
@@ -193,7 +193,7 @@ def component(n,version,path,files,regs=None,regions=None):
             p=el(pp,'modelParameter'); named(p,pn); el(p,'value',pv,attrs={tag('id'):'MODELPARAM_VALUE.'+pn})
     fs=el(el(c,'fileSets'),'fileSet'); named(fs,'source')
     for f,typ in files:
-        e=el(fs,'file'); el(e,'name',os.path.relpath(str(ROOT/f),str(ROOT/'ipxact'))); el(e,'userFileType' if typ=='html' else 'fileType',typ)
+        e=el(fs,'file'); el(e,'name',os.path.relpath(str(ROOT/f),str(ROOT/'release/ipxact'))); el(e,'userFileType' if typ=='html' else 'fileType',typ)
     return c
 
 def design(versions):
@@ -207,7 +207,7 @@ def design(versions):
 
 def main():
     global CONFIG, IPS
-    ap=argparse.ArgumentParser(); ap.add_argument('--config',default='config/magpie_soc.json'); ap.add_argument('--out',default='ipxact'); ap.add_argument('--check',action='store_true'); args=ap.parse_args(); out=Path(args.out).resolve(); out.mkdir(parents=True,exist_ok=True)
+    ap=argparse.ArgumentParser(); ap.add_argument('--config',default='soc/config/magpie_soc.json'); ap.add_argument('--out',default='release/ipxact'); ap.add_argument('--check',action='store_true'); args=ap.parse_args(); out=Path(args.out).resolve(); out.mkdir(parents=True,exist_ok=True)
     CONFIG=load_config(args.config); IPS=[x['name'] for x in CONFIG['peripherals']]
     models={}; versions={}; configs={}
     for ip in CONFIG['peripherals']:
@@ -255,7 +255,7 @@ def main():
             for p in t.findall('.//'+tag('physicalPort')+'/'+tag('name')):
                 if p.text not in portnames: raise ValueError('unknown port '+p.text)
             for f in t.findall('.//'+tag('fileSet')+'/'+tag('file')+'/'+tag('name')):
-                if not (ROOT/'ipxact'/f.text).is_file(): raise ValueError('missing file '+f.text)
+                if not (ROOT/'release/ipxact'/f.text).is_file(): raise ValueError('missing file '+f.text)
         for name, model in models.items():
             header=(ROOT/next(x['c_header'] for x in CONFIG['peripherals'] if x['name']==name)).read_text()
             pattern=r'^#define\s+'+name.upper()+r'_(\w+)_OFFSET\s+(0x[0-9a-fA-F]+|[0-9]+)u?\b'

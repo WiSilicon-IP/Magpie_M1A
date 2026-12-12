@@ -64,8 +64,11 @@ module bmu (
     endfunction
 
     // ---- rotate / byte ops ----
-    wire [31:0] rol_o  = (op_a << sh) | (op_a >> (6'd32 - {1'b0, sh}));
-    wire [31:0] ror_o  = (op_a >> sh) | (op_a << (6'd32 - {1'b0, sh}));
+    // ROL(n) = ROR(-n mod 32). Both directions use one rotation network.
+    wire [4:0] rot_amount = (bmu_op == `BMU_ROL) ? (5'd0 - sh) : sh;
+    wire [63:0] rotated = {op_a, op_a} >> rot_amount;
+    wire [31:0] addend = (bmu_op == `BMU_SH1ADD) ? (op_a << 1) :
+                         (bmu_op == `BMU_SH2ADD) ? (op_a << 2) : (op_a << 3);
     wire [31:0] rev8_o = {op_a[7:0], op_a[15:8], op_a[23:16], op_a[31:24]};
     wire [31:0] orcb_o = { {8{|op_a[31:24]}}, {8{|op_a[23:16]}},
                            {8{|op_a[15:8]}},  {8{|op_a[7:0]}} };
@@ -79,9 +82,7 @@ module bmu (
 
     always @* begin
         case (bmu_op)
-            `BMU_SH1ADD : result = (op_a << 1) + op_b;
-            `BMU_SH2ADD : result = (op_a << 2) + op_b;
-            `BMU_SH3ADD : result = (op_a << 3) + op_b;
+            `BMU_SH1ADD, `BMU_SH2ADD, `BMU_SH3ADD: result = addend + op_b;
             `BMU_ANDN   : result = op_a & ~op_b;
             `BMU_ORN    : result = op_a | ~op_b;
             `BMU_XNOR   : result = ~(op_a ^ op_b);
@@ -95,8 +96,7 @@ module bmu (
             `BMU_SEXTB  : result = {{24{op_a[7]}},  op_a[7:0]};
             `BMU_SEXTH  : result = {{16{op_a[15]}}, op_a[15:0]};
             `BMU_ZEXTH  : result = {16'b0, op_a[15:0]};
-            `BMU_ROL    : result = rol_o;
-            `BMU_ROR    : result = ror_o;
+            `BMU_ROL, `BMU_ROR: result = rotated[31:0];
             `BMU_ORCB   : result = orcb_o;
             `BMU_REV8   : result = rev8_o;
             `BMU_BCLR   : result = op_a & ~bitmask;

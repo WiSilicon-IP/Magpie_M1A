@@ -62,11 +62,11 @@ PROPRIETARY = re.compile('|'.join([r'a9'+'soc', r'Design'+'Ware', r'DW_'+'apb', 
 # site / PDK paths, plus the internal worktree layout ($HOME/project/SOC/..., Magpie_M1A_wt)
 PDK = re.compile(r'/mnt/[^/\s]+/|/home/(?:edauser|EDA)(?:/|\b)|~/PDK(?:/|\b)|\b[ID]:\\|(?:\$HOME|\$\{HOME\}|~)/project/SOC\b|\bMagpie_M1A_wt\b', re.I)
 # Foundry / library / macro names are FAIL (Hans 2026-11-26: names become variables; real names only in
-# tech/*.cfg, which is never exported). Superset of tools/check_datasheet.py FOUNDRY.
+# flow/asic/tech/*.cfg, which is never exported). Superset of tools/check_datasheet.py FOUNDRY.
 FOUNDRY = re.compile(r'TSMC|\b(?:tcbn|tsn|tphn|temn)\d\w*|\bTS[13]N\w*', re.I)
 WISILICON_SPDX = 'LicenseRef-WiSilicon-Proprietary'
 # Standard-cell names (library naming: <function><drive>[BWP...]) are FAIL in shipped files; scripts use the
-# tech/process.cfg variables (STDCELL_DRIVE_CELL, STDCELL_NAND2_CELL, ...) and docs use generic wording.
+# flow/asic/tech/process.cfg variables (STDCELL_DRIVE_CELL, STDCELL_NAND2_CELL, ...) and docs use generic wording.
 CELLNAME = re.compile(r'\b[A-Z][A-Z0-9]*BWP\w*|\bBWP\d+P\d+\w*|\b(?!N?AND\d\b)[A-Z][A-Z0-9]{2,}D(?:1|2|3|4|6|8|12|16|20|24|32|64)\b')   # <cell><drive>[BWP..], NAND2/AND2 words excluded
 GITROOT = re.compile(r'rev-parse\s+--show-toplevel')   # shipped scripts must find the package root script-relatively (non-git export)
 REF_TB = re.compile('MAGPIE_' + 'REF_TB')   # internal reference-IP checkout variable (split so this file does not match itself)
@@ -101,7 +101,7 @@ def audit(entries, manifest, allow, third_party=None):
         if any(x in ('testbench', 'ref_ip', 'xref') for x in parts) or 'flow/jobs' in path.lower(): add('FAIL', 'forbidden-path', path, 0, 'Internal path')
         # internal reference-IP cross-check variants: any *_ref directory, and the env var that points at the reference IP
         if any(x.endswith('_ref') for x in parts[:-1]): add('FAIL', 'forbidden-path', path, 0, 'Internal *_ref variant (reference-IP cross-check)')
-        if path.startswith(('pydv/vendor/', 'pydv/out/')) or '/vendor/' in '/' + path.lower(): add('FAIL', 'forbidden-path', path, 0, 'Vendor model copy or simulation output (pydv/vendor, pydv/out, any vendor/ dir)')
+        if path.startswith(('dv/common/pydv/vendor/', 'dv/common/pydv/out/')) or '/vendor/' in '/' + path.lower(): add('FAIL', 'forbidden-path', path, 0, 'Vendor model copy or simulation output (dv/common/pydv/vendor, dv/common/pydv/out, any vendor/ dir)')
         if ext in {x.lower() for x in manifest['forbidden_file_types']}: add('FAIL', 'forbidden-type', path, 0, 'Forbidden file extension ' + ext)
         if len(data) > 2 * 1024 * 1024: add('FAIL', 'size', path, 0, 'File exceeds 2 MiB')
         binary = b'\0' in data or bool(data and sum(b < 9 or 13 < b < 32 for b in data[:8192]) / min(len(data), 8192) > .05)
